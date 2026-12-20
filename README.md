@@ -3,7 +3,7 @@
 a calm kanban board for tracking your work and handing tasks between you and AI assistants.
 one html file. no account, no server, no install. your data stays on your device.
 
-![work assistant board, dark mode, with a sample board](screenshots/board-dark.png)
+![work assistant demo board in dark mode](screenshots/board-dark.png)
 
 ## run it
 
@@ -17,7 +17,7 @@ open index.html        # mac. on windows: start index.html. on linux: xdg-open i
 
 **option 2: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
 
-first time in: tap **try a sample board** to look around, or **create a board** to start fresh.
+the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. tap **start fresh** to clear them (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
 ## where your data lives
 
@@ -66,6 +66,9 @@ read the short version in [docs/philosophy.md](docs/philosophy.md).
 
 today the board saves to your browser. next, it reads and writes a plain folder of markdown files (one file per task) that you and your AI agents share, with a review lane where only you mark work done.
 
+![the roadmap demo board](screenshots/roadmap-dark.png)
+
+- now, next, later: [docs/ROADMAP.md](docs/ROADMAP.md) (also the roadmap board in the app)
 - the plan: [docs/hub-design.md](docs/hub-design.md) (draft, not built yet)
 - what the files will look like: [example-hub/](example-hub/) (sample only, the app doesn't read it yet)
 - reading a real folder will need the browser's folder access (chrome and edge) or a small desktop wrapper. still no server.
@@ -78,7 +81,7 @@ ideas and bugs: open an issue.
 index.html        the whole app (ui + a small storage adapter)
 fonts/            bundled fonts (SIL open font license)
 screenshots/      images for this readme (sample data only)
-docs/             philosophy and the hub design draft
+docs/             philosophy, roadmap and the hub design draft
 example-hub/      sample of the planned folder format
 CONTRIBUTING.md   how the code is laid out, how changes flow
 ```

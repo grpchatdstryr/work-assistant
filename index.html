@@ -822,7 +822,7 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  - ClaudeStore: claude's page storage, used only when the page runs inside claude. */
 const colOf=kind=>kind==='b'?'boards':'tasks';
 const BrowserStore={name:'local',
- start(){S.mode='local';S.err='';try{const d=JSON.parse(ls.get('wa-local')||'{}');(d.boards||[]).forEach(b=>S.boards.set(b.id,b));(d.tasks||[]).forEach(x=>S.tasks.set(x.id,x))}catch(e){}S.loaded.b=S.loaded.t=true;render()},
+ start(){S.mode='local';S.err='';const first=ls.get('wa-local')===null&&ls.get('wa-demo')!=='1';try{const d=JSON.parse(ls.get('wa-local')||'{}');(d.boards||[]).forEach(b=>S.boards.set(b.id,b));(d.tasks||[]).forEach(x=>S.tasks.set(x.id,x))}catch(e){}S.loaded.b=S.loaded.t=true;render();if(first&&!S.boards.size){ls.set('wa-demo','1');demoBoards()}},
  save(){ls.set('wa-local',JSON.stringify({boards:[...S.boards.values()],tasks:[...S.tasks.values()]}))},
  remove(){this.save()}};
 const ClaudeStore={name:'db',db:null,
@@ -891,23 +891,47 @@ function hcToggle(col){const b=cur();if(!b)return;const h=hcGet(b);if(col==='all
 let TONLY=false;
 function toGet(b){return !!b&&ls.get('wa-to:'+b.id)==='1'}
 function toToggle(){const b=cur();if(!b)return;const on=!toGet(b);ls.set('wa-to:'+b.id,on?'1':'0');boardMenu(false);render();toast(on?'today only. tap again for the board.':'board is back')}
-document.addEventListener('click',e=>{if(e.target.closest('[data-lnh]')){ls.set('wa-localnote','1');render();return}if(Date.now()<noClickUntil)return;const h=e.target.closest('[data-hcol],[data-hcs]');if(h){e.preventDefault();hcToggle(h.dataset.hcol||h.dataset.hcs);return}if(e.target.closest('[data-tob]')){e.preventDefault();toToggle()}});
-/* sample board: made only when someone taps "try a sample board". all made-up tasks. */
-function sampleBoard(){if(S.ro)return;const bid=nid('b'),d=n=>isoD(addD(today0(),n)),now=Date.now();
- const base={owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,low:false,energy:'',staleMark:false};
- const L=[
-  ['backlog','plan the next release',{tags:['planning'],low:true}],
-  ['backlog','try dark themes on a phone',{tags:['design'],energy:'low'}],
-  ['ready','write the readme',{tags:['docs'],high:true,due:d(1),next:'list the keyboard shortcuts',done:'a new person can run it in one minute'}],
-  ['ready','pick three screenshots',{tags:['docs'],energy:'low',due:d(3)}],
-  ['progress','fix the drag flicker on phones',{tags:['bug'],high:true,due:d(-1),summary:'cards jump when you drag fast on a small screen.',next:'test on a real phone'}],
-  ['blocked','publish the demo site',{tags:['website'],blockers:'waiting on a domain'}],
-  ['review','add the weekly review',{tags:['feature'],review:'open it from the board menu, check every step.'}],
-  ['done','set up the repo',{tags:['planning'],doneAt:now-2*864e5}],
-  ['done','choose a license',{tags:['planning'],doneAt:now-864e5}]];
- put('b',{id:bid,name:'sample board',created:now});S.cur=bid;
- const ids=[];L.forEach(([st,title,x],i)=>{const id=nid('t')+i;ids.push(id);put('t',{...base,...x,_imp:1,id,board:bid,title,status:st,created:now-(9-i)*36e5,rank:1000*(i+1)})});
- const b=S.boards.get(bid);put('b',{...b,today:[ids[2],ids[4]]});toast('sample board ready. delete it from the board menu any time.')}
+document.addEventListener('click',e=>{if(e.target.closest('[data-demox]')){demoClear();return}if(e.target.closest('[data-lnh]')){ls.set('wa-localnote','1');render();return}if(Date.now()<noClickUntil)return;const h=e.target.closest('[data-hcol],[data-hcs]');if(h){e.preventDefault();hcToggle(h.dataset.hcol||h.dataset.hcs);return}if(e.target.closest('[data-tob]')){e.preventDefault();toToggle()}});
+/* demo boards: a small made-up "demo board" (one feature per card) and a "roadmap" board.
+ made by themselves only on the very first visit in a browser with no saved data (BrowserStore),
+ and again whenever someone picks "load demo boards". they never touch other boards.
+ both carry demo:true so "start fresh" knows what to clear. */
+const DEMO_BASE={owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,low:false,energy:'',staleMark:false};
+function demoMake(name,L,extra){const bid=nid('b'),now=Date.now(),day=864e5,ids=[];
+ L.forEach(([st,title,x],i)=>{const id=nid('t')+i;ids.push(id);const {tmr,...y}=x;put('t',{...DEMO_BASE,...y,...(tmr?{tmr:tmrDay()}:{}),_imp:1,id,board:bid,title,status:st,created:now-(8-(i%8))*day,rank:1000*(i+1)})});
+ const ex=extra(ids,now,day);put('b',{id:bid,name,demo:true,created:now,...ex});return bid}
+function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5,now=Date.now();
+ const road=demoMake('roadmap',[
+  ['backlog','obsidian plugin',{summary:'use the board right inside obsidian, on the same files.',tags:['later']}],
+  ['backlog','desktop app and easy install',{summary:'one download, no browser needed.',tags:['later']}],
+  ['backlog','read-only calendar',{summary:'see your meetings next to your tasks.',tags:['later']}],
+  ['ready','AI-friendly cards',{summary:'"done means", handoff notes and a review lane, so agents know the rules.',tags:['next']}],
+  ['ready','custom themes',{summary:'make your own colors, plus a few new presets.',tags:['next']}],
+  ['ready','one quick inbox',{summary:'one place to catch ideas, tasks and notes fast.',tags:['next']}],
+  ['progress','tasks as markdown files',{summary:'one plain .md file per task, in a folder you own.',tags:['now'],high:true}],
+  ['progress','tag autofill',{summary:'pick existing tags as you type.',tags:['now']}],
+  ['progress','swipe to close on phones',{summary:'pull a popup down to close it.',tags:['now']}],
+  ['done','today only button',{summary:'hide the board, just see today.',doneAt:now-day/2}],
+  ['done','smart search',{summary:'search and filter by tag, priority, energy or due date.',doneAt:now-day}],
+  ['done','blocked reason',{summary:'say what a card waits on.',doneAt:now-day}],
+  ['done','zoomable timeline',{summary:'due dates from one week to one year.',doneAt:now-2*day}],
+  ['done','focus mode and wins',{summary:'one card at a time, and a look back at what got done.',doneAt:now-2*day}]],
+  ()=>({created:Date.now()+1,tagStyle:{now:{c:'green',i:'rocket'},next:{c:'blue',i:'flag'},later:{c:'purple',i:'sparkles'}}}));
+ const demo=demoMake('demo board',[
+  ['backlog','plan the team offsite',{low:true,tags:['planning'],goal:'- [x] pick a month\n- [ ] shortlist three places\n- [ ] ask about dates'}],
+  ['backlog','research note-taking apps',{energy:'easy',summary:'compare three apps on export and search.'}],
+  ['ready','write the launch post',{high:true,due:d(2),tags:['writing'],next:'draft the first paragraph'}],
+  ['ready','update the onboarding doc',{med:true,tmr:true,tags:['writing']}],
+  ['progress','fix the login bug',{due:d(-1),tags:['bug'],summary:'some people get logged out after a minute.'}],
+  ['blocked','publish the docs site',{blockers:'waiting on the domain transfer'}],
+  ['review','check the pricing page',{review:'open it on a phone and a laptop.'}],
+  ['done','send the beta invite email',{doneAt:now-day}]],
+  (ids,now,day)=>({today:[ids[2],ids[4]],tagStyle:{bug:{c:'red',i:'bug'},writing:{c:'purple',i:'pencil'},planning:{c:'amber',i:'calendar'}},park:[{id:nid('k'),text:'try a keyboard-only mode',at:now-day}]}));
+ S.cur=demo;render();toast('demo boards ready. "start fresh" clears them any time.')}
+/* start fresh: delete the demo boards and their tasks, with undo. real boards are never touched. */
+function demoClear(){if(S.ro)return;const bs=boards().filter(b=>b.demo);if(!bs.length)return;const ts=bs.flatMap(b=>allTasksOf(b.id));
+ ts.forEach(t=>drop('t',t.id));bs.forEach(b=>drop('b',b.id));S.cur=(boards()[0]||{}).id||null;render();
+ toast('demo cleared',()=>{bs.forEach(b=>put('b',b));ts.forEach(t=>put('t',{...t,_imp:1}));S.cur=bs[0].id;render()})}
 function render(){
  if(D&&D.on){D.pend=true;return}
  TONLY=false;$('#wrap').classList.remove('tonly');
@@ -923,11 +947,11 @@ function render(){
  ['#tnew','#exp','#ibx','#wins'].forEach(s=>$(s).disabled=!b);
  {const n=b&&Array.isArray(b.inbox)?b.inbox.length:0,e=$('#ibn');e.hidden=!n;e.textContent=n>99?'99+':n;$('#ibx').setAttribute('aria-label',n?`brain dump inbox, ${n} ideas`:'brain dump inbox')}
  {const n=parkOf(b).length,e=$('#pkn');$('#pkb').hidden=!n;e.textContent=n>99?'99+':n;$('#pkb').setAttribute('aria-label',`parking lot, ${n} parked`)}
- const notes=(S.mode==='local'&&ls.get('wa-localnote')!=='1'?'<p class="note">saved in this browser, on this device only. use export in the board menu to keep a backup. <button type="button" class="lnk" data-lnh>got it</button></p>':'')+(S.err?`<p class="note err" role="alert">${esc(S.err)}</p>`:'');
+ const notes=(S.mode==='local'&&ls.get('wa-localnote')!=='1'&&!(b&&b.demo)?'<p class="note">saved in this browser, on this device only. use export in the board menu to keep a backup. <button type="button" class="lnk" data-lnh>got it</button></p>':'')+(b&&b.demo?'<p class="note">'+(b.name==='roadmap'?'where work assistant is going: in progress = now, ready = next, backlog = later, done = shipped.':'a demo board with made-up tasks. drag cards, try <kbd>n</kbd> and '+CKL+', and see the roadmap board.')+' <button type="button" class="lnk" data-demox>start fresh</button></p>':'')+(S.err?`<p class="note err" role="alert">${esc(S.err)}</p>`:'');
  TDS=new Set(b?todayIds(b):[]);
- const rvb=b&&rvDue(b)?`<p class="note rvbn" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>weekly review time. five minutes to sweep the week and start monday clean.</span><button type="button" class="go" data-rvgo>start review</button><button type="button" class="ib" data-rvno aria-label="hide until next week" title="hide until next week"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></p>`:'';
+ const rvb=b&&!b.demo&&rvDue(b)?`<p class="note rvbn" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>weekly review time. five minutes to sweep the week and start monday clean.</span><button type="button" class="go" data-rvgo>start review</button><button type="button" class="ib" data-rvno aria-label="hide until next week" title="hide until next week"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></p>`:'';
  if(S.mode==='wait'&&!S.err){$('#main').innerHTML='<p class="note">loading boards…</p>';overview(null);renderToday(null);return}
- if(!b){$('#main').innerHTML=notes+`<div class="hero"><h2>no boards yet</h2><p>make a board for a project, then add tasks and hand them between the lead and agents.</p><button class="go" type="button" id="first">+ create a board</button> <button type="button" id="sample">try a sample board</button></div>`;$('#first').onclick=()=>boardDlg(null);$('#sample').onclick=sampleBoard;overview(null);renderToday(null);return}
+ if(!b){$('#main').innerHTML=notes+`<div class="hero"><h2>no boards yet</h2><p>make a board for a project, then add tasks and hand them between the lead and agents.</p><button class="go" type="button" id="first">+ create a board</button> <button type="button" id="sample">try the demo</button></div>`;$('#first').onclick=()=>boardDlg(null);$('#sample').onclick=demoBoards;overview(null);renderToday(null);return}
  const fon=!!(F.q.trim()||F.o||F.t||F.e||F.p||F.d),hc=fon?new Set():hcGet(b);TONLY=toGet(b)&&!fon;$('#wrap').classList.toggle('tonly',TONLY);{const x=$('#tob');x.setAttribute('aria-pressed',TONLY);x.setAttribute('aria-label',TONLY?'show the board':'today only')}
  $('#main').innerHTML=notes+rvb+timeline(b)+(hc.size?`<p class="hblnote"><span>hidden:</span>${COLS.filter(([c])=>hc.has(c)).map(([c,n])=>`<button type="button" data-hcol="${c}" title="show ${n}">${n} (${inCol(b.id,c).length})</button>`).join('')}${hc.size>1?'<button type="button" data-hcs="all">show all</button>':''}</p>`:'')+`<div class="board" style="--nc:${Math.max(1,6-hc.size)}" id="board">${COLS.map(([c,n])=>{const cs=inCol(b.id,c);const vis=cs.filter(match);
   return `<section class="col c-${c}${hc.has(c)?' hc':''}" data-col="${c}"><h3 class="ph"><span>${n}</span>${c==='done'&&cs.length&&!S.ro?'<button type="button" class="edn" data-edone title="move every done card to the archive, with undo">empty done</button>':''}<span class="n">${cs.length}</span><button type="button" class="ib hblb" data-hcol="${c}" aria-label="hide ${n} on this phone" title="hide ${n} on phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg></button></h3><ol class="list">${vis.map(t=>card(t,cs)).join('')||`<li class="empty">${cs.length?'no matches':'nothing here'}</li>`}</ol></section>`}).join('')}</div>`;
@@ -1874,7 +1898,9 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'new board',kw:'create add',grp:'board',run:()=>wr(()=>boardDlg(null))},
   {label:'rename this board',kw:'name title',grp:'board',run:()=>wr(()=>boardDlg(cur()))},
   {label:'export this board',kw:'backup download json save',grp:'board',run:()=>()=>$('#exp').click()},
-  {label:'import tasks',kw:'upload json restore',grp:'board',run:()=>wr(()=>$('#imp').click())}];
+  {label:'import tasks',kw:'upload json restore',grp:'board',run:()=>wr(()=>$('#imp').click())},
+  {label:'load demo boards',kw:'sample example try tour roadmap',grp:'board',run:()=>()=>demoBoards()},
+  ...(boards().some(x=>x.demo)?[{label:'clear the demo boards (start fresh)',kw:'delete remove sample',grp:'board',run:()=>()=>demoClear()}]:[])];
  return L.filter(x=>!x.needs||!c||!x.fits||x.fits(c))}
 const GRN={task:'tasks',open:'open',view:'view',board:'boards'};
 function palItems(){const st=CP.steps[CP.steps.length-1],q=$('#cki').value;
