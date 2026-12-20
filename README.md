@@ -80,8 +80,10 @@ ideas and bugs: open an issue.
 ```
 index.html        the whole app (ui + a small storage adapter)
 fonts/            bundled fonts (SIL open font license)
+favicon.*, apple-touch-icon.png   tab and home screen icons
+og-image.png      link preview image (1200x630)
 screenshots/      images for this readme (sample data only)
-docs/             philosophy, roadmap and the hub design draft
+docs/             philosophy, roadmap, hub design draft, github social preview
 example-hub/      sample of the planned folder format
 CONTRIBUTING.md   how the code is laid out, how changes flow
 ```
