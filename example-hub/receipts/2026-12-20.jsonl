@@ -1,0 +1,3 @@
+{"schema":"receipt/1","at":"2026-12-20T15:05:00Z","agent":"example-agent","task":"T-0001","action":"claimed","why":"ready task in focus project","touched":[],"outcome":"ok","risk":"low"}
+{"schema":"receipt/1","at":"2026-12-20T15:40:00Z","agent":"example-agent","task":"T-0001","action":"file_changed","why":"wrote readme draft","touched":["example-repo:README.md"],"outcome":"ok","risk":"low"}
+{"schema":"receipt/1","at":"2026-12-20T15:41:00Z","agent":"example-agent","task":"T-0001","action":"review_requested","why":"done_means met","touched":[],"outcome":"ok","risk":"low"}

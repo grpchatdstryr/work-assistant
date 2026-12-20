@@ -1,0 +1,88 @@
+# work assistant
+
+a calm kanban board for tracking your work and handing tasks between you and AI assistants.
+one html file. no account, no server, no install. your data stays on your device.
+
+![work assistant board, dark mode, with a sample board](screenshots/board-dark.png)
+
+## run it
+
+**option 1: just open it.** download or clone this repo and double-click `index.html`. that's it.
+
+```sh
+git clone https://github.com/<you>/work-assistant.git
+cd work-assistant
+open index.html        # mac. on windows: start index.html. on linux: xdg-open index.html
+```
+
+**option 2: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
+
+first time in: tap **try a sample board** to look around, or **create a board** to start fresh.
+
+## where your data lives
+
+- in your browser's local storage, on this device only. nothing is sent anywhere.
+- the app makes no outside requests. fonts ship in `fonts/`.
+- **back it up:** board menu → export gives you one json file per board. import brings it back.
+- clearing your browser data deletes your boards, so export first.
+
+## what it does
+
+- six columns: backlog, ready, in progress, blocked, in review, done
+- a zoomable timeline of due dates (1 week to 1 year)
+- a **today** list, plus a **today only** button that hides the rest of the board
+- priority (high, medium, low), energy, tags with colors and icons, next step, blocked reason
+- quick add, brain dump, parking lot for ideas, command palette
+- markdown in cards, with tickable checkboxes
+- focus mode, weekly review, wins, archive
+- handoff: copy a card as text to paste into any AI assistant
+- dark mode first (four themes), light mode, works on phones
+
+## keyboard shortcuts
+
+| key | does |
+| --- | --- |
+| `ctrl k` / `cmd k` | command palette: do anything by typing |
+| `n` | quick add a task |
+| `b` | brain dump |
+| `p` | park an idea, focus stays put |
+| `/` or `ctrl f` | search or filter |
+| `t` | show or hide the timeline |
+| `?` | all shortcuts |
+| `d` | move the card under the mouse to done (with undo) |
+| `a` | archive it (with undo) |
+| `shift d` | delete it (with undo) |
+| `enter` | open it |
+| `alt + arrows` | move it to another column, or up and down |
+| `esc` | close |
+
+## philosophy
+
+**one folder is the truth. everything else is a window.**
+your work, your files: plain formats, no lock-in, nothing random running.
+read the short version in [docs/philosophy.md](docs/philosophy.md).
+
+## roadmap
+
+today the board saves to your browser. next, it reads and writes a plain folder of markdown files (one file per task) that you and your AI agents share, with a review lane where only you mark work done.
+
+- the plan: [docs/hub-design.md](docs/hub-design.md) (draft, not built yet)
+- what the files will look like: [example-hub/](example-hub/) (sample only, the app doesn't read it yet)
+- reading a real folder will need the browser's folder access (chrome and edge) or a small desktop wrapper. still no server.
+
+ideas and bugs: open an issue.
+
+## repo layout
+
+```
+index.html        the whole app (ui + a small storage adapter)
+fonts/            bundled fonts (SIL open font license)
+screenshots/      images for this readme (sample data only)
+docs/             philosophy and the hub design draft
+example-hub/      sample of the planned folder format
+CONTRIBUTING.md   how the code is laid out, how changes flow
+```
+
+## license
+
+[MIT](LICENSE) © 2026 nathan patrick
