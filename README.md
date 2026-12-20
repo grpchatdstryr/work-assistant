@@ -17,7 +17,7 @@ open index.html        # mac. on windows: start index.html. on linux: xdg-open i
 
 **option 2: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
 
-the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. tap **start fresh** to clear them (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
+the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in the board menu or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
 ## where your data lives
 
