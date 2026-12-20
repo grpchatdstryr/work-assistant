@@ -26,6 +26,10 @@ the app is developed live as a claude.ai artifact (a hosted page) and released h
 2. check the browser console: no errors, no requests to outside servers.
 3. check a phone width (about 390px) and dark and light mode.
 4. no secrets, no personal data, no real tasks in code, tests or screenshots.
+5. no two file names that differ only by case (like `AGENTS.md` and `agents.md`). they clash on mac and windows. this prints nothing when it's fine:
+   ```sh
+   git ls-files | tr '[:upper:]' '[:lower:]' | sort | uniq -d
+   ```
 
 ## bugs and ideas
 

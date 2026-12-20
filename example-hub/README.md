@@ -10,7 +10,7 @@ the board is only a window onto the folder.
 example-hub/
   AGENTS.md            # the manual every agent reads first
   focus.md             # the main thing we're working on, and why
-  agents.md            # known agents and what they may touch
+  roles.md             # known agents and what they may touch
   agents/<id>/state.json   # each agent's own read marker
   projects/example/
     project.md         # project info and gate rules

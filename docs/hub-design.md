@@ -38,7 +38,7 @@ work-hub/
   AGENTS.md                  # the manual every agent reads first
   FORMAT.md                  # every file type and field
   focus.md                   # the main thing we're working on, and why
-  agents.md                  # known agents: id, role, which projects they may touch
+  roles.md                   # known agents: id, role, which projects they may touch
   agents/<id>/state.json     # each agent's own read marker
   projects/<name>/
     project.md               # repos, owner, gate rules
@@ -212,7 +212,7 @@ a plain script (no AI) builds one markdown page a day from receipts, tasks and m
 
 ## v0 plan
 
-1. make the hub folder with `AGENTS.md`, `FORMAT.md`, `focus.md`, `agents.md`, one project, `messages/`, `receipts/`.
+1. make the hub folder with `AGENTS.md`, `FORMAT.md`, `focus.md`, `roles.md`, one project, `messages/`, `receipts/`.
 2. write `hubctl.py` (python standard library only): claim, release, receipt, message, review, approve, send-back, validate.
 3. add `.hub.json` and the hub section to one work repo; check the agent quotes the hub rules.
 4. run one agent against 3 to 5 real tasks for a week.
