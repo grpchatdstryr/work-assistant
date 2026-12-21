@@ -1,0 +1,28 @@
+# builds the mac desktop app and keeps the .dmg as a download on the run's page (Actions tab).
+# free for public repos. runs by hand (Actions -> mac app -> Run workflow) or when app files change on main.
+name: mac app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["index.html", "css/**", "js/**", "fonts/**", "src-tauri/**", ".github/workflows/mac-app.yml"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: check folder mode matches serve.py
+        run: node tools/test_folder.js && python3 tools/test_serve.py
+      - name: build
+        run: npx --yes @tauri-apps/cli@2 build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: work-assistant-mac
+          path: src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error

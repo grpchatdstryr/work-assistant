@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "the app window: only the folder commands in src/main.rs. no web access, no shell, no other files.",
+  "windows": ["main-*", "setup"],
+  "permissions": [
+    "allow-fs-read",
+    "allow-fs-write",
+    "allow-fs-list",
+    "allow-fs-exists",
+    "allow-fs-remove",
+    "allow-fs-move",
+    "allow-fs-mkdir",
+    "allow-choose-folder"
+  ]
+}

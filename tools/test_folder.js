@@ -1,0 +1,83 @@
+#!/usr/bin/env node
+/* checks js/folder.js (the desktop app's folder mode) against serve.py: same api calls, same answers, same files.
+   node 18+ and python 3. no packages.      node tools/test_folder.js
+   run it after you change serve.py or js/folder.js. prints ok when the two match. */
+'use strict';
+const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),{spawn}=require('child_process');
+const ROOT=path.dirname(__dirname);
+vm.runInThisContext(fs.readFileSync(path.join(ROOT,'js/folder.js'),'utf8'));
+const W=globalThis.WAFolder;
+const fails=[];const check=(c,what)=>{if(!c)fails.push(what)};
+
+/* node version of the file api that src-tauri/src/main.rs gives the app */
+function nodeFs(root){const P=rel=>{if(rel.split('/').some(x=>x==='..'||x==='.'))throw new Error('bad path');return path.join(root,rel)};
+ return {async read(rel,stamp){let st;try{st=fs.statSync(P(rel))}catch(e){return null}if(!st.isFile())return null;const s=st.mtimeMs+':'+st.size;if(s===stamp)return {stamp:s,same:true};
+   const b=fs.readFileSync(P(rel));const t=new TextDecoder('utf-8',{fatal:true});try{return {stamp:s,text:t.decode(b)}}catch(e){return {stamp:s,bad:true}}},
+  async write(rel,text){const f=P(rel);fs.mkdirSync(path.dirname(f),{recursive:true});const tmp=path.join(path.dirname(f),'.tmp-'+process.pid+'-'+Math.random().toString(36).slice(2)+'.part');fs.writeFileSync(tmp,text);fs.renameSync(tmp,f)},
+  async list(rel){try{return fs.readdirSync(P(rel)).map(n=>({name:n,dir:fs.statSync(path.join(P(rel),n)).isDirectory()}))}catch(e){return []}},
+  async exists(rel){return fs.existsSync(P(rel))},async remove(rel){fs.unlinkSync(P(rel))},
+  async move(a,b){if(fs.existsSync(P(b)))throw new Error('already there');fs.mkdirSync(path.dirname(P(b)),{recursive:true});fs.renameSync(P(a),P(b))},
+  async mkdir(rel){fs.mkdirSync(P(rel),{recursive:true})}}}
+function tree(dir,pre=''){let out={};for(const n of fs.readdirSync(dir).sort()){const f=path.join(dir,n);if(fs.statSync(f).isDirectory())Object.assign(out,tree(f,pre+n+'/'));else out[pre+n]=fs.readFileSync(f,'utf8')}return out}
+const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
+
+(async()=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'wa-par-')),A=path.join(tmp,'py'),B=path.join(tmp,'js');fs.mkdirSync(B);
+ const port=20000+Math.floor(Math.random()*20000);
+ const py=spawn(process.platform==='win32'?'py':'python3',[path.join(ROOT,'serve.py'),'--port',String(port),'--data',A],{stdio:['ignore','pipe','pipe']});
+ const api=W.makeApi(nodeFs(B),B);
+ const up=async()=>{for(let i=0;i<100;i++){try{await fetch(`http://127.0.0.1:${port}/api/settings`,{headers:{'X-Work-Assistant':'1'}});return}catch(e){await new Promise(r=>setTimeout(r,100))}}throw new Error('serve.py did not start')};
+ try{await up();
+  const call=async(method,p,body,hdr={})=>{const h={'X-Work-Assistant':'1','Content-Type':'application/json',...hdr};
+   const r=await fetch(`http://127.0.0.1:${port}${p}`,{method,headers:h,body:body==null?undefined:JSON.stringify(body)});const a={status:r.status,body:await r.json()};
+   const b=await api.handle(method,p,hdr,body==null?null:JSON.stringify(body));
+   check(JSON.stringify(strip(a))===JSON.stringify(strip(b)),`${method} ${p}: serve.py said ${JSON.stringify(strip(a)).slice(0,300)} but folder.js said ${JSON.stringify(strip(b)).slice(0,300)}`);return a.body};
+  const t0=1766340349000;
+  await call('GET','/api/settings');
+  await call('PUT','/api/settings',{set:{'wa-theme':'dark','wa-board':'b1'}});
+  await call('PUT','/api/settings',{set:{'wa-theme':null}});
+  const board={name:'Work stuff',created:t0,theme:'midnight',desc:'my board\n\nnotes',today:['t1'],people:[{id:'mike-jones',name:'Mike Jones',role:'boss',notes:'likes short updates'},{id:'sam',name:'Sam'}],inbox:[{id:'i1',text:'old note',at:t0},{id:'i2',text:'call dentist',at:t0,board:'b1'}]};
+  const tasks=[{id:'t1',title:'fix: the vpn #2',status:'progress',high:false,med:true,low:false,tags:['work','a,b'],people:['mike-jones'],summary:'123',goal:'notes\n\n- [ ] one',done:'it works',review:'',next:'call isp',due:'2026-12-24',created:t0,updated:t0+5000,rank:0.5,archived:false,extra:{b:[1,2],a:'x'}},
+   {id:'t2',title:'Ünïcode — “quotes” and: colons',status:'done',doneAt:t0-30*864e5,owner:'Agent 1',goal:'a\n## done when\nb'},
+   {id:'t3',title:'',status:'blocked',blockers:'waiting on mike',staleMark:false,tags:[],people:[]},
+   {id:'t4',title:'yes this is a very long card title that goes on and on past fifty letters for sure',status:'ready',summary:'true',next:'- dash',energy:'low',high:true}];
+  let r=await call('PUT','/api/board/b1',{board,tasks},{'If-Match':'none'});
+  r=await call('PUT','/api/board/b1',{board:{...board,inbox:undefined},tasks:[{...tasks[0],title:'renamed card'},tasks[1],tasks[3]],people:[board.people[0]]},{'If-Match':r.version});
+  await call('PUT','/api/board/b1',{board,tasks},{'If-Match':'stale'});
+  await call('PUT','/api/board/b2',{board:{name:'Work stuff'},tasks:[]},{'If-Match':'none'});
+  await call('PUT','/api/report',{name:'My Week!',text:'# did stuff\n'});
+  await call('PUT','/api/report',{name:'board week',text:'# one board\n',board:'b1'});
+  /* files written by hand, the way an AI or a person would */
+  const hand={'boards/work-stuff/cards/by-hand.md':'---\ntitle: by hand\nstatus: In Progress\npriority: High\ntags:\n  - Work\n  - urgent\ncreated: 2026-12-01T09:30:00Z\n---\nbody\n\n## Done when\nx\n',
+   'boards/work-stuff/cards/no-front--h2.md':'# just a title\n\nsome notes','boards/work-stuff/cards/broken.md':'---\ntitle: x\nno end',
+   'boards/work-stuff/cards/odd.md':"---\ntitle: 'it''s odd'\nstatus: someday\ntags: [a, \"b, c\", D]\nnote: |\n  line one\n  line two\nweird line\n---\n",
+   'boards/work-stuff/people/sam-lee.md':'# Sam Lee\n\nfrom finance','boards/work-stuff/inbox/x.md':'---\nat: 2026-12-20 08:00\n---\nbuy milk'};
+  for(const [rel,t] of Object.entries(hand))for(const d of [A,B]){fs.mkdirSync(path.dirname(path.join(d,rel)),{recursive:true});fs.writeFileSync(path.join(d,rel),t)}
+  await call('GET','/api/boards');await call('GET','/api/versions');await call('GET','/api/board/b1');await call('GET','/api/board/nope');
+  r=await call('GET','/api/board/b1');
+  await call('PUT','/api/board/b1',{board:r.doc.board,tasks:r.doc.tasks.filter(t=>t.id!=='t4')},{'If-Match':r.version});
+  r=await call('GET','/api/board/b1');
+  await call('PUT','/api/board/b1',{board:{...r.doc.board,inbox:[],people:r.doc.board.people.filter(p=>p.id!=='sam-lee')},tasks:r.doc.tasks},{'If-Match':r.version});
+  await call('DELETE','/api/board/b2',null,{'If-Match':(await call('GET','/api/board/b2')).version});
+  await call('PUT','/api/board/bad id',{board:{},tasks:[]});await call('PUT','/api/board/b1',[1]);
+  await call('GET','/api/versions');
+  const ta=tree(A),tb=tree(B);
+  check(JSON.stringify(Object.keys(ta))===JSON.stringify(Object.keys(tb)),'same files: serve.py '+Object.keys(ta).join(', ')+' / folder.js '+Object.keys(tb).join(', '));
+  for(const k of Object.keys(ta))if(k in tb)check(ta[k]===tb[k],`${k} differs:\n--- serve.py\n${ta[k]}\n--- folder.js\n${tb[k]}`);
+  check(Object.keys(ta).some(k=>k.startsWith('trash/')),'deleted cards went to trash');
+ /* people and inbox from before they were per board move into the boards on first start */
+  const A2=path.join(tmp,'py2'),B2=path.join(tmp,'js2'),seed={'boards/work/board.md':'---\nid: bw\nname: work\ncreated: 2026-12-01T09:00:00Z\n---\n',
+   'boards/work/cards/a--c1.md':'---\nid: c1\ntitle: a\npeople: [mike]\n---\n','boards/home/board.md':'---\nid: bh\nname: home\ncreated: 2026-11-01T09:00:00Z\n---\n',
+   'people/mike.md':'---\nid: mike\nname: Mike\n---\nboss','people/ann.md':'# Ann\n','inbox/n1.md':'---\nid: n1\nboard: bw\n---\nnote one','inbox/n2.md':'---\nid: n2\n---\nnote two'};
+  for(const d of [A2,B2])for(const [rel,t] of Object.entries(seed)){fs.mkdirSync(path.dirname(path.join(d,rel)),{recursive:true});fs.writeFileSync(path.join(d,rel),t)}
+  const py2=spawn('python3',[path.join(ROOT,'serve.py'),'--port',String(port+1),'--data',A2],{stdio:'ignore'});
+  try{for(let i=0;i<100;i++){try{await fetch(`http://127.0.0.1:${port+1}/api/settings`,{headers:{'X-Work-Assistant':'1'}});break}catch(e){await new Promise(r=>setTimeout(r,100))}}
+   await W.makeApi(nodeFs(B2),B2).handle('GET','/api/boards')}finally{py2.kill()}
+  const ok=k=>!/^backup\//.test(k),a2=tree(A2),b2=tree(B2),ka=Object.keys(a2).filter(ok),kb=Object.keys(b2).filter(ok);
+  check(JSON.stringify(ka)===JSON.stringify(kb),'migration, same files: serve.py '+ka.join(', ')+' / folder.js '+kb.join(', '));
+  for(const k of ka)if(k in b2)check(a2[k]===b2[k],`migration: ${k} differs:\n--- serve.py\n${a2[k]}\n--- folder.js\n${b2[k]}`);
+  check(ka.includes('boards/work/people/mike.md')&&ka.includes('boards/home/inbox/n2.md')&&Object.keys(b2).some(k=>k.startsWith('backup/people-shared-')),'old people and inbox moved into boards');
+ }catch(e){fails.push('crashed: '+(e.stack||e))}
+ finally{py.kill();fs.rmSync(tmp,{recursive:true,force:true})}
+ if(fails.length){console.log('FAILED:\n- '+fails.join('\n- '));process.exit(1)}console.log('ok');
+})();

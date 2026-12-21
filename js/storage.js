@@ -8,7 +8,8 @@
  - BrowserStore: this browser's localStorage. used when you open index.html
    yourself or host it on any static site. nothing leaves the device.
  - ClaudeStore: claude's page storage, used only when the page runs inside claude.
- - ServerStore: markdown files in a folder, used when serve.py serves the page on this computer.
+ - ServerStore: markdown files in a folder, used when serve.py serves the page on this computer,
+   and in the desktop app (src-tauri/), where js/folder.js answers the same calls from the folder you picked.
    one folder per board, one .md file per card (data/boards/<board>/cards/). serve.py turns the
    files into the same {board, tasks} shape the other stores use, so the screen code never
    sees the difference. edits made to the files outside the app show up within a few seconds.
@@ -25,7 +26,7 @@ const ClaudeStore={name:'db',db:null,
  save(kind,id,body){return this.db.collection(colOf(kind)).doc(id).set(body)},
  remove(kind,id){return this.db.collection(colOf(kind)).doc(id).delete()}};
 const SH={'Content-Type':'application/json','X-Work-Assistant':'1'};
-const sapi=async(path,o={})=>{let r;try{r=await fetch(path,{cache:'no-store',...o,headers:{...SH,...(o.headers||{})}})}catch(e){throw new Error('the local server is not answering. is serve.py still running?')}
+const sapi=async(path,o={})=>{let r;try{r=await wfetch(path,{cache:'no-store',...o,headers:{...SH,...(o.headers||{})}})}catch(e){throw new Error(NOSRV())}
  let d={};try{d=await r.json()}catch(e){}if(r.status===409){const x=new Error('changed on disk');x.code='conflict';throw x}if(!r.ok)throw new Error(d.error||('server said '+r.status));return d};
 const bUrl=bid=>'api/board/'+encodeURIComponent(bid);
 const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,polling:0,
@@ -122,5 +123,5 @@ async function boot(){
  STORE=await pickStore();
  clearTimeout(t);if(S.err.startsWith('still'))S.err='';
  await STORE.start();
- try{dl=await (window.claude?.use?window.claude.use('downloads'):null)}catch(e){dl=null}
+ try{dl=DESK?DESK.downloads:await (window.claude?.use?window.claude.use('downloads'):null)}catch(e){dl=null}
 }

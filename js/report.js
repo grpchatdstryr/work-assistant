@@ -33,6 +33,6 @@ function reportDlg(){if(!RP.from){[RP.from,RP.to]=rpRange('this')}
  const sb=$('#rp-b');if(sb)sb.onchange=()=>{RP.scope=sb.value;reportDlg()};
  $('#rpcopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('report copied. paste it anywhere.')}catch(e){const p=document.createElement('textarea');p.rows=10;p.value=txt;$('#rpcopy').closest('.row').before(p);p.select();toast('copy was blocked. select the text and copy it.')}};
  $('#rpsave').onclick=async()=>{const one=RP.scope!=='all'&&cur(),fn=`what-i-did-${one?one.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-':''}${RP.from}-to-${RP.to}`;
-  if(STORE===ServerStore){try{const d=await sapi('api/report',{method:'PUT',body:JSON.stringify({name:fn,text:txt,board:one?one.id:''})});toast('saved to data/'+d.file)}catch(e){fail(e)}return}
+  if(STORE===ServerStore){try{const d=await sapi('api/report',{method:'PUT',body:JSON.stringify({name:fn,text:txt,board:one?one.id:''})});toast('saved to '+(DESK?'':'data/')+d.file)}catch(e){fail(e)}return}
   if(dl){try{await dl.save({filename:fn+'.md',data:txt});toast('report saved');return}catch(e){}}
   try{const u=URL.createObjectURL(new Blob([txt],{type:'text/markdown'})),a=document.createElement('a');a.href=u;a.download=fn+'.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('saved as '+fn+'.md')}catch(e){fail(e)}}}

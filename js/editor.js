@@ -155,7 +155,7 @@ $('#exp').onclick=async()=>{const b=cur();if(!b)return;
  const ord=COLS.flatMap(([c])=>allTasksOf(b.id).filter(t=>stOf(t)===c).sort((a,x)=>(a.rank||0)-(x.rank||0)));
  const data=JSON.stringify({app:'work-assistant',version:1,exported:new Date().toString(),board:{name:b.name,...(b.theme?{theme:b.theme}:{}),...(b.desc?{desc:b.desc}:{})},tasks:ord.map(({id,board,...t})=>t),today:todayIds(b).map(id=>ord.findIndex(x=>x.id===id)).filter(i=>i>=0),inbox:inboxOf(b).map(({text,at})=>({text,at})),people:pplAll(b).map(({id,name,role,notes})=>({id,name,role,notes})),park:parkOf(b).map(({text,at})=>({text,at})),tagStyle:b.tagStyle&&typeof b.tagStyle==='object'?b.tagStyle:{}},null,2);
  const fn=b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
- if(dl){try{await dl.save({filename:fn,data});toast('export saved');return}catch(e){}}
+ if(dl){try{await dl.save({filename:fn,data});toast(DESK?'export saved in your folder: exports/'+fn:'export saved');return}catch(e){}}
  else{try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('export saved as '+fn);return}catch(e){}}
  try{await navigator.clipboard.writeText(data);toast('export copied to clipboard (save it as '+fn+')')}catch(e){open(`<h2>export</h2><p class="sm">copy this and save it as ${esc(fn)}.</p><textarea rows="12">${esc(data)}</textarea><div class="row"><span class="sp"></span><button type="button" id="ex">close</button></div>`);$('#ex').onclick=close}};
 $('#imp').onclick=()=>{if(!cur()){toast('create a board first');return}$('#impf').value='';$('#impf').click()};

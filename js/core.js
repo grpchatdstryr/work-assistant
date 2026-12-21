@@ -13,7 +13,15 @@ const OWNERS=['Lead','Agent 1','Agent 2','Agent 3','Unassigned'];
 /* local server mode (serve.py): when the page comes from serve.py on this computer, every setting and every board
  lives in json files in its data folder, nothing in the browser. checked once, before anything reads a setting.
  anywhere else (opened as a file, a static host, inside claude) this is null and nothing changes. */
-const SRV=(()=>{if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;
+/* desktop app (src-tauri/): js/folder.js answers the same api calls from the folder you picked. main.rs hands over
+ settings.json before the page runs, and a reload reuses this window's last copy, since a desktop app has no sync read. */
+const DESK=window.__WA_DESK__&&window.__WA_DESK__.fetch?window.__WA_DESK__:null;
+const wfetch=(u,o)=>DESK?DESK.fetch(u,o):fetch(u,o);
+const NOSRV=()=>DESK?'could not write to your folder. is it still there?':'the local server is not answering. is serve.py still running?';
+const SRV=(()=>{if(DESK){const r={set:{},q:{},t:0,fresh:!!DESK.fresh,mig:null,desk:1};let s=DESK.settings||{};
+  try{const m=JSON.parse(sessionStorage.getItem('wa-desk')||'null');if(m&&m.boot===DESK.boot&&m.set)s=m.set}catch(e){}
+  Object.entries(s).forEach(([k,v])=>{if(typeof v==='string')r.set[k]=v});return r}
+ if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;
  try{const x=new XMLHttpRequest();x.open('GET','api/settings',false);x.setRequestHeader('X-Work-Assistant','1');x.send();
   if(x.status!==200||x.getResponseHeader('X-Work-Assistant')!=='1')return null;
   const d=JSON.parse(x.responseText),r={set:{},q:{},t:0,fresh:!!d.fresh,mig:null};
@@ -22,9 +30,9 @@ const SRV=(()=>{if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localh
   if(r.fresh){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^wa-/.test(k))continue;const v=localStorage.getItem(k);if(k==='wa-local'){try{r.mig=JSON.parse(v)}catch(e){}}else{r.set[k]=v;r.q[k]=v}}}catch(e){}}
   return r}catch(e){return null}})();
 const srvFlush=keep=>{if(!SRV)return;clearTimeout(SRV.t);const q=SRV.q;if(!Object.keys(q).length)return;SRV.q={};
- fetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'},body:JSON.stringify({set:q})})
-  .then(r=>{if(!r.ok)throw new Error('settings not saved')}).catch(e=>{SRV.q={...q,...SRV.q};S.err='not saved: the local server is not answering. is serve.py still running?';render()})};
-const ls=SRV?{get(k){return Object.prototype.hasOwnProperty.call(SRV.set,k)?SRV.set[k]:null},set(k,v){v=String(v);if(SRV.set[k]===v)return;SRV.set[k]=v;SRV.q[k]=v;clearTimeout(SRV.t);SRV.t=setTimeout(srvFlush,300)}}
+ wfetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'},body:JSON.stringify({set:q})})
+  .then(r=>{if(!r.ok)throw new Error('settings not saved')}).catch(e=>{SRV.q={...q,...SRV.q};S.err='not saved: '+NOSRV();render()})};
+const ls=SRV?{get(k){return Object.prototype.hasOwnProperty.call(SRV.set,k)?SRV.set[k]:null},set(k,v){v=String(v);if(SRV.set[k]===v)return;SRV.set[k]=v;SRV.q[k]=v;if(DESK)try{sessionStorage.setItem('wa-desk',JSON.stringify({boot:DESK.boot,set:SRV.set}))}catch(e){}clearTimeout(SRV.t);SRV.t=setTimeout(srvFlush,300)}}
  :{get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 if(SRV){addEventListener('pagehide',()=>srvFlush(true));if(Object.keys(SRV.q).length)SRV.t=setTimeout(srvFlush,300)}
 const S={boards:new Map(),tasks:new Map(),cur:ls.get('wa-board'),mode:'wait',err:'',ro:false,loaded:{b:false,t:false}};
