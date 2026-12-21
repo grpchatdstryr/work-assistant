@@ -1,0 +1,195 @@
+/* work assistant: dialogs, markdown, the card editor, export and import */
+/* dialogs */
+const TOUCH=()=>matchMedia('(hover: none) and (pointer: coarse)').matches;
+/* every popup gets the same X, top right, in its title row */
+const XSVG='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function addX(box){if([...box.querySelectorAll('button')].some(b=>b.innerHTML.includes('M6 6l12 12')))return;const h=box.querySelector('h2');if(!h)return;
+ const x=document.createElement('button');x.type='button';x.className='ib dlgx';x.setAttribute('aria-label','close');x.title='close (esc)';x.innerHTML=XSVG;x.onclick=()=>tryClose();
+ const pr=h.parentElement;if(pr!==box&&pr.classList.contains('row')){pr.appendChild(x);return}
+ const r=document.createElement('div');r.className='row';h.replaceWith(r);const sp=document.createElement('span');sp.className='sp';r.append(h,sp,x)}
+/* unsaved changes: X, esc and tapping outside ask first. save and other buttons call close() directly. */
+let DIRTY=null,RESNAP=null;
+function tryClose(){const box=$('#dlg .box');if(box&&box.querySelector('.dsc')){box.querySelector('.dsc').remove();return}if(DIRTY&&box&&DIRTY()){discardAsk(box);return}close()}
+function discardAsk(box){const w=document.createElement('div');w.className='dsc';w.setAttribute('role','alertdialog');w.setAttribute('aria-label','discard changes?');
+ w.innerHTML='<b>discard changes?</b><span class="sp"></span><button type="button" data-dsc="keep">keep editing</button><button type="button" class="del" data-dsc="go">discard</button>';
+ box.appendChild(w);w.querySelector('[data-dsc=keep]').onclick=()=>w.remove();w.querySelector('[data-dsc=go]').onclick=()=>close();w.querySelector('[data-dsc=keep]').focus();w.scrollIntoView({block:'nearest'})}
+/* text boxes: spell check in writing boxes, never autofill (contacts, passwords) */
+const PROSE=new Set(['t-title','t-summary','t-next','t-blockers','blk-in','bdi','qa-in']);
+function fieldPrep(root){root.querySelectorAll('input:not([type]),input[type=text],input[type=search],textarea').forEach(i=>{i.setAttribute('autocomplete','off');i.setAttribute('data-1p-ignore','');i.setAttribute('data-lpignore','true');i.setAttribute('data-bwignore','true');i.setAttribute('data-form-type','other');
+ const prose=i.tagName==='TEXTAREA'||PROSE.has(i.id);i.spellcheck=prose;i.setAttribute('autocorrect',prose&&i.id!=='qa-in'?'on':'off')})}
+/* phone: drag a popup down to close it, like a sheet. grab the top area any time, or anywhere once the popup is scrolled to the top.
+   ios: claim the gesture on the first downward move and preventDefault (non-passive), or safari scrolls/rubber-bands the whole page instead.
+   only the popup moves (transform); the backdrop fades with it; the page behind never moves (html.dlgo locks it). */
+{let sd=null,tg=null;const dl=$('#dlg');
+ const scr=(el,box)=>{for(let n=el;n&&n!==box;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(n).overflowY))return n}return box&&box.scrollHeight>box.clientHeight+1?box:null};
+ const reset=b=>{b.classList.remove('drag');b.style.transition='transform .34s cubic-bezier(.3,1.35,.5,1)';b.style.transform='';dl.style.removeProperty('--sdf')};
+ dl.addEventListener('touchstart',e=>{sd=null;const t=e.touches[0],box=e.target.closest('.box');tg={y:t.clientY,el:e.target,box};if(!box||e.touches.length!==1||e.target.closest('input,textarea,select,[contenteditable],.dsc'))return;
+  const head=t.clientY-box.getBoundingClientRect().top<88,sp=scr(e.target,box);if(!head&&((sp&&sp.scrollTop>0)||box.scrollTop>0))return;
+  sd={box,head,x0:t.clientX,y0:t.clientY,ly:t.clientY,lt:e.timeStamp||Date.now(),v:0,dy:0,on:false}},{passive:true});
+ dl.addEventListener('touchmove',e=>{const t=e.touches[0];
+  if(sd){if(e.touches.length!==1){if(sd.on)reset(sd.box);sd=null}else{const dx=t.clientX-sd.x0,dy=t.clientY-sd.y0;
+   if(!sd.on){if(dy<0||(Math.abs(dx)>6&&Math.abs(dx)>Math.abs(dy)))sd=null;else if(dy>0){sd.on=true;sd.box.style.transition='none';sd.box.classList.add('drag')}}
+   if(sd&&sd.on){if(e.cancelable)e.preventDefault();const now=e.timeStamp||Date.now(),dt=Math.max(1,now-sd.lt);sd.v=sd.v*.4+((t.clientY-sd.ly)/dt)*.6;sd.ly=t.clientY;sd.lt=now;
+    sd.dy=Math.max(0,dy);sd.box.style.transform=`translate3d(0,${sd.dy}px,0)`;dl.style.setProperty('--sdf',String(Math.max(0,1-sd.dy/(sd.box.offsetHeight*1.1))));return}}}
+  /* not our gesture: never let the page behind scroll or bounce. allow scrolling inside the popup only where it can still scroll that way. */
+  if(!tg||!e.cancelable||(tg.el&&tg.el.closest&&tg.el.closest('input,textarea,select,[contenteditable]')))return;
+  const sp=tg.box?scr(tg.el,tg.box):null,dir=t.clientY-tg.y;tg.y=t.clientY;
+  if(!sp||(dir>0&&sp.scrollTop<=0)||(dir<0&&sp.scrollTop+sp.clientHeight>=sp.scrollHeight-1))e.preventDefault()},{passive:false});
+ const end=()=>{tg=null;if(!sd)return;const s=sd;sd=null;if(!s.on)return;const {box,dy,v}=s;
+  if(dy>box.offsetHeight*.25||(v>.5&&dy>24)){noClickUntil=Date.now()+400;if(DIRTY&&DIRTY()){reset(box);tryClose();return}
+   const ms=Math.round(Math.min(260,Math.max(140,(innerHeight-dy)/Math.max(v,1.6))));box.style.transition=`transform ${ms}ms cubic-bezier(.4,0,1,1)`;box.style.transform=`translate3d(0,${innerHeight}px,0)`;dl.style.setProperty('--sdf','0');
+   setTimeout(()=>{if(box.isConnected)close()},ms)}
+  else reset(box)};
+ dl.addEventListener('touchend',end,{passive:true});dl.addEventListener('touchcancel',()=>{tg=null;if(sd&&sd.on)reset(sd.box);sd=null},{passive:true})}
+function open(html){const d=$('#dlg'),fresh=d.hidden;DIRTY=null;RESNAP=null;d.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;d.hidden=false;const box=d.querySelector('.box');addX(box);document.documentElement.classList.add('dlgo');if(fresh){d.classList.remove('fin');void d.offsetWidth;d.classList.add('fin');box.classList.add('bin')}
+ fieldPrep(box);
+ if(TOUCH()){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();return}
+ const f=d.querySelector('input,select,textarea,button:not(.dlgx)');f&&f.focus()}
+function close(){DIRTY=null;RESNAP=null;const d=$('#dlg');d.hidden=true;d.innerHTML='';d.classList.remove('fin');d.style.removeProperty('--sdf');document.documentElement.classList.remove('dlgo')}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')tryClose()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(D&&D.on){dragEnd(false);return}if(!$('#pop').hidden){hidePop();return}if(!$('#dlg').hidden){tryClose();return}if(!$('#focus').hidden)focusClose()});
+
+function boardDlg(b){
+ open(`<h2>${b?'rename board':'new board'}</h2><form id="bf" class="g2" style="grid-template-columns:1fr">
+ <label>board name<input id="bn" required maxlength="80" value="${esc(b?b.name:'')}"></label>
+ <label>description, shows at the top of the board (goal, key decisions, where things stand)<textarea id="bdesc" rows="4" maxlength="1500" placeholder="what this board is for, so you or an ai can pick it up fast">${esc(b&&b.desc||'')}</textarea></label>
+ <div class="row">${b?`<button type="button" id="bdel" class="del">delete board</button>`:''}<span class="sp"></span><button type="button" id="bx">cancel</button><button class="go">${b?'save':'create'}</button></div></form>`);
+ $('#bx').onclick=close;
+ $('#bf').onsubmit=e=>{e.preventDefault();const name=$('#bn').value.trim();if(!name)return;
+  const desc=$('#bdesc').value.trim().slice(0,1500);if(b)put('b',{...(S.boards.get(b.id)||b),name,desc});else{const id=nid('b');S.cur=id;put('b',{id,name,desc,created:Date.now()})}close()};
+ if(b)$('#bdel').onclick=()=>{const btn=$('#bdel');const n=allTasksOf(b.id).length;
+  if(!btn.dataset.sure){btn.dataset.sure=1;btn.textContent=`tap again: delete board and its ${n} tasks`;return}
+  close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')};
+}
+/* editor text boxes grow to fit their text, up to about 60% of the screen, then scroll */
+function taGrow(el){if(!el||!el.isConnected)return;el.style.height='auto';const mx=Math.max(160,innerHeight*.6),h=el.scrollHeight+2;el.style.height=Math.min(h,mx)+'px';el.style.overflowY=h>mx?'auto':'hidden'}
+document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('#dlg textarea[id]'))taGrow(e.target)});
+/* markdown, simple: text stays plain; it shows formatted when you are not editing.
+   everything is escaped first, only these come back: # headings, - lists, 1. lists, > quotes, - [ ] checkboxes, **bold**, *italic*, `code`, [text](https://link), bare links */
+const MDTOK=/(`[^`\n]+`)|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)<>"'`]+)\)|(obsidian:\/\/[^\s<>"'`]+)|(https?:\/\/[^\s<>"'`]+)/gi;
+function mdInline(raw){let out='',last=0,m;MDTOK.lastIndex=0;const em=x=>esc(x).replace(/\*\*([^*\n]+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^\w*])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1<em>$2</em>').replace(/(^|[^\w])_(?!\s)([^_\n]+?)_(?![\w])/g,'$1<em>$2</em>');
+ while((m=MDTOK.exec(raw))){out+=em(raw.slice(last,m.index));last=MDTOK.lastIndex;
+  if(m[1])out+=`<code>${esc(m[1].slice(1,-1))}</code>`;
+  else if(m[2])out+=`<a class="lk mdl" href="${esc(m[3])}" target="_blank" rel="noopener noreferrer">${esc(m[2])}</a>`;
+  else if(m[4])out+=`<a class="obc" href="${esc(m[4])}"><span>${esc(obName(m[4]))}</span></a>`;
+  else out+=lnk(m[5])}
+ return out+em(raw.slice(last))}
+const MDCB=/^(\s*)[-*+] \[( |x|X)\] (.*)$/;
+function mdHtml(src){const L=String(src||'').split('\n'),o=[];let list='';const end=()=>{if(list){o.push(`</${list}>`);list=''}};
+ L.forEach((l,i)=>{let m;
+  if(!l.trim()){end();return}
+  if((m=/^(#{1,6})\s+(.*)$/.exec(l))){end();o.push(`<div class="mdh mdh${Math.min(3,m[1].length)}">${mdInline(m[2])}</div>`);return}
+  if((m=MDCB.exec(l))){if(list!=='ul'){end();o.push('<ul class="mdu">');list='ul'}const on=m[2]!==' ';o.push(`<li class="mdcb${on?' on':''}"><input type="checkbox" data-ln="${i}" ${on?'checked':''} aria-label="${esc(m[3].slice(0,80))}"><span>${mdInline(m[3])}</span></li>`);return}
+  if((m=/^\s*[-*+]\s+(.*)$/.exec(l))){if(list!=='ul'){end();o.push('<ul class="mdu">');list='ul'}o.push(`<li>${mdInline(m[1])}</li>`);return}
+  if((m=/^\s*\d+[.)]\s+(.*)$/.exec(l))){if(list!=='ol'){end();o.push('<ol class="mdo">');list='ol'}o.push(`<li>${mdInline(m[1])}</li>`);return}
+  end();if((m=/^>\s?(.*)$/.exec(l))){o.push(`<blockquote>${mdInline(m[1])}</blockquote>`);return}
+  o.push(`<p>${mdInline(l)}</p>`)});
+ end();return o.join('')}
+const mdToggle=(src,ln)=>{const L=String(src||'').split('\n'),m=MDCB.exec(L[ln]||'');if(!m)return src;L[ln]=L[ln].replace(/\[( |x|X)\]/,m[2]===' '?'[x]':'[ ]');return L.join('\n')};
+const mdProg=t=>{let a=0,d=0;[t.goal,t.done].forEach(x=>String(x||'').split('\n').forEach(l=>{const m=MDCB.exec(l);if(m){a++;if(m[2]!==' ')d++}}));return a?{a,d}:null};
+/* in the editor: goal, done when and review show formatted until you click in */
+function mdWire(tid){['t-goal','t-done','t-review'].forEach(id=>{const ta=document.getElementById(id);if(!ta)return;const v=document.createElement('div');v.className='mdv';v.tabIndex=0;v.setAttribute('role','button');v.setAttribute('aria-label','formatted text, click to edit');ta.after(v);
+  const show=()=>{if(!ta.value.trim()){v.hidden=true;ta.hidden=false;return}v.innerHTML=mdHtml(ta.value);v.hidden=false;ta.hidden=true};
+  const edit=()=>{v.hidden=true;ta.hidden=false;ta.focus();taGrow(ta)};
+  v.addEventListener('click',e=>{if(e.target.closest('a'))return;const cb=e.target.closest('input[data-ln]');if(cb){ta.value=mdToggle(ta.value,+cb.dataset.ln);show();const field={'t-goal':'goal','t-done':'done','t-review':'review'}[id],t=tid&&S.tasks.get(tid);if(t&&!S.ro)put('t',{...t,[field]:ta.value});RESNAP&&RESNAP();return}e.preventDefault();edit()});
+  v.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===v){e.preventDefault();edit()}});
+  ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta&&document.contains(ta))show()},80));show()})}
+function taskDlg(id,pre){
+ const b=cur();if(!b)return;
+ const t=id?S.tasks.get(id):{title:(pre&&pre.title)||'',status:'backlog',owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,...((pre&&pre.t)||{})};
+ if(!t)return;
+ const sel=(i,v,opts)=>`<select id="${i}">${opts.map(o=>{const[k,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
+ const ta=(i,l,v,r=3)=>`<label>${l}<textarea id="${i}" rows="${r}">${esc(v)}</textarea></label>`;
+ open(`<h2>${id?'edit task':'new task'}</h2><form id="tf" style="display:grid;gap:10px">
+ <label>title<input id="t-title" required maxlength="160" value="${esc(t.title)}"></label>
+ <div class="togs" role="group" aria-label="flags"><label class="tog tog-hi" title="high: red border on the card"><input type="checkbox" id="t-high" ${t.high?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>high</label><label class="tog tog-md" title="medium: orange border on the card"><input type="checkbox" id="t-med" ${isMed(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>medium</label><label class="tog tog-lo" title="low: a little grayer on the board"><input type="checkbox" id="t-low" ${isLow(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>low</label><label class="tog tog-td" title="show it on the today list on the right"><input type="checkbox" id="t-today" ${(id&&TDS.has(id))||(!id&&pre&&pre.today)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>today</label><label class="tog tog-tm" title="tomorrow: it moves to the today list tomorrow morning"><input type="checkbox" id="t-tmr" ${t&&isTmr(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg>tomorrow</label><label class="tog tog-st" title="mark stale: park it and come back later"><input type="checkbox" id="t-stale" ${t.staleMark?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M12 2v20m-8.5-15.5 17 11m0-11-17 11M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>stale</label></div>
+ <div class="egw"><span class="egl">energy</span><input type="hidden" id="t-energy" value="${esc(t.energy||'')}"><span class="egs" role="radiogroup" aria-label="energy it takes">${ENGO.map(k=>`<button type="button" class="egc${(t.energy||'')===k?' on':''}" role="radio" aria-checked="${(t.energy||'')===k}" data-eg="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ENG[k][1]}</svg>${ENG[k][0]}</button>`).join('')}</span></div>
+ <div class="g2"><label>status${sel('t-status',t.status,COLS)}</label><label class="own-f">owner${sel('t-owner',t.owner,OWNERS)}</label><label>due date (puts it on the timeline)<input id="t-due" type="date" value="${esc(validDue(t.due))}"></label></div>
+ <label>short summary (shows on the card)<input id="t-summary" maxlength="160" value="${esc(t.summary)}"></label>
+ ${ta('t-goal','goal / context',t.goal)}${ta('t-done','done when',t.done,2)}
+ <div><label>next step (one tiny first action)<input id="t-next" maxlength="200" placeholder="first tiny step, like 'open the file'" value="${esc(t.next)}"></label></div>
+ <label>blocked on (shows on the card)<input id="t-blockers" placeholder="waiting on mike, need firewall access" maxlength="200" value="${esc(t.blockers)}"></label>
+ ${ta('t-review','review details',t.review,3)}
+ <div class="g2 own-f"><label>handoff from${sel('t-from',t.from,OWNERS)}</label><label>handoff to${sel('t-to',t.to,OWNERS)}</label></div>
+ <div><label>tags (comma between, click a tag on a card to set its color and icon)<input id="t-tags" maxlength="200" value="${esc((t.tags||[]).join(', '))}"></label><div id="t-tgs" class="tgs" aria-label="your tags"></div></div>
+ 
+ ${id?`<p class="dts"><span>created ${esc(crTxt(t)||'not known')}</span><span>due ${esc(pd(t.due)?fmtD(t.due)+', '+pd(t.due).getFullYear():'none')}</span><span>done ${esc(hasDone(t)?fmtFull(t.doneAt)+(took(t)?' ('+took(t)+')':''):'not yet')}</span></p>`:''}<p id="terr" class="sm" role="alert"></p>
+ <div class="edf">${id?`<button type="button" id="tdel" class="qb del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>delete</button>`:''}<div class="edm">${id?`<button type="button" id="tarc" class="qb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>${isArch(t)?'restore':'archive'}</button>`:''}<button type="button" id="tcopy" class="qb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>copy handoff</button></div><div class="edp"><button type="button" id="tx" class="qb">cancel</button><button class="go">save</button></div></div></form>`);
+ const read=()=>({title:$('#t-title').value.trim(),status:$('#t-status').value,owner:$('#t-owner').value,due:validDue($('#t-due').value),summary:$('#t-summary').value.trim(),goal:$('#t-goal').value.trim(),done:$('#t-done').value.trim(),next:$('#t-next').value.trim(),blockers:$('#t-blockers').value.trim(),review:$('#t-review').value.trim(),from:$('#t-from').value,to:$('#t-to').value,tags:[...new Set($('#t-tags').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))],high:$('#t-high').checked,med:$('#t-med').checked&&!$('#t-high').checked,low:$('#t-low').checked&&!$('#t-high').checked&&!$('#t-med').checked,staleMark:$('#t-stale').checked,tmr:$('#t-tmr').checked?(isTmr(t)?t.tmr:tmrDay()):'',energy:$('#t-energy').value});
+ $('#tx').onclick=()=>tryClose();
+ {const ti=$('#t-tags'),box=$('#t-tgs'),bid=b.id;const draw=()=>{const parts=ti.value.split(','),cur0=parts[parts.length-1].trim().toLowerCase(),have=parts.slice(0,-1).map(x=>x.trim().toLowerCase()).filter(Boolean),l=tagSugg(bid,cur0,have);
+   box.innerHTML=l.map(g=>`<button type="button" class="tgo" data-tgpick="${esc(g)}">${esc(g)}</button>`).join('')+(cur0&&!tagCounts(bid).has(cur0)?`<span class="tgnew">new tag: ${esc(cur0)}</span>`:'')};
+  ti.addEventListener('input',draw);ti.addEventListener('focus',draw);
+  box.addEventListener('click',e=>{const x=e.target.closest('[data-tgpick]');if(!x)return;const parts=ti.value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length&&!tagCounts(bid).has(parts[parts.length-1].toLowerCase()))parts.pop();else if(ti.value.trim()&&!/,\s*$/.test(ti.value)&&parts.length&&!parts.slice(0,-1).includes(parts[parts.length-1])){const last=parts[parts.length-1].toLowerCase();if(x.dataset.tgpick.startsWith(last)&&last!==x.dataset.tgpick)parts.pop()}
+   if(!parts.includes(x.dataset.tgpick))parts.push(x.dataset.tgpick);ti.value=parts.join(', ')+', ';draw();ti.focus()});
+  draw()}{const snap=()=>JSON.stringify(read())+$('#t-today').checked;let s0=snap();DIRTY=()=>snap()!==s0;RESNAP=()=>{s0=snap()}}
+ document.querySelectorAll('#dlg [data-eg]').forEach(x=>x.onclick=()=>{const v=x.classList.contains('on')?'':x.dataset.eg;$('#t-energy').value=v;document.querySelectorAll('#dlg [data-eg]').forEach(y=>{const on=y.dataset.eg===v;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)})});
+ {const g=()=>document.querySelectorAll('#dlg textarea[id]').forEach(taGrow);g();requestAnimationFrame(g)}
+ mdWire(id);
+ $('#t-today').addEventListener('change',()=>{if($('#t-today').checked)$('#t-tmr').checked=false});$('#t-tmr').addEventListener('change',()=>{if($('#t-tmr').checked)$('#t-today').checked=false});
+ {const P=['#t-high','#t-med','#t-low'];P.forEach(k=>$(k).onchange=()=>{if($(k).checked)P.forEach(o=>{if(o!==k)$(o).checked=false})})}
+ $('#tcopy').onclick=async()=>{const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}
+  const txt=handoff({...t,...v},b);try{await navigator.clipboard.writeText(txt);toast(document.body.classList.contains('no-own')?'handoff copied':'handoff copied. paste it to '+v.to.toLowerCase())}catch(e){$('#terr').textContent='copy was blocked. select and copy this:';const p=document.createElement('textarea');p.rows=8;p.value=txt;$('#terr').after(p);p.select()}};
+ $('#tf').onsubmit=e=>{e.preventDefault();const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}
+  if(id){const moved=v.status!==t.status;NOBLK=true;put('t',{...t,...v,...(moved?{rank:rankAt(inCol(b.id,v.status),inCol(b.id,v.status).length)}:{})});NOBLK=false}
+  const want=$('#t-today').checked;let tid=id;
+  if(!id){tid=nid('t');const cs=inCol(b.id,v.status);put('t',{id:tid,board:b.id,...v,rank:rankAt(cs,0)});if(pre&&pre.inbox){const bb=S.boards.get(b.id)||b;put('b',{...bb,inbox:(bb.inbox||[]).filter(x=>x.id!==pre.inbox)})}}
+  const l=todayIds(S.boards.get(b.id)||b);if(want!==l.includes(tid))setToday(b,want?[...l,tid]:l.filter(x=>x!==tid));close()};
+ if(id)$('#tarc').onclick=()=>{close();isArch(t)?restoreTask(t):archiveTask(t)};
+ if(id)$('#tdel').onclick=()=>{const x=$('#tdel');if(!x.dataset.sure){x.dataset.sure=1;x.lastChild.textContent='tap again to delete';x.classList.add('sure');return}close();drop('t',id);toast('task deleted')};
+}
+function handoff(t,b){
+ const own=!document.body.classList.contains('no-own');
+ const L=[`handoff: ${t.title}`,...(own?[`from: ${t.from} → to: ${t.to}`]:[]),`board: ${b.name} · status: ${CN[t.status]}${t.high?' · HIGH PRIORITY':isMed(t)?' · medium priority':''}${own?' · owner: '+t.owner:''}${validDue(t.due)?' · due: '+t.due:''}`,''];
+ [['goal / context',t.goal],['done when',t.done],['next action',t.next],['blockers',t.blockers||'none'],['review details',t.review]].forEach(([k,v])=>{if(v){L.push(k+':',v,'')}});
+ if((t.tags||[]).length)L.push('tags: '+t.tags.join(', '));
+ L.push('','please reply with what you did, what is left, and anything blocking.');
+ return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+
+/* export / import */
+$('#exp').onclick=async()=>{const b=cur();if(!b)return;
+ const ord=COLS.flatMap(([c])=>allTasksOf(b.id).filter(t=>stOf(t)===c).sort((a,x)=>(a.rank||0)-(x.rank||0)));
+ const data=JSON.stringify({app:'work-assistant',version:1,exported:new Date().toString(),board:{name:b.name,...(b.theme?{theme:b.theme}:{}),...(b.desc?{desc:b.desc}:{})},tasks:ord.map(({id,board,...t})=>t),today:todayIds(b).map(id=>ord.findIndex(x=>x.id===id)).filter(i=>i>=0),inbox:(Array.isArray(b.inbox)?b.inbox:[]).map(({text,at})=>({text,at})),park:parkOf(b).map(({text,at})=>({text,at})),tagStyle:b.tagStyle&&typeof b.tagStyle==='object'?b.tagStyle:{}},null,2);
+ const fn=b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
+ if(dl){try{await dl.save({filename:fn,data});toast('export saved');return}catch(e){}}
+ else{try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('export saved as '+fn);return}catch(e){}}
+ try{await navigator.clipboard.writeText(data);toast('export copied to clipboard (save it as '+fn+')')}catch(e){open(`<h2>export</h2><p class="sm">copy this and save it as ${esc(fn)}.</p><textarea rows="12">${esc(data)}</textarea><div class="row"><span class="sp"></span><button type="button" id="ex">close</button></div>`);$('#ex').onclick=close}};
+$('#imp').onclick=()=>{if(!cur()){toast('create a board first');return}$('#impf').value='';$('#impf').click()};
+$('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;
+ if(f.size>5e6){open(`<h2>import failed</h2><p class="note err">that file is over 5 mb. split it into smaller files.</p><div class="row"><span class="sp"></span><button id="ix" type="button">close</button></div>`);$('#ix').onclick=close;return}
+ try{d=JSON.parse(await f.text())}catch(x){open(`<h2>import failed</h2><p class="note err">that file is not valid json.</p><div class="row"><span class="sp"></span><button id="ix" type="button">close</button></div>`);$('#ix').onclick=close;return}
+ const list=parseImport(d);const b=cur();
+ if(!list.length){open(`<h2>import failed</h2><p class="note err">no tasks found in that file.</p><div class="row"><span class="sp"></span><button id="ix" type="button">close</button></div>`);$('#ix').onclick=close;return}
+ const have=tasksOf(b.id).length;
+ open(`<h2>import into "${esc(b.name)}"?</h2><p>found ${list.length} tasks in ${esc(f.name)}. this board has ${have} now.</p>
+ <p class="sm">add keeps every current task. replace deletes the ${have} current tasks first, so export a backup before you use it.</p>
+ <div class="row"><button type="button" id="irep" class="del" ${have?'':'hidden'}>replace</button><span class="sp"></span><button type="button" id="ix">cancel</button><button type="button" id="iadd" class="go">add ${list.length} tasks</button></div>`);
+ $('#ix').onclick=close;
+ const run=async rep=>{close();if(rep)for(const t of allTasksOf(b.id))await drop('t',t.id);
+  const byRaw={};for(const {_i,...t} of list){const cs=inCol(b.id,t.status),nidv=nid('t');byRaw[_i]=nidv;await put('t',{...t,_imp:1,id:nidv,board:b.id,rank:rankAt(cs,cs.length)})}
+  const ti=Array.isArray(d.today)?d.today.filter(i=>Number.isInteger(i)&&byRaw[i]).map(i=>byRaw[i]):[];
+  if(ti.length||rep){const bb=S.boards.get(b.id)||b;setToday(bb,[...(rep?[]:todayIds(bb)),...ti])}
+  const inb=Array.isArray(d.inbox)?d.inbox.slice(0,500).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:nid('i'),text:x.text.slice(0,300),at:Number.isFinite(x.at)?x.at:Date.now()})):[];
+  if(d.tagStyle&&typeof d.tagStyle==='object'){const ts={};for(const [g,m] of Object.entries(d.tagStyle)){if(!m||typeof m!=='object'||/^(__proto__|constructor|prototype)$/.test(g))continue;const x={};if(TCOL.includes(m.c))x.c=m.c;if(typeof m.i==='string'&&Object.hasOwn(LUCIDE,m.i))x.i=m.i;if(typeof m.d==='string'&&m.d.trim())x.d=m.d.trim().slice(0,120);if(Object.keys(x).length)ts[String(g).toLowerCase().slice(0,40)]=x}
+   if(Object.keys(ts).length){const bb=S.boards.get(b.id)||b;await put('b',{...bb,tagStyle:{...(bb.tagStyle||{}),...ts}})}}
+  {const th=d.board&&typeof d.board.theme==='string'&&Object.hasOwn(THEMES,d.board.theme)?d.board.theme:'';const bb=S.boards.get(b.id)||b;if(th&&!bb.theme)await put('b',{...bb,theme:th})}
+  {const ds=d.board&&typeof d.board.desc==='string'?d.board.desc.slice(0,1500):'';const bb=S.boards.get(b.id)||b;if(ds&&!bb.desc)await put('b',{...bb,desc:ds})}
+  const pkin=Array.isArray(d.park)?d.park.slice(0,500).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:nid('k'),text:x.text.slice(0,300),at:Number.isFinite(x.at)?x.at:Date.now()})):[];
+  if(pkin.length){const bb=S.boards.get(b.id)||b;await put('b',{...bb,park:[...parkOf(bb),...pkin].slice(-500)})}
+  if(inb.length){const bb=S.boards.get(b.id)||b;await put('b',{...bb,inbox:[...(Array.isArray(bb.inbox)?bb.inbox:[]),...inb]})}
+  toast(`imported ${list.length} tasks`)};
+ $('#iadd').onclick=()=>run(false);
+ $('#irep').onclick=()=>{const x=$('#irep');if(!x.dataset.sure){x.dataset.sure=1;x.textContent='tap again to replace';return}run(true)};
+};
+function parseImport(d){
+ const old={backlog:'backlog',doing:'progress',test:'review',done:'done'};
+ const st=s=>CN[s]?s:(old[s]||(COLS.find(c=>c[1]===s)||[])[0]||'backlog');
+ const ow=o=>OWNERS.includes(o)?o:'Unassigned';
+ const str=v=>typeof v==='string'?v.slice(0,4000):'';
+ let raw=[];
+ if(Array.isArray(d?.tasks))raw=d.tasks;
+ else if(Array.isArray(d?.cards))raw=d.cards.map(c=>({title:c.title,status:c.col,goal:c.note,tags:c.tag?[c.tag]:[]}));
+ else if(Array.isArray(d?.boards))raw=d.boards.flatMap(b=>(b.cards||[]).map(c=>({title:c.title,status:c.col,goal:c.note,tags:[c.tag,b.name].filter(Boolean)})));
+ return raw.slice(0,2000).map((t,i)=>[t,i]).filter(([t])=>t&&typeof t==='object'&&str(t.title)).map(([t,_i])=>({_i,title:str(t.title).slice(0,160),status:st(t.status),owner:ow(t.owner),due:validDue(str(t.due)),summary:str(t.summary).slice(0,160),goal:str(t.goal),done:str(t.done),next:str(t.next).slice(0,200),blockers:str(t.blockers).slice(0,200),review:str(t.review),from:ow(t.from||'Lead'),to:ow(t.to),tags:Array.isArray(t.tags)?[...new Set(t.tags.filter(x=>typeof x==='string'&&!/^(__proto__|constructor|prototype)$/.test(x)).map(x=>x.trim().toLowerCase().slice(0,40)).filter(Boolean))].slice(0,20):[],high:!!t.high,med:!t.high&&t.med===true,low:!t.high&&t.med!==true&&t.low===true,energy:['easy','low','med','high'].includes(t.energy)?t.energy:'',staleMark:!!t.staleMark,archived:t.archived===true,...(typeof t.tmr==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.tmr)?{tmr:t.tmr}:{}),...(Number.isFinite(t.doneAt)?{doneAt:t.doneAt}:{}),...(okCr(t.created)?{created:t.created}:{})}));
+}

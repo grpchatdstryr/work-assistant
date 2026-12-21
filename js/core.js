@@ -1,0 +1,91 @@
+/* work assistant: helpers, local server settings, dates, theme, toast */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* text with links shown as short safe links: http and https only, everything else escaped. obsidian:// links get their own chip row (obChips) */
+const lnk=s=>{s=String(s??'');const re=/https?:\/\/[^\s<>"'`]+/gi,out=[];s=noOb(s);let last=0,m;
+ while((m=re.exec(s))){const u=m[0].replace(/[.,;:!?)\]}]+$/,'');out.push(esc(s.slice(last,m.index)));let x=null;try{x=new URL(u)}catch(e){}
+  if(x&&(x.protocol==='http:'||x.protocol==='https:'))out.push(`<a class="lk" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(x.href)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>${esc(x.hostname.replace(/^www\./,''))}</a>`);else out.push(esc(u));
+  last=m.index+u.length;re.lastIndex=last}
+ out.push(esc(s.slice(last)));return out.join('')};
+const COLS=[['backlog','backlog'],['ready','ready'],['progress','in progress'],['blocked','blocked'],['review','in review'],['done','done']];
+const CN=Object.fromEntries(COLS);
+const OWNERS=['Lead','Agent 1','Agent 2','Agent 3','Unassigned'];
+/* local server mode (serve.py): when the page comes from serve.py on this computer, every setting and every board
+ lives in json files in its data folder, nothing in the browser. checked once, before anything reads a setting.
+ anywhere else (opened as a file, a static host, inside claude) this is null and nothing changes. */
+const SRV=(()=>{if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;
+ try{const x=new XMLHttpRequest();x.open('GET','api/settings',false);x.setRequestHeader('X-Work-Assistant','1');x.send();
+  if(x.status!==200||x.getResponseHeader('X-Work-Assistant')!=='1')return null;
+  const d=JSON.parse(x.responseText),r={set:{},q:{},t:0,fresh:!!d.fresh,mig:null};
+  Object.entries(d.settings||{}).forEach(([k,v])=>{if(typeof v==='string')r.set[k]=v});
+  /* first run with an empty data folder: move anything this browser already saved here into the files */
+  if(r.fresh){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^wa-/.test(k))continue;const v=localStorage.getItem(k);if(k==='wa-local'){try{r.mig=JSON.parse(v)}catch(e){}}else{r.set[k]=v;r.q[k]=v}}}catch(e){}}
+  return r}catch(e){return null}})();
+const srvFlush=keep=>{if(!SRV)return;clearTimeout(SRV.t);const q=SRV.q;if(!Object.keys(q).length)return;SRV.q={};
+ fetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'},body:JSON.stringify({set:q})})
+  .then(r=>{if(!r.ok)throw new Error('settings not saved')}).catch(e=>{SRV.q={...q,...SRV.q};S.err='not saved: the local server is not answering. is serve.py still running?';render()})};
+const ls=SRV?{get(k){return Object.prototype.hasOwnProperty.call(SRV.set,k)?SRV.set[k]:null},set(k,v){v=String(v);if(SRV.set[k]===v)return;SRV.set[k]=v;SRV.q[k]=v;clearTimeout(SRV.t);SRV.t=setTimeout(srvFlush,300)}}
+ :{get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+if(SRV){addEventListener('pagehide',()=>srvFlush(true));if(Object.keys(SRV.q).length)SRV.t=setTimeout(srvFlush,300)}
+const S={boards:new Map(),tasks:new Map(),cur:ls.get('wa-board'),mode:'wait',err:'',ro:false,loaded:{b:false,t:false}};
+const F={q:'',o:'',t:'',e:'',p:'',d:''};
+let dl=null,D=null,noClickUntil=0,toastT=null;
+
+/* dates and timeline state */
+const MON='jan feb mar apr may jun jul aug sep oct nov dec'.split(' '),WD='sun mon tue wed thu fri sat'.split(' ');
+const ZM=[[7,'1 week'],[14,'2 weeks'],[30,'1 month'],[91,'3 months'],[365,'1 year']];
+const TL={z:ZM.some(x=>x[0]===+ls.get('wa-tz'))?+ls.get('wa-tz'):30,open:ls.get('wa-tl')!=='0'};
+const today0=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s==='string'?s:'');if(!m)return null;const d=new Date(+m[1],m[2]-1,+m[3]);return d.getMonth()===m[2]-1&&d.getDate()===+m[3]?d:null};
+const ddiff=(a,b)=>Math.round((a-b)/864e5);
+const fmtDate=d=>MON[d.getMonth()]+' '+d.getDate();
+const fmtD=s=>{const d=pd(s);return d?fmtDate(d):''};
+const validDue=s=>pd(s)?s:'';
+const isoD=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+/* card dates: created is ms (real time) or yyyy-mm-dd (date only, no fake time). done = doneAt ms. */
+const okCr=v=>(typeof v==='number'&&Number.isFinite(v)&&v>1.5e12&&v<4e12)||!!pd(v);
+const crDay=t=>okCr(t.created)?(typeof t.created==='number'?new Date(t.created):pd(t.created)):null;
+const fmtT=ms=>{const d=new Date(ms);let h=d.getHours();const ap=h<12?'am':'pm';h=h%12||12;return h+':'+String(d.getMinutes()).padStart(2,'0')+' '+ap};
+const fmtFull=ms=>{const d=new Date(ms);return fmtDate(d)+', '+d.getFullYear()+' '+fmtT(ms)};
+const crTxt=t=>!okCr(t.created)?'':typeof t.created==='number'?fmtFull(t.created):fmtD(t.created)+', '+pd(t.created).getFullYear();
+const hasDone=t=>t.status==='done'&&Number.isFinite(t.doneAt);
+const took=t=>{const a=crDay(t);if(!a||!hasDone(t))return '';const b=new Date(t.doneAt),n=Math.max(0,ddiff(new Date(b.getFullYear(),b.getMonth(),b.getDate()),new Date(a.getFullYear(),a.getMonth(),a.getDate())));return n===0?'same day':n===1?'took 1 day':'took '+n+' days'};
+const dtsTip=t=>[crTxt(t)&&'created '+crTxt(t),pd(t.due)&&'due '+fmtD(t.due),hasDone(t)&&'done '+fmtFull(t.doneAt)].filter(Boolean).join(' · ');
+const donePill=t=>{const k=took(t);return `<span class="pill due dnp">done ${fmtDate(new Date(t.doneAt))}${k?' · '+k:''}</span>`};
+let TLR={start:today0(),N:30},TDS=new Set();
+const todayIds=b=>(Array.isArray(b&&b.today)?b.today:[]).filter(id=>{const t=S.tasks.get(id);return t&&t.board===b.id&&!isArch(t)});
+function setToday(b,l){if(S.ro||!b)return;const x=S.boards.get(b.id)||b;put('b',{...x,today:[...new Set(l)]});l.forEach(id=>{const t=S.tasks.get(id);if(t&&t.tmr)put('t',{...t,tmr:''})})}
+/* tomorrow: t.tmr is the day it moves to today (yyyy-mm-dd). on that day or later it lands on the today list */
+const tmrDay=()=>isoD(addD(today0(),1)),isTmr=t=>typeof t.tmr==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.tmr)&&t.tmr>isoD(today0());
+function setTmr(t,on){if(S.ro||!t)return;const b=S.boards.get(t.board);if(on&&b&&todayIds(b).includes(t.id)){const x=S.boards.get(b.id);put('b',{...x,today:(x.today||[]).filter(i=>i!==t.id)})}put('t',{...(S.tasks.get(t.id)||t),tmr:on?tmrDay():''})}
+let ROLL=0;function tmrRoll(){if(ROLL||S.ro)return;const dk=isoD(today0()),due=[...S.tasks.values()].filter(t=>typeof t.tmr==='string'&&t.tmr&&t.tmr<=dk);if(!due.length)return;ROLL=1;try{due.forEach(t=>{const b=S.boards.get(t.board);if(b&&!isArch(t)){const x=S.boards.get(b.id);put('b',{...x,today:[...new Set([...(Array.isArray(x.today)?x.today:[]),t.id])]})}put('t',{...S.tasks.get(t.id),tmr:''})})}finally{ROLL=0}}
+{let dk=isoD(today0());const chk=()=>{if(isoD(today0())!==dk){dk=isoD(today0());render()}};setInterval(chk,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}
+const isMed=t=>!t.high&&t.med===true;
+const isLow=t=>!t.high&&!isMed(t)&&t.low===true;
+const prio=t=>t.high?'high':isMed(t)?'medium':isLow(t)?'low':'normal';
+const PRW={high:3,medium:2,normal:1,low:0};
+const isStale=t=>t.status!=='done'&&t.status!=='blocked'&&(!!t.staleMark||(typeof t.updated==='number'&&Date.now()-t.updated>7*864e5));
+const isOD=t=>{const d=pd(t.due);return !!d&&t.status!=='done'&&d<today0()};
+
+function theme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+ const dark=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;const dm=$('#dm');dm.innerHTML=dark?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';const l=dark?'switch to light mode':'switch to dark mode';dm.title=l;dm.setAttribute('aria-label',l)}
+theme(ls.get('wa-theme'));
+$('#dm').onclick=()=>{const now=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const t=now==='dark'?'light':'dark';ls.set('wa-theme',t);theme(t)};
+function sidebar(on){$('#wrap').classList.toggle('nosb',!on);$('#sb').setAttribute('aria-pressed',on);$('#sb').setAttribute('aria-label',on?'hide sidebar':'show sidebar');ls.set('wa-side',on?'1':'0')}
+sidebar(ls.get('wa-side')===null?innerWidth>860:ls.get('wa-side')!=='0');
+$('#sb').onclick=()=>{sidebar($('#wrap').classList.contains('nosb'));render()};
+function todayPanel(on){$('#wrap').classList.toggle('nort',!on);$('#tdb').setAttribute('aria-pressed',on);$('#tdb').setAttribute('aria-label',on?'hide today list':'show today list');ls.set('wa-today',on?'1':'0')}
+todayPanel(ls.get('wa-today')===null?innerWidth>1100:ls.get('wa-today')!=='0');
+$('#ibx').onclick=()=>inboxDlg();
+$('#wins').onclick=()=>{WV='this';winsDlg()};
+document.addEventListener('keydown',e=>{if(e.key!=='b'||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();inboxDlg()});
+$('#tdb').onclick=()=>{todayPanel($('#wrap').classList.contains('nort'));render()};
+$('#tlb').onclick=()=>tlToggle();
+$('#pkb').onclick=()=>parkDlg();
+document.addEventListener('keydown',e=>{if(e.key!=='t'||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();tlToggle()});
+
+function toast(t,undo){const e=$('#toast');e.textContent=t;if(undo){const u=document.createElement('button');u.type='button';u.className='tundo';u.textContent='undo';u.onclick=()=>{e.hidden=true;undo()};e.append(u)}e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,undo?6000:2600)}
+function clearDue(t){if(!t||S.ro)return;const was=t.due;put('t',{...t,due:''});toast(`date cleared: ${t.title}`,()=>{const x=S.tasks.get(t.id);x&&put('t',{...x,due:was})})}
+function fail(e){const c=e&&e.code;if(c==='invalid_argument'){S.ro=true;S.err='you can view this board but not change it.'}else if(c==='quota_exceeded')S.err='storage is full. export and delete old boards or tasks.';else S.err='not saved: '+((e&&e.message)||e||'unknown error');render()}
+const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
