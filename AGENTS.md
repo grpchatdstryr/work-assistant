@@ -17,9 +17,10 @@ data/
   INDEX.md                                  one line per card. read this first. never edit it.
   boards/<board>/board.md                   a board: name and settings on top, its description below
   boards/<board>/cards/<title>--<id>.md     one card
-  people/<person-id>.md                     one person: name, role, notes
-  inbox/<id>.md                             one unsorted note from the quick inbox
-  reports/                                  what-i-did reports the user saved
+  boards/<board>/people/<person-id>.md      one person on this board: name, role, notes
+  boards/<board>/inbox/<id>.md              one unsorted note in this board's quick inbox
+  boards/<board>/reports/                   what-i-did reports for this board
+  reports/                                  what-i-did reports for all boards
   settings.json                             app settings. leave it alone
   trash/  backup/                           deleted things and old json boards. ignore them
 ```
@@ -58,7 +59,7 @@ results, links, what was checked.
 
 - `status` is the column: `backlog`, `ready`, `progress`, `blocked`, `review`, `done`.
 - `priority`: `high`, `medium` or `low`. leave it out for normal.
-- `people` lists person ids, the file names in `data/people/` without `.md`.
+- `people` lists person ids: the file names in the same board's `people/` folder, without `.md`.
 - times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
 - fields left out get their empty default. keys you don't know (like `rank`, `energy`, `doneAt`) are the app's: keep them as they are.
 - text before the first `## done when` or `## review` heading is the goal / context.
@@ -66,7 +67,8 @@ results, links, what was checked.
 ### rules for editing
 
 - **change a card:** edit its file. keep the frontmatter between the two `---` lines.
-- **move a card:** change `status`. to move it to another board, move the file into that board's `cards/` folder.
+- **move a card:** change `status`. to move it to another board, move the file into that board's `cards/` folder. people belong to one board, so add any people it links to that board's `people/` folder too.
+- **everything is per board:** cards, people, the inbox and reports all live inside a board's folder. one person who works on two boards has a file in each.
 - **boards:** a folder with a `board.md` (at least `name:`) and a `cards/` folder. the folder name is set when the board is made and stays when the board is renamed.
 - **new card:** add a `.md` file in a board's `cards/` folder with at least `title:` and `status:`. no id needed: the file name becomes its id.
 - **finished:** set `status: done`. the user may want to check it first, so `review` is often the better column for your work.
@@ -84,13 +86,13 @@ index.html        the page: html only. loads the css and js files below, in orde
 css/app.css       every style, in sections marked with comments
 js/core.js        helpers, settings, dates, theme, toast
 js/icons.js       tag icons (data only, big: skip it unless you're changing icons)
-js/storage.js     where data is saved: browser, claude, or serve.py. put(), drop(), Items for people and inbox
+js/storage.js     where data is saved: browser, claude, or serve.py. put(), drop(), boot()
 js/board.js       render(): the board, columns, cards, demo boards, board menu, search, drag, today list
-js/panels.js      quick inbox, parking lot, wins, timeline popup, archive, tag colors, tooltips
+js/panels.js      the board's quick inbox, parking lot, wins, timeline popup, archive, tag colors, tooltips
 js/editor.js      popups, markdown, the card editor, export and import
 js/quickadd.js    quick add: one line parsed into a card
 js/views.js       weekly review, shortcuts, themes, command palette, philosophy page
-js/people.js      people: list, popup, the people box in the card editor
+js/people.js      a board's people (b.people): list, popup, the people box in the card editor
 js/report.js      what i did report
 js/main.js        starts the app (loaded last)
 serve.py          the local server: serves the page, reads and writes data/ as markdown
@@ -100,6 +102,6 @@ docs/             philosophy, roadmap, hub design, security notes
 ```
 
 - the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
-- the screen code never talks to storage directly: it calls `put()`, `drop()` and `Items.put()` / `Items.drop()`.
+- the screen code never talks to storage directly: it calls `put()` and `drop()`. a board's people and inbox are lists on the board (`b.people`, `b.inbox`), saved with it.
 - open only the file you need. `grep` for a function name before reading a whole file.
 - before you finish: run `python3 tools/test_serve.py` if you touched `serve.py`. open `index.html` from disk and with `serve.py`, make a board, add a card, reload, and check the console for errors. see `CONTRIBUTING.md`.

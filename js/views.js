@@ -131,8 +131,8 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'themes',kw:'theme color colour accent look style dark',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
-  {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:IT.inbox.size?String(IT.inbox.size):'',run:()=>()=>inboxDlg()},
-  {label:'people',kw:'person who team contacts',grp:'open',meta:IT.people.size?String(IT.people.size):'',run:()=>()=>peopleDlg()},
+  {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:inboxOf(b).length?String(inboxOf(b).length):'',run:()=>()=>inboxDlg()},
+  {label:'people',kw:'person who team contacts',grp:'open',meta:pplAll(b).length?String(pplAll(b).length):'',run:()=>()=>peopleDlg()},
   {label:'add a person',kw:'new person people contact',grp:'open',run:()=>()=>personDlg(null)},
   {label:'what i did report',kw:'report boss summary week done worked status update',grp:'open',run:()=>()=>reportDlg()},
   {label:'wins',kw:'done finished history',grp:'open',run:()=>()=>{WV='this';winsDlg()}},
@@ -284,7 +284,7 @@ each work repo:  .work-assistant  →  "hub: ~/work-assistant, project: infra"</
   <div><span>4</span><b>explain</b><p>every change has a what and a why, so you can tell your boss exactly what happened.</p></div></div></section>
 
  <section class="phs"><h2>where it stands</h2><div class="phgrid ph2">
-  <div class="ph-nowc"><b>built today</b><p>this board: cards, columns, due dates and timeline, today list, focus mode, quick add, one quick inbox, people, a what-i-did report, command palette, weekly review, energy, next steps, archive, export to json, and with serve.py, one markdown file per card plus an index for ai.</p></div>
+  <div class="ph-nowc"><b>built today</b><p>this board: cards, columns, due dates and timeline, today list, focus mode, quick add, a quick inbox and people on each board, a what-i-did report, command palette, weekly review, energy, next steps, archive, export to json, and with serve.py, one markdown file per card plus an index for ai.</p></div>
   <div class="ph-planc"><b>the plan</b><p>the shared hub folder, the pointer file in each repo, agents claiming cards, receipts, a daily digest, obsidian notes in the loop. the card for it is first in ready.</p></div></div></section>
  <p class="phfoot">${PH_PRINCIPLE}</p></div>`}
 function philoOpen(){palClose&&CP.on&&palClose(true);const el=$('#philo');el.innerHTML=philoHtml();el.hidden=false;document.body.classList.add('philon');el.scrollTop=0;$('#phx').onclick=philoClose;$('#phx').focus()}

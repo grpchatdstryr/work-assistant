@@ -12,7 +12,8 @@
    one folder per board, one .md file per card (data/boards/<board>/cards/). serve.py turns the
    files into the same {board, tasks} shape the other stores use, so the screen code never
    sees the difference. edits made to the files outside the app show up within a few seconds.
- people and the one quick inbox live apart from boards, in Items (end of this file). */
+ each board keeps its own people (b.people) and quick inbox (b.inbox) as lists on the board,
+ so every store saves them with the board. serve.py writes them as files in the board's folder. */
 const colOf=kind=>kind==='b'?'boards':'tasks';
 const BrowserStore={name:'local',
  start(){S.mode='local';S.err='';const first=ls.get('wa-local')===null&&ls.get('wa-demo')!=='1';try{const d=JSON.parse(ls.get('wa-local')||'{}');(d.boards||[]).forEach(b=>S.boards.set(b.id,b));(d.tasks||[]).forEach(x=>S.tasks.set(x.id,x))}catch(e){}S.loaded.b=S.loaded.t=true;render();if(first&&!S.boards.size){ls.set('wa-demo','1');demoBoards()}},
@@ -77,7 +78,6 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
  /* pick up edits made to the files outside the app */
  async poll(){const pend=()=>this.busy||Object.values(this.q).some(q=>q.w)||Object.values(this.chg).some(s=>s.size);if(this.polling||pend())return;this.polling=1;
   try{const v=await sapi('api/versions');let ch=0,n=0;
-   if(v.items&&Object.keys(v.items).some(k=>Items.ver[k]!==v.items[k])&&!Items.busy){await Items.pull();n++;render()}
    for(const [bid,vv] of Object.entries(v.boards||{})){if(this.ver[bid]===vv)continue;let d=null;try{d=await sapi(bUrl(bid))}catch(e){}if(!d||pend())continue;this.load({...d,id:bid});ch=1;n++}
    for(const bid of Object.keys(this.ver))if(!(bid in (v.boards||{}))&&!pend()){this.apply(bid,null);delete this.ver[bid];this.setBad(bid,false);ch=1}
    if(ch){if(!S.boards.has(S.cur))S.cur=(boards()[0]||{}).id||null;render()}
@@ -115,37 +115,12 @@ async function drop(kind,id){
  if(STORE===BrowserStore){STORE.remove(kind,id);render();return}
  render();try{await STORE.remove(kind,id)}catch(e){fail(e)}
 }
-/* people and the one quick inbox: small items kept apart from boards, shared by every board.
- serve.py: one .md file each (data/people/, data/inbox/). inside claude: claude's page storage.
- anywhere else: this browser. IT.people and IT.inbox are maps of id -> item. */
-const IT={people:new Map(),inbox:new Map()};
-const FILES=new Map();/* card id (or 'b:'+board id) -> its file under data/, when serve.py runs */
-const Items={ver:{},busy:0,unsub:[],
- async start(){
-  if(STORE===ServerStore){try{await this.pull()}catch(e){S.err='could not read people and inbox: '+e.message}
-   /* first run: people and inbox this browser saved before come along into the files */
-   Object.keys(IT).forEach(k=>{const raw=SRV.set['wa-'+k];if(raw==null)return;try{JSON.parse(raw).forEach(x=>x&&x.id&&!IT[k].has(x.id)&&this.put(k,x))}catch(e){}delete SRV.set['wa-'+k];SRV.q['wa-'+k]=null;srvFlush()})}
-  else if(STORE===ClaudeStore){Object.keys(IT).forEach(k=>this.unsub.push(ClaudeStore.db.collection(k).onSnapshot(s=>{IT[k].clear();s.docs.forEach(d=>IT[k].set(d.id,{...d.data(),id:d.id}));inboxMove();render()},()=>{})))}
-  else Object.keys(IT).forEach(k=>{try{(JSON.parse(ls.get('wa-'+k)||'[]')).forEach(x=>x&&x.id&&IT[k].set(x.id,x))}catch(e){}});
-  this.ready=1;inboxMove();render()},
- async pull(){const d=await sapi('api/items');Object.keys(IT).forEach(k=>{const x=d[k];if(!x)return;IT[k].clear();(x.items||[]).forEach(o=>{const {file,...y}=o;if(!y.id)return;IT[k].set(y.id,y);if(file)FILES.set(k[0]+':'+y.id,file)});this.ver[k]=x.version})},
- async put(k,o){IT[k].set(o.id,o);render();if(S.ro)return;
-  if(STORE===ServerStore){this.busy++;try{const d=await sapi(`api/item/${k}/${encodeURIComponent(o.id)}`,{method:'PUT',body:JSON.stringify(o)});this.ver[k]=d.version}catch(e){fail(e)}finally{this.busy--}}
-  else if(STORE===ClaudeStore){const {id,...b}=o;try{await ClaudeStore.db.collection(k).doc(id).set(b)}catch(e){fail(e)}}
-  else ls.set('wa-'+k,JSON.stringify([...IT[k].values()]))},
- async drop(k,id){IT[k].delete(id);render();if(S.ro)return;
-  if(STORE===ServerStore){this.busy++;try{const d=await sapi(`api/item/${k}/${encodeURIComponent(id)}`,{method:'DELETE'});this.ver[k]=d.version}catch(e){fail(e)}finally{this.busy--}}
-  else if(STORE===ClaudeStore){try{await ClaudeStore.db.collection(k).doc(id).delete()}catch(e){fail(e)}}
-  else ls.set('wa-'+k,JSON.stringify([...IT[k].values()]))}};
-/* boards used to keep their own inbox. move those notes into the one quick inbox, once */
-let INBMV=0;
-function inboxMove(){if(S.ro||!S.loaded.b||INBMV)return;INBMV=1;try{[...S.boards.values()].forEach(b=>{if(!Array.isArray(b.inbox))return;
- const l=b.inbox,{inbox,...nb}=S.boards.get(b.id)||b;put('b',nb);
- l.forEach(x=>x&&String(x.text||'').trim()&&Items.put('inbox',{id:/^[A-Za-z0-9_-]{1,80}$/.test(x.id||'')?x.id:nid('i'),text:String(x.text).slice(0,2000),at:Number.isFinite(x.at)?x.at:Date.now(),board:b.id}))})}finally{INBMV=0}}
+/* card id (or 'b:'+board id) -> its file under data/, when serve.py runs. shown in the card editor */
+const FILES=new Map();
 async function boot(){
  const t=setTimeout(()=>{if(S.mode==='wait'){S.err='still connecting to saved data…';render()}},10000);
  STORE=await pickStore();
  clearTimeout(t);if(S.err.startsWith('still'))S.err='';
- await STORE.start();Items.start();
+ await STORE.start();
  try{dl=await (window.claude?.use?window.claude.use('downloads'):null)}catch(e){dl=null}
 }

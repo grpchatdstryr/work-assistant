@@ -16,9 +16,10 @@ files it writes (default ./data next to this file). AGENTS.md explains them:
     data/INDEX.md                               one line per card. read this first.
     data/boards/<board>/board.md                one board: name, settings, description
     data/boards/<board>/cards/<title>--<id>.md  one card: frontmatter + markdown body
-    data/people/<person-id>.md                  one person: name, role, notes
-    data/inbox/<id>.md                          one quick inbox note
-    data/reports/<name>.md                      what-i-did reports you saved
+    data/boards/<board>/people/<person-id>.md   one person on that board: name, role, notes
+    data/boards/<board>/inbox/<id>.md           one quick inbox note on that board
+    data/boards/<board>/reports/<name>.md       what-i-did reports you saved for that board
+    data/reports/<name>.md                      what-i-did reports for all boards
     data/settings.json                          app settings (theme, panels, filters, ...)
     data/trash/                                 deleted card files, just in case
     data/backup/                                old json boards, kept after moving to markdown
@@ -64,8 +65,9 @@ SECTIONS = [("done", "## done when"), ("review", "## review")]
 SECTION_ALIASES = {"## done when": "done", "## done": "done", "## review": "review",
                    "## review details": "review", "## context": "goal", "## goal": "goal",
                    "## goal / context": "goal"}
-KINDS = {"people": "notes", "inbox": "text"}  # small one-file items: kind -> field kept in the body
-KIND_ORDER = {"people": ["id", "name", "role"], "inbox": ["id", "at", "board"]}
+# each board also keeps small one-file items in its folder: kind -> the field kept in the body
+KINDS = {"people": "notes", "inbox": "text"}
+KIND_ORDER = {"people": ["id", "name", "role"], "inbox": ["id", "at"]}
 
 
 # ---------------------------------------------------------------- frontmatter
@@ -321,7 +323,7 @@ def md_to_card(text, fallback_id):
 
 
 def board_to_md(b):
-    f = {k: v for k, v in b.items() if k not in ("desc", "inbox") and v is not None}
+    f = {k: v for k, v in b.items() if k not in ("desc", "folder") + tuple(KINDS) and v is not None}
     return build_md(f, BOARD_ORDER, (b.get("desc") or "").strip())
 
 
@@ -350,13 +352,14 @@ class Store:
         self.dir = os.path.abspath(folder)
         self.boards = os.path.join(self.dir, "boards")
         self.settings = os.path.join(self.dir, "settings.json")
-        for sub in ("boards", "people", "inbox", "reports"):
+        for sub in ("boards", "reports"):
             os.makedirs(os.path.join(self.dir, sub), exist_ok=True)
         self.cache = {}  # path -> (mtime, size, bytes)
         self.index_key = None
         self.last_files = {}
         self.write(os.path.join(self.dir, "README.md"), DATA_README.encode("utf-8"), only_if_changed=True)
         self.migrate_json()
+        self.migrate_shared_items()
         self.refresh_index()
 
     # ---------- plain file helpers
@@ -449,7 +452,10 @@ class Store:
 
     def folder_version(self, folder):
         h = hashlib.sha256()
-        for rel in ["board.md"] + ["cards/" + n for n in self.md_files(os.path.join(folder, "cards"))]:
+        rels = ["board.md"] + ["cards/" + n for n in self.md_files(os.path.join(folder, "cards"))]
+        for kind in KINDS:
+            rels += [kind + "/" + n for n in self.md_files(os.path.join(folder, kind))]
+        for rel in rels:
             raw = self.read(os.path.join(folder, rel))
             if raw is not None:
                 h.update(rel.encode("utf-8") + b"\0" + raw + b"\0")
@@ -484,6 +490,10 @@ class Store:
             return {"error": "%s/board.md can't be read: %s" % (rel, e)}, self.folder_version(folder)
         board["id"] = bid
         board["folder"] = rel
+        for kind in KINDS:  # people and inbox notes of this board
+            items, w = self.scan_items(folder, kind)
+            board[kind] = [dict(d, file="%s/%s" % (rel, d["file"])) for d in items]
+            warnings += ["%s/%s" % (rel, x) for x in w]
         tasks, seen = [], set()
         for name, card, w in self.scan_cards(folder):
             warnings += ["%s/cards/%s: %s" % (rel, name, x) for x in w]
@@ -520,8 +530,10 @@ class Store:
             folder = self.new_folder(board)
         board = {k: v for k, v in board.items() if k not in ("id", "folder")}
         board["id"] = bid
-        self.move_inbox(bid, board.pop("inbox", None))
         self.write(os.path.join(folder, "board.md"), board_to_md(board).encode("utf-8"), only_if_changed=True)
+        for kind in KINDS:
+            if isinstance(board.get(kind), list):
+                self.save_items(folder, kind, board[kind])
         cards_dir = os.path.join(folder, "cards")
         os.makedirs(cards_dir, exist_ok=True)
         on_disk = {}  # card id -> file name (only files that could be read)
@@ -574,23 +586,25 @@ class Store:
     def versions(self):
         return {bid: self.folder_version(f) for bid, f in self.folders().items()}
 
-    # ---------- people and inbox: one small file each
-    def item_dir(self, kind):
-        return os.path.join(self.dir, kind)
-
-    def load_items(self, kind):
-        out, warnings = [], []
-        for name in self.md_files(self.item_dir(kind)):
-            raw = self.read(os.path.join(self.item_dir(kind), name))
+    # ---------- people and inbox: one small file each, inside the board's folder
+    def scan_items(self, folder, kind):
+        """people/ or inbox/ of one board -> (list of items, warnings). each item knows its file name."""
+        out, warnings, seen = [], [], set()
+        for name in self.md_files(os.path.join(folder, kind)):
+            raw = self.read(os.path.join(folder, kind, name))
             if raw is None:
                 continue
             try:
                 f, body, w = parse_md(raw.decode("utf-8"))
             except (ValueError, UnicodeDecodeError) as e:
-                warnings.append("%s/%s: %s" % (kind, name, e))
+                warnings.append("%s/%s: %s, so it was skipped" % (kind, name, e))
                 continue
             d = times_in(dict(f))
             d["id"] = str(d["id"]) if ID_RE.match(str(d.get("id") or "")) else safe_id(name[:-3])
+            if d["id"] in seen:
+                warnings.append("%s/%s has the same id as another file, so it was skipped" % (kind, name))
+                continue
+            seen.add(d["id"])
             if kind == "people" and not d.get("name") and body.startswith("# "):  # "# Mike Jones" as the name
                 first, _, body = body.partition("\n")
                 d["name"] = first[2:].strip()
@@ -600,37 +614,60 @@ class Store:
             out.append(d)
         return out, warnings
 
-    def items_version(self, kind):
-        h = hashlib.sha256()
-        for name in self.md_files(self.item_dir(kind)):
-            raw = self.read(os.path.join(self.item_dir(kind), name))
-            if raw is not None:
-                h.update(name.encode("utf-8") + b"\0" + raw + b"\0")
-        return h.hexdigest()[:16]
+    def save_items(self, folder, kind, items):
+        """write one board's people or inbox list: changed files only. people that leave go to trash."""
+        on_disk = {d["id"]: d["file"].split("/", 1)[1] for d in self.scan_items(folder, kind)[0]}
+        keep = set()
+        for doc in items:
+            if not isinstance(doc, dict) or not ID_RE.match(str(doc.get("id") or "")):
+                continue
+            iid = str(doc["id"])
+            f = {k: v for k, v in doc.items() if k not in (KINDS[kind], "file", "board") and v not in (None, "")}
+            text = build_md(f, KIND_ORDER[kind], str(doc.get(KINDS[kind]) or ""))
+            name = on_disk.get(iid) or iid + ".md"  # an AI may have named the file differently: keep its name
+            self.write(os.path.join(folder, kind, name), text.encode("utf-8"), only_if_changed=True)
+            keep.add(name)
+        for name in on_disk.values():
+            path = os.path.join(folder, kind, name)
+            if name not in keep and os.path.exists(path):
+                if kind == "inbox":
+                    os.remove(path)
+                    self.cache.pop(path, None)
+                else:
+                    self.trash(path)
 
-    def item_path(self, kind, iid):
-        for d in self.load_items(kind)[0]:  # an AI may have named the file differently
-            if d["id"] == iid:
-                return os.path.join(self.dir, d["file"])
-        return os.path.join(self.item_dir(kind), iid + ".md")
-
-    def save_item(self, kind, iid, doc):
-        f = {k: v for k, v in doc.items() if k not in (KINDS[kind], "file") and v not in (None, "")}
-        f["id"] = iid
-        text = build_md(f, KIND_ORDER[kind], str(doc.get(KINDS[kind]) or ""))
-        self.write(self.item_path(kind, iid), text.encode("utf-8"), only_if_changed=True)
-        self.refresh_index(force=True)
-        return self.items_version(kind)
-
-    def delete_item(self, kind, iid):
-        p = self.item_path(kind, iid)
-        if os.path.exists(p):
-            if kind == "inbox":
-                os.remove(p)
-            else:
-                self.trash(p)
-        self.refresh_index(force=True)
-        return self.items_version(kind)
+    # ---------- people and inbox from before they were per board (data/people/, data/inbox/)
+    def migrate_shared_items(self):
+        """inbox notes go to the board they came from. a person goes to every board whose cards link them,
+        or the oldest board when none do. the old folders move to data/backup/."""
+        olds = {k: os.path.join(self.dir, k) for k in KINDS if self.md_files(os.path.join(self.dir, k))}
+        folders = self.folders()
+        if not olds or not folders:
+            return
+        docs = {bid: self.load_board(bid, f)[0] for bid, f in folders.items()}
+        docs = {bid: d for bid, d in docs.items() if d and not d.get("error")}
+        if not docs:
+            return
+        first = min(docs, key=lambda b: (docs[b]["board"].get("created") or 0) if isinstance(docs[b]["board"].get("created"), (int, float)) else 0)
+        for kind, path in olds.items():
+            items, _ = self.scan_items(self.dir, kind)
+            for d in items:
+                d.pop("file", None)
+                if kind == "inbox":
+                    targets = [d.get("board")] if d.get("board") in docs else [first]
+                else:
+                    targets = [bid for bid, doc in docs.items() if any(d["id"] in (t.get("people") or []) for t in doc["tasks"])] or [first]
+                for bid in targets:
+                    b = docs[bid]["board"]
+                    lst = [x for x in b.get(kind, []) if x.get("id") != d["id"]]
+                    b[kind] = lst + [{k: v for k, v in d.items() if k != "board"}]
+                    print("  moved %s %s to board %s" % ("person" if kind == "people" else "inbox note", d["id"], b.get("name")))
+            for bid in docs:
+                self.save_items(folders[bid], kind, docs[bid]["board"].get(kind, []))
+            dest = os.path.join(self.dir, "backup", "%s-shared-%s" % (kind, datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            shutil.move(path, dest)
+        self.cache.clear()
 
     # ---------- settings
     def load_settings(self):
@@ -642,13 +679,6 @@ class Store:
             return (d if isinstance(d, dict) else {}), ver(raw)
         except (ValueError, UnicodeDecodeError):
             return {}, ver(raw)
-
-    def move_inbox(self, bid, items):
-        """boards used to keep their own inbox. those notes join the one quick inbox (data/inbox/)."""
-        for n, item in enumerate(items if isinstance(items, list) else []):
-            if isinstance(item, dict) and str(item.get("text") or "").strip():
-                iid = safe_id(item.get("id") or "i%d-%d" % (int(time.time() * 1000), n))
-                self.save_item("inbox", iid, {"text": item["text"], "at": item.get("at"), "board": bid})
 
     # ---------- the old json boards (before markdown): move them over once, keep a backup
     def migrate_json(self):
@@ -676,7 +706,7 @@ class Store:
 
     # ---------- INDEX.md: one short file an AI reads first
     def refresh_index(self, force=False):
-        key = (tuple(sorted(self.versions().items())), self.items_version("people"), self.items_version("inbox"))
+        key = tuple(sorted(self.versions().items()))
         if not force and key == self.index_key:
             return
         self.index_key = key
@@ -723,15 +753,16 @@ class Store:
                 extra.append("%d archived cards" % arch)
             if extra:
                 L.append("- not listed: " + ", ".join(extra))
+            people = sorted(b.get("people") or [], key=lambda p: str(p.get("name") or p["id"]).lower())
+            if people:
+                L.append("- people (people/): " + "; ".join("%s = %s%s" % (p["id"], p.get("name") or p["id"],
+                         (", " + str(p["role"])) if p.get("role") else "") for p in people))
+            n = len(b.get("inbox") or [])
+            if n:
+                L.append("- inbox (inbox/): %d unsorted note%s" % (n, "" if n == 1 else "s"))
             if doc.get("warnings"):
                 L.append("- problems: " + "; ".join(doc["warnings"][:5]))
             L.append("")
-        people, _ = self.load_items("people")
-        L.append("## people (people/)")
-        L += ["- %s: %s%s" % (p["id"], p.get("name") or p["id"], (", " + str(p["role"])) if p.get("role") else "")
-              for p in sorted(people, key=lambda p: str(p.get("name") or p["id"]).lower())] or ["- none yet"]
-        inbox, _ = self.load_items("inbox")
-        L += ["", "## inbox (inbox/)", "- %d unsorted note%s. sort them into cards in the app, or leave them." % (len(inbox), "" if len(inbox) == 1 else "s"), ""]
         return "\n".join(L)
 
 
@@ -742,12 +773,12 @@ read `INDEX.md` first: one line per card. the repo's `AGENTS.md` explains the fo
 
 - `boards/<board>/board.md`: one board (name, settings, description)
 - `boards/<board>/cards/<title>--<id>.md`: one card. frontmatter on top, the card's notes below
-- `people/<person-id>.md`: one person you work with
-- `inbox/<id>.md`: one quick inbox note, not sorted yet
-- `reports/`: what-i-did reports you saved
+- `boards/<board>/people/<person-id>.md`: one person you work with on that board
+- `boards/<board>/inbox/<id>.md`: one quick inbox note for that board, not sorted yet
+- `boards/<board>/reports/`: what-i-did reports for that board. `reports/`: reports for all boards
 - `settings.json`: app settings
 - `trash/`: deleted cards and boards, in case you need one back
-- `backup/`: the old json boards, kept after they moved to markdown
+- `backup/`: old json boards and old shared people and inbox folders, kept after they moved
 
 you, or an AI, can edit these files by hand. the app picks up changes within a few seconds.
 """
@@ -842,8 +873,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/api/versions":
             _, sv = st.load_settings()
             st.refresh_index()  # keeps INDEX.md current when an AI edits cards by hand
-            return self.send_json(200, {"boards": st.versions(), "settings": sv,
-                                        "items": {k: st.items_version(k) for k in KINDS}})
+            return self.send_json(200, {"boards": st.versions(), "settings": sv})
         if path == "/api/boards":
             out = []
             for bid, folder in st.folders().items():
@@ -851,12 +881,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if doc is not None:
                     out.append({"id": bid, "doc": doc, "version": v})
             return self.send_json(200, {"boards": out})
-        if path == "/api/items":
-            out = {}
-            for k in KINDS:
-                items, warns = st.load_items(k)
-                out[k] = {"items": items, "version": st.items_version(k), "warnings": warns}
-            return self.send_json(200, out)
         m = re.match(r"^/api/board/([^/]+)$", path)
         if m:
             if not ID_RE.match(m.group(1)):
@@ -916,24 +940,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if code == 409:
                 return self.send_json(409, {"error": "changed on disk", "version": v})
             return self.send_json(200, {"version": v, "files": st.last_files})
-        m = re.match(r"^/api/item/([a-z]+)/([^/]+)$", path)
-        if m:
-            kind, iid = m.group(1), m.group(2)
-            if kind not in KINDS or not ID_RE.match(iid):
-                raise ValueError("bad item")
-            body = self.body_json()
-            if not isinstance(body, dict):
-                raise ValueError("expected an object")
-            return self.send_json(200, {"version": st.save_item(kind, iid, body)})
         if path == "/api/report":
             body = self.body_json()
             name = slug(body.get("name") if isinstance(body, dict) else "", 80)
             text = body.get("text") if isinstance(body, dict) else None
             if not name or not isinstance(text, str):
                 raise ValueError("expected {name, text}")
-            p = os.path.join(st.dir, "reports", name + ".md")
+            folder = st.folders().get(str(body.get("board") or "")) if ID_RE.match(str(body.get("board") or "")) else None
+            base = folder or st.dir  # one board's report goes in its folder, an all-boards report in data/reports/
+            p = os.path.join(base, "reports", name + ".md")
             st.write(p, text.encode("utf-8"))
-            return self.send_json(200, {"file": "reports/%s.md" % name})
+            return self.send_json(200, {"file": os.path.relpath(p, st.dir).replace(os.sep, "/")})
         return self.send_json(404, {"error": "unknown"})
 
     def do_DELETE(self):
@@ -948,11 +965,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                     return self.send_json(400, {"error": "bad board id"})
                 code, v = st.delete_board(m.group(1), self.headers.get("If-Match"))
                 return self.send_json(code, {"version": v} if code == 200 else {"error": "changed on disk", "version": v})
-            m = re.match(r"^/api/item/([a-z]+)/([^/]+)$", path)
-            if m:
-                if m.group(1) not in KINDS or not ID_RE.match(m.group(2)):
-                    return self.send_json(400, {"error": "bad item"})
-                return self.send_json(200, {"version": st.delete_item(m.group(1), m.group(2))})
         return self.send_json(404, {"error": "unknown"})
 
     def do_POST(self):

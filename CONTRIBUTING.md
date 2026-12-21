@@ -5,7 +5,7 @@ thanks for looking. this is a small, bare-bones project on purpose. read [docs/p
 ## how the code is laid out
 
 - `index.html` is the page. the styles are in `css/app.css` and the code in small files in `js/` (the map is in [AGENTS.md](AGENTS.md)). plain `<script>` tags, no build step, no framework, no dependencies.
-- `js/storage.js` is the only code that touches saved data. the screen code calls `put()`, `drop()`, `boot()` and `Items.put()` / `Items.drop()` (people and inbox) and never cares where data lives.
+- `js/storage.js` is the only code that touches saved data. the screen code calls `put()`, `drop()` and `boot()` and never cares where data lives. a board's people and inbox are lists on the board, saved with it.
   - `BrowserStore`: localStorage in your browser. used when you open the file or host it.
   - `ClaudeStore`: claude.ai page storage, used only when the page runs inside claude.
   - `ServerStore`: markdown files in `data/` (one per card), used when `serve.py` serves the page on 127.0.0.1. `serve.py` is python standard library only. it turns the files into the same board shape the other stores use.

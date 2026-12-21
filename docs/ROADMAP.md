@@ -23,9 +23,9 @@ nothing here is a promise or a date. ideas and votes welcome in issues.
 
 ## shipped
 - tasks as markdown files (one `.md` per card, with `serve.py`)
-- one quick inbox for every board
+- a quick inbox on each board
 - AGENTS.md and data/INDEX.md, so an AI gets oriented in one short read
-- people, linked to cards
+- people on each board, linked to cards
 - "what I did" report
 - today only button
 - smart search (tag, priority, energy, due date)

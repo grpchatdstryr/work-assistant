@@ -26,7 +26,7 @@ then open http://127.0.0.1:8765/. every change you make saves right away as plai
 
 - `data/INDEX.md`: one line per card. an AI reads this first, then opens only the cards it needs
 - `data/boards/<board>/cards/<title>--<id>.md`: one card, with a few `key: value` lines on top and your notes below
-- `data/people/`, `data/inbox/`, `data/reports/`: people, quick inbox notes, saved reports
+- `data/boards/<board>/people/`, `inbox/`, `reports/`: that board's people, quick inbox notes and saved reports. everything belongs to one board
 - `data/settings.json`: theme, panels and other settings
 
 [AGENTS.md](AGENTS.md) explains the format for AI assistants. edits made to those files (by you or an AI) show up in the app within a few seconds, with a small "refreshed" note. a file the app can't read is skipped and named, never deleted, and deleted cards go to `data/trash/`. the server listens on this computer only (`127.0.0.1`), makes no outside calls, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files, and boards saved as json by an older `serve.py` move to markdown by themselves (the json is kept in `data/backup/`). boards from another copy come over with export and import.
@@ -51,8 +51,8 @@ the first time you open it, you get two small demo boards: a **demo board** with
 - a zoomable timeline of due dates (1 week to 1 year)
 - a **today** list, plus a **today only** button that hides the rest of the board
 - priority (high, medium, low), energy, tags with colors and icons, next step, blocked reason
-- quick add, one quick inbox for every board (press `b`), parking lot for ideas, command palette
-- people: who you work with, a line on each, linked to cards
+- quick add, a quick inbox on each board (press `b`), parking lot for ideas, command palette
+- people on each board: who you work with, a line on each, linked to cards
 - a **what i did** report for any dates, ready to copy or save for your boss
 - markdown in cards, with tickable checkboxes
 - focus mode, weekly review, wins, archive

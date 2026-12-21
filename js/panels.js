@@ -1,22 +1,21 @@
 /* work assistant: inbox, parking lot, wins, timeline popup, archive, tags, tooltips */
-/* one quick inbox: dump a thought fast, sort it later. one inbox for every board.
- items live in IT.inbox (storage.js): with serve.py, one file each in data/inbox/ */
+/* quick inbox: dump a thought fast, sort it later. every board has its own: b.inbox = [{id, text, at}].
+ with serve.py each note is a file in data/boards/<board>/inbox/ */
 const ago=ms=>{if(!Number.isFinite(ms))return '';const m=Math.round((Date.now()-ms)/6e4);return m<1?'just now':m<60?m+'m ago':m<1440?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
-const inboxAll=()=>[...IT.inbox.values()].sort((a,c)=>(c.at||0)-(a.at||0));
-let IBB=null;/* the board that "make card" puts cards on. starts as the board you are on */
-function inboxDlg(){const b=cur(),bs=boards(),items=inboxAll();if(!IBB||!S.boards.has(IBB))IBB=b?b.id:null;
+const inboxOf=b=>(b&&Array.isArray(b.inbox)?b.inbox.filter(x=>x&&x.id&&typeof x.text==='string'):[]).sort((a,c)=>(c.at||0)-(a.at||0));
+function inboxSet(b,l){const x=S.boards.get(b.id)||b;put('b',{...x,inbox:l})}
+function inboxDlg(){const b=cur();if(!b)return;const items=inboxOf(b);
  open(`<div class="row"><h2>inbox</h2><span class="sp"></span></div><form id="bdf" class="row"><input id="bdi" maxlength="2000" placeholder="type a thought, press enter" aria-label="new thought" style="flex:1 1 220px" autocomplete="off"><button class="go"${S.ro?' disabled':''}>save</button></form>
- <p class="tlx">one inbox for every board. press b anywhere, type, enter. sort it later.</p>
- <div class="row ibh"><h3 class="ph" style="margin:4px 0 0">unsorted <span class="n">${items.length}</span></h3><span class="sp"></span>${bs.length>1&&items.length?`<label class="ibsel">cards go to <select id="ibb" aria-label="board for new cards">${bs.map(x=>`<option value="${esc(x.id)}"${x.id===IBB?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}</div>
- ${items.length?`<ul class="ibl">${items.map(x=>{const from=x.board&&x.board!==IBB&&S.boards.get(x.board);return `<li data-iid="${esc(x.id)}"><div><div class="ibt">${lnk(String(x.text||''))}</div><div class="tlx">${ago(x.at||0)}${from?' · from '+esc(from.name):''}</div></div><button type="button" data-mk${S.ro||!IBB?' disabled':''}>make card</button><button type="button" class="ib rm" data-del aria-label="delete note" title="delete note"${S.ro?' disabled':''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`}).join('')}</ul>`:'<p class="tdempty">nothing here. thoughts you dump land here.</p>'}
+ <p class="tlx">the inbox for ${esc(b.name)}. press b anywhere, type, enter. sort it later.</p>
+ <h3 class="ph" style="margin:4px 0 0">unsorted <span class="n">${items.length}</span></h3>
+ ${items.length?`<ul class="ibl">${items.map(x=>`<li data-iid="${esc(x.id)}"><div><div class="ibt">${lnk(String(x.text||''))}</div><div class="tlx">${ago(x.at||0)}</div></div><button type="button" data-mk${S.ro?' disabled':''}>make card</button><button type="button" class="ib rm" data-del aria-label="delete note" title="delete note"${S.ro?' disabled':''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join('')}</ul>`:'<p class="tdempty">nothing here. thoughts you dump land here.</p>'}
  <div class="row"><span class="sp"></span><button type="button" id="bdx">close</button></div>`);
  $('#bdx').onclick=close;
- const sel=$('#ibb');if(sel)sel.onchange=()=>{IBB=sel.value;inboxDlg()};
  $('#bdf').onsubmit=e=>{e.preventDefault();const v=$('#bdi').value.trim();if(!v||S.ro)return;
-  Items.put('inbox',{id:nid('i'),text:v.slice(0,2000),at:Date.now(),board:b?b.id:''});close();toast('saved to inbox')};
- $('#dlg').querySelectorAll('[data-iid]').forEach(li=>{const iid=li.dataset.iid,x=IT.inbox.get(iid);if(!x)return;
-  li.querySelector('[data-del]').onclick=()=>{Items.drop('inbox',iid);inboxDlg();toast('note deleted',()=>Items.put('inbox',x))};
-  li.querySelector('[data-mk]').onclick=()=>{const txt=String(x.text||'');close();if(IBB&&IBB!==S.cur&&S.boards.has(IBB)){S.cur=IBB;render()}
+  inboxSet(b,[...inboxOf(S.boards.get(b.id)),{id:nid('i'),text:v.slice(0,2000),at:Date.now()}]);close();toast('saved to inbox')};
+ $('#dlg').querySelectorAll('[data-iid]').forEach(li=>{const iid=li.dataset.iid,x=items.find(y=>y.id===iid);if(!x)return;
+  li.querySelector('[data-del]').onclick=()=>{inboxSet(b,inboxOf(S.boards.get(b.id)).filter(y=>y.id!==iid));inboxDlg();toast('note deleted',()=>{const bb=S.boards.get(b.id);bb&&inboxSet(bb,[...inboxOf(bb),x])})};
+  li.querySelector('[data-mk]').onclick=()=>{const txt=String(x.text||'');close();
    taskDlg(null,{title:txt.split('\n')[0].slice(0,160),inbox:iid,t:txt.length>160||txt.includes('\n')?{goal:txt}:{}})}});
 }
 /* parking lot: p parks a shiny idea without leaving what you're doing. sorted at the weekly review */

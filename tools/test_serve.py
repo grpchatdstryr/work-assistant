@@ -61,10 +61,16 @@ try:
     st.save_board("b1", {"name": "Work / Q1"}, [], v)
     check(os.listdir(os.path.join(tmp, "boards", "work-q1", "cards")) == [], "removed card leaves the board")
     check(any(os.scandir(os.path.join(tmp, "trash"))), "removed card is kept in trash")
-    st.save_item("people", "ann", {"name": "Ann", "role": "pm", "notes": "hi"})
-    check(st.load_items("people")[0][0]["role"] == "pm", "person round trip")
+    doc, v = st.load_board("b1")
+    st.save_board("b1", dict(doc["board"], people=[{"id": "ann", "name": "Ann", "role": "pm", "notes": "hi"}],
+                             inbox=[{"id": "i1", "text": "call ann", "at": 1766340349000}]), [], v)
+    b = st.load_board("b1")[0]["board"]
+    check(b["people"][0]["role"] == "pm" and b["people"][0]["file"] == "boards/work-q1/people/ann.md", "person round trip")
+    check(b["inbox"][0]["text"] == "call ann" and b["inbox"][0]["at"] == 1766340349000, "inbox note round trip")
+    check("people" not in open(os.path.join(tmp, "boards", "work-q1", "board.md")).read(), "board.md leaves people to their files")
     st.refresh_index(force=True)
-    check("Ann" in open(os.path.join(tmp, "INDEX.md")).read(), "INDEX.md lists people")
+    idx = open(os.path.join(tmp, "INDEX.md")).read()
+    check("ann = Ann, pm" in idx and "1 unsorted note" in idx, "INDEX.md lists people and inbox per board")
 finally:
     shutil.rmtree(tmp)
 

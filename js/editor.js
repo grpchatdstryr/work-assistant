@@ -112,7 +112,7 @@ function taskDlg(id,pre){
  ${ta('t-review','review details',t.review,3)}
  <div class="g2 own-f"><label>handoff from${sel('t-from',t.from,OWNERS)}</label><label>handoff to${sel('t-to',t.to,OWNERS)}</label></div>
  <div><label>tags (comma between, click a tag on a card to set its color and icon)<input id="t-tags" maxlength="200" value="${esc((t.tags||[]).join(', '))}"></label><div id="t-tgs" class="tgs" aria-label="your tags"></div></div>
- <div><label>people (comma between names. a new name joins your people list)<input id="t-ppl" maxlength="300" placeholder="who is involved" value="${esc(pplOf(t).map(pplName).join(', '))}"></label><div id="t-pps" class="tgs" aria-label="your people"></div></div>
+ <div><label>people (comma between names. a new name joins your people list)<input id="t-ppl" maxlength="300" placeholder="who is involved" value="${esc(pplOf(t).map(k=>pplName(k,b)).join(', '))}"></label><div id="t-pps" class="tgs" aria-label="your people"></div></div>
  
  ${id?`<p class="dts"><span>created ${esc(crTxt(t)||'not known')}</span><span>updated ${esc(okUp(t)?fmtFull(t.updated):'not known')}</span><span>due ${esc(pd(t.due)?fmtD(t.due)+', '+pd(t.due).getFullYear():'none')}</span><span>done ${esc(hasDone(t)?fmtFull(t.doneAt)+(took(t)?' ('+took(t)+')':''):'not yet')}</span>${FILES.has(id)?`<span class="fpath" title="this card's file in the data folder. point an AI at it.">file: data/${esc(FILES.get(id))}</span>`:''}</p>`:''}<p id="terr" class="sm" role="alert"></p>
  <div class="edf">${id?`<button type="button" id="tdel" class="qb del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>delete</button>`:''}<div class="edm">${id?`<button type="button" id="tarc" class="qb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>${isArch(t)?'restore':'archive'}</button>`:''}<button type="button" id="tcopy" class="qb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>copy handoff</button></div><div class="edp"><button type="button" id="tx" class="qb">cancel</button><button class="go">save</button></div></div></form>`);
@@ -131,11 +131,11 @@ function taskDlg(id,pre){
  {const P=['#t-high','#t-med','#t-low'];P.forEach(k=>$(k).onchange=()=>{if($(k).checked)P.forEach(o=>{if(o!==k)$(o).checked=false})})}
  $('#tcopy').onclick=async()=>{const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}
   const txt=handoff({...t,...v},b);try{await navigator.clipboard.writeText(txt);toast(document.body.classList.contains('no-own')?'handoff copied':'handoff copied. paste it to '+v.to.toLowerCase())}catch(e){$('#terr').textContent='copy was blocked. select and copy this:';const p=document.createElement('textarea');p.rows=8;p.value=txt;$('#terr').after(p);p.select()}};
- pplField($('#t-ppl'),$('#t-pps'));
- $('#tf').onsubmit=e=>{e.preventDefault();const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}v.people=pplIds(v.people);
+ pplField($('#t-ppl'),$('#t-pps'),b);
+ $('#tf').onsubmit=e=>{e.preventDefault();const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}v.people=pplIds(v.people,b);
   if(id){const moved=v.status!==t.status;NOBLK=true;put('t',{...t,...v,...(moved?{rank:rankAt(inCol(b.id,v.status),inCol(b.id,v.status).length)}:{})});NOBLK=false}
   const want=$('#t-today').checked;let tid=id;
-  if(!id){tid=nid('t');const cs=inCol(b.id,v.status);put('t',{id:tid,board:b.id,...v,rank:rankAt(cs,0)});if(pre&&pre.inbox)Items.drop('inbox',pre.inbox);}
+  if(!id){tid=nid('t');const cs=inCol(b.id,v.status);put('t',{id:tid,board:b.id,...v,rank:rankAt(cs,0)});if(pre&&pre.inbox){const bb=S.boards.get(b.id)||b;inboxSet(bb,inboxOf(bb).filter(x=>x.id!==pre.inbox))}}
   const l=todayIds(S.boards.get(b.id)||b);if(want!==l.includes(tid))setToday(b,want?[...l,tid]:l.filter(x=>x!==tid));close()};
  if(id)$('#tarc').onclick=()=>{close();isArch(t)?restoreTask(t):archiveTask(t)};
  if(id)$('#tdel').onclick=()=>{const x=$('#tdel');if(!x.dataset.sure){x.dataset.sure=1;x.lastChild.textContent='tap again to delete';x.classList.add('sure');return}close();drop('t',id);toast('task deleted')};
@@ -145,7 +145,7 @@ function handoff(t,b){
  const L=[`handoff: ${t.title}`,...(own?[`from: ${t.from} → to: ${t.to}`]:[]),`board: ${b.name} · status: ${CN[t.status]}${t.high?' · HIGH PRIORITY':isMed(t)?' · medium priority':''}${own?' · owner: '+t.owner:''}${validDue(t.due)?' · due: '+t.due:''}`,''];
  [['goal / context',t.goal],['done when',t.done],['next action',t.next],['blockers',t.blockers||'none'],['review details',t.review]].forEach(([k,v])=>{if(v){L.push(k+':',v,'')}});
  if((t.tags||[]).length)L.push('tags: '+t.tags.join(', '));
- if(pplOf(t).length)L.push('people: '+pplOf(t).map(k=>{const p=pplGet(k);return pplName(k)+(p&&p.role?' ('+p.role+')':'')}).join(', '));
+ if(pplOf(t).length)L.push('people: '+pplOf(t).map(k=>{const p=pplGet(k,b);return pplName(k,b)+(p&&p.role?' ('+p.role+')':'')}).join(', '));
  L.push('','please reply with what you did, what is left, and anything blocking.');
  return L.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
@@ -153,7 +153,7 @@ function handoff(t,b){
 /* export / import */
 $('#exp').onclick=async()=>{const b=cur();if(!b)return;
  const ord=COLS.flatMap(([c])=>allTasksOf(b.id).filter(t=>stOf(t)===c).sort((a,x)=>(a.rank||0)-(x.rank||0)));
- const data=JSON.stringify({app:'work-assistant',version:1,exported:new Date().toString(),board:{name:b.name,...(b.theme?{theme:b.theme}:{}),...(b.desc?{desc:b.desc}:{})},tasks:ord.map(({id,board,...t})=>t),today:todayIds(b).map(id=>ord.findIndex(x=>x.id===id)).filter(i=>i>=0),people:[...new Set(ord.flatMap(pplOf))].map(pplGet).filter(Boolean).map(({id,name,role,notes})=>({id,name,role,notes})),park:parkOf(b).map(({text,at})=>({text,at})),tagStyle:b.tagStyle&&typeof b.tagStyle==='object'?b.tagStyle:{}},null,2);
+ const data=JSON.stringify({app:'work-assistant',version:1,exported:new Date().toString(),board:{name:b.name,...(b.theme?{theme:b.theme}:{}),...(b.desc?{desc:b.desc}:{})},tasks:ord.map(({id,board,...t})=>t),today:todayIds(b).map(id=>ord.findIndex(x=>x.id===id)).filter(i=>i>=0),inbox:inboxOf(b).map(({text,at})=>({text,at})),people:pplAll(b).map(({id,name,role,notes})=>({id,name,role,notes})),park:parkOf(b).map(({text,at})=>({text,at})),tagStyle:b.tagStyle&&typeof b.tagStyle==='object'?b.tagStyle:{}},null,2);
  const fn=b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
  if(dl){try{await dl.save({filename:fn,data});toast('export saved');return}catch(e){}}
  else{try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('export saved as '+fn);return}catch(e){}}
@@ -171,8 +171,8 @@ $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;
  $('#ix').onclick=close;
  const run=async rep=>{close();if(rep)for(const t of allTasksOf(b.id))await drop('t',t.id);
   /* people in the file: match by id or name, add the ones you don't have yet */
-  const pmap={};(Array.isArray(d.people)?d.people.slice(0,500):[]).forEach(x=>{if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name.trim())return;const have=pplGet(x.id)||pplGet(x.name);if(have){pmap[x.id]=have.id;return}const np={id:pplNewId(x.name),name:x.name.trim().slice(0,80),role:typeof x.role==='string'?x.role.slice(0,160):'',notes:typeof x.notes==='string'?x.notes.slice(0,4000):''};Items.put('people',np);pmap[x.id]=np.id});
-  list.forEach(t=>{t.people=pplIds(t.people.map(k=>pmap[k]||k))});
+  const pmap={};(Array.isArray(d.people)?d.people.slice(0,500):[]).forEach(x=>{if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name.trim())return;const have=pplGet(x.id,b)||pplGet(x.name,b);if(have){pmap[x.id]=have.id;return}const np={id:pplNewId(x.name,b),name:x.name.trim().slice(0,80),role:typeof x.role==='string'?x.role.slice(0,160):'',notes:typeof x.notes==='string'?x.notes.slice(0,4000):''};pplPut(b,np);pmap[x.id]=np.id});
+  list.forEach(t=>{t.people=pplIds(t.people.map(k=>pmap[k]||k),b)});
   const byRaw={};for(const {_i,...t} of list){const cs=inCol(b.id,t.status),nidv=nid('t');byRaw[_i]=nidv;await put('t',{...t,_imp:1,id:nidv,board:b.id,rank:rankAt(cs,cs.length)})}
   const ti=Array.isArray(d.today)?d.today.filter(i=>Number.isInteger(i)&&byRaw[i]).map(i=>byRaw[i]):[];
   if(ti.length||rep){const bb=S.boards.get(b.id)||b;setToday(bb,[...(rep?[]:todayIds(bb)),...ti])}
@@ -183,7 +183,7 @@ $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;
   {const ds=d.board&&typeof d.board.desc==='string'?d.board.desc.slice(0,1500):'';const bb=S.boards.get(b.id)||b;if(ds&&!bb.desc)await put('b',{...bb,desc:ds})}
   const pkin=Array.isArray(d.park)?d.park.slice(0,500).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:nid('k'),text:x.text.slice(0,300),at:Number.isFinite(x.at)?x.at:Date.now()})):[];
   if(pkin.length){const bb=S.boards.get(b.id)||b;await put('b',{...bb,park:[...parkOf(bb),...pkin].slice(-500)})}
-  inb.forEach(x=>Items.put('inbox',{...x,board:b.id}));
+  if(inb.length){const bb=S.boards.get(b.id)||b;inboxSet(bb,[...inboxOf(bb),...inb])}
   toast(`imported ${list.length} tasks`)};
  $('#iadd').onclick=()=>run(false);
  $('#irep').onclick=()=>{const x=$('#irep');if(!x.dataset.sure){x.dataset.sure=1;x.textContent='tap again to replace';return}run(true)};
