@@ -4,12 +4,11 @@ thanks for looking. this is a small, bare-bones project on purpose. read [docs/p
 
 ## how the code is laid out
 
-- `index.html` is the whole app: css, html and one script. no build step, no framework, no dependencies.
-- inside the script, the **storage adapter** block (search for `storage adapter`) is the only code that touches saved data. the screen code calls `put()`, `drop()` and `boot()` and never cares where data lives.
+- `index.html` is the page. the styles are in `css/app.css` and the code in small files in `js/` (the map is in [AGENTS.md](AGENTS.md)). plain `<script>` tags, no build step, no framework, no dependencies.
+- `js/storage.js` is the only code that touches saved data. the screen code calls `put()`, `drop()`, `boot()` and `Items.put()` / `Items.drop()` (people and inbox) and never cares where data lives.
   - `BrowserStore`: localStorage in your browser. used when you open the file or host it.
   - `ClaudeStore`: claude.ai page storage, used only when the page runs inside claude.
-  - `ServerStore`: json files in `data/`, used when `serve.py` serves the page on 127.0.0.1. `serve.py` is python standard library only.
-  - the planned markdown folder (see [docs/hub-design.md](docs/hub-design.md)) will be one more store with the same four parts.
+  - `ServerStore`: markdown files in `data/` (one per card), used when `serve.py` serves the page on 127.0.0.1. `serve.py` is python standard library only. it turns the files into the same board shape the other stores use.
 - `fonts/` holds the two fonts so nothing loads from outside.
 
 ## the repo and the claude artifact
@@ -19,11 +18,11 @@ the app is developed live as a claude.ai artifact (a hosted page) and released h
 - **the artifact is where building and testing happen.** new features land there first.
 - **this repo is the stable snapshot.** about once a day the artifact's code is copied into `index.html`, checked to run with no claude (open the file, add a card, reload), then committed.
 - **if someone changes the repo directly**, that change is copied back into the artifact first, so the two never drift.
-- the same `index.html` runs in both places: the storage adapter picks claude's storage when it is there and the browser's otherwise. when republishing the artifact from this repo, publish the `fonts/` folder with it.
+- the same code runs in both places: the storage adapter picks claude's storage when it is there and the browser's otherwise. when republishing the artifact from this repo, publish `index.html` with the `css/`, `js/` and `fonts/` folders, or make one file with `python3 tools/onefile.py` and publish that with `fonts/`.
 
 ## before you send a change
 
-1. open `index.html` straight from disk (no server) and check: make a board, add a card, drag it, reload. it must all still be there.
+1. open `index.html` straight from disk (no server) and check: make a board, add a card, drag it, reload. it must all still be there. then do the same with `python3 serve.py` and look at the files in `data/`. if you changed `serve.py`, run `python3 tools/test_serve.py`.
 2. check the browser console: no errors, no requests to outside servers.
 3. check a phone width (about 390px) and dark and light mode.
 4. no secrets, no personal data, no real tasks in code, tests or screenshots.

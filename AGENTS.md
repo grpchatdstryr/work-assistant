@@ -1,0 +1,105 @@
+# AGENTS.md: a map for AI assistants
+
+you're an AI working in this repo. read this file first, then only the files your task needs.
+it's short on purpose, so you spend as few tokens as possible getting oriented.
+
+## 1. if your job is the user's work (cards, people, inbox)
+
+the data lives in `data/` (made by `serve.py`, kept out of git). start here:
+
+1. read `data/INDEX.md`. one line per card: column, priority, title, due date, people, and the card's file.
+   it's rebuilt by `serve.py` after every change, so it's always current while the server runs.
+2. open only the card files you need.
+3. edit the files directly. the app shows your change within a few seconds.
+
+```
+data/
+  INDEX.md                                  one line per card. read this first. never edit it.
+  boards/<board>/board.md                   a board: name and settings on top, its description below
+  boards/<board>/cards/<title>--<id>.md     one card
+  people/<person-id>.md                     one person: name, role, notes
+  inbox/<id>.md                             one unsorted note from the quick inbox
+  reports/                                  what-i-did reports the user saved
+  settings.json                             app settings. leave it alone
+  trash/  backup/                           deleted things and old json boards. ignore them
+```
+
+### a card file
+
+```markdown
+---
+id: tmx1k2abc
+title: upgrade the core switch
+status: progress
+priority: high
+tags: [network, q1]
+people: [mike-jones]
+due: 2026-12-24
+summary: one short line shown on the card
+next: order the replacement
+blockers: waiting on the po
+created: 2026-12-21T09:05:00-05:00
+updated: 2026-12-21T13:40:00-05:00
+---
+
+goal and context, in markdown. this text is the card's main notes.
+
+- [ ] checklists work
+- [x] like this
+
+## done when
+
+what "finished" looks like.
+
+## review
+
+results, links, what was checked.
+```
+
+- `status` is the column: `backlog`, `ready`, `progress`, `blocked`, `review`, `done`.
+- `priority`: `high`, `medium` or `low`. leave it out for normal.
+- `people` lists person ids, the file names in `data/people/` without `.md`.
+- times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
+- fields left out get their empty default. keys you don't know (like `rank`, `energy`, `doneAt`) are the app's: keep them as they are.
+- text before the first `## done when` or `## review` heading is the goal / context.
+
+### rules for editing
+
+- **change a card:** edit its file. keep the frontmatter between the two `---` lines.
+- **move a card:** change `status`. to move it to another board, move the file into that board's `cards/` folder.
+- **boards:** a folder with a `board.md` (at least `name:`) and a `cards/` folder. the folder name is set when the board is made and stays when the board is renamed.
+- **new card:** add a `.md` file in a board's `cards/` folder with at least `title:` and `status:`. no id needed: the file name becomes its id.
+- **finished:** set `status: done`. the user may want to check it first, so `review` is often the better column for your work.
+- **delete:** don't. set `status: done`, or ask the user. the app keeps deleted files in `data/trash/`.
+- **never edit `data/INDEX.md`**; it's rebuilt for you. never put passwords, keys or secrets in a card.
+- a file the app can't read is skipped (not deleted) and named in a "heads up" line in the app and in `INDEX.md`. fix the file and it comes back.
+- plain values are fine (`title: fix the vpn`). quote a value that has `: ` or ` #` in it, or starts with a symbol: `title: "fix: the vpn"`.
+
+## 2. if your job is the app's code
+
+no build step, no framework, no packages. plain files you can open and read:
+
+```
+index.html        the page: html only. loads the css and js files below, in order
+css/app.css       every style, in sections marked with comments
+js/core.js        helpers, settings, dates, theme, toast
+js/icons.js       tag icons (data only, big: skip it unless you're changing icons)
+js/storage.js     where data is saved: browser, claude, or serve.py. put(), drop(), Items for people and inbox
+js/board.js       render(): the board, columns, cards, demo boards, board menu, search, drag, today list
+js/panels.js      quick inbox, parking lot, wins, timeline popup, archive, tag colors, tooltips
+js/editor.js      popups, markdown, the card editor, export and import
+js/quickadd.js    quick add: one line parsed into a card
+js/views.js       weekly review, shortcuts, themes, command palette, philosophy page
+js/people.js      people: list, popup, the people box in the card editor
+js/report.js      what i did report
+js/main.js        starts the app (loaded last)
+serve.py          the local server: serves the page, reads and writes data/ as markdown
+tools/onefile.py  makes a one-file copy of the app (for a claude artifact)
+tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test_serve.py
+docs/             philosophy, roadmap, hub design, security notes
+```
+
+- the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
+- the screen code never talks to storage directly: it calls `put()`, `drop()` and `Items.put()` / `Items.drop()`.
+- open only the file you need. `grep` for a function name before reading a whole file.
+- before you finish: run `python3 tools/test_serve.py` if you touched `serve.py`. open `index.html` from disk and with `serve.py`, make a board, add a card, reload, and check the console for errors. see `CONTRIBUTING.md`.

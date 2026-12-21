@@ -22,23 +22,25 @@ python3 serve.py       # mac and linux
 py serve.py            # windows
 ```
 
-then open http://127.0.0.1:8765/. every change you make saves right away as json files in `data/` inside the repo, so an AI working in this folder can read and edit your boards:
+then open http://127.0.0.1:8765/. every change you make saves right away as plain markdown files in `data/` inside the repo, one file per card, so an AI working in this folder can read and edit your boards:
 
-- `data/boards/<board-id>.json`: one board and all its cards
+- `data/INDEX.md`: one line per card. an AI reads this first, then opens only the cards it needs
+- `data/boards/<board>/cards/<title>--<id>.md`: one card, with a few `key: value` lines on top and your notes below
+- `data/people/`, `data/inbox/`, `data/reports/`: people, quick inbox notes, saved reports
 - `data/settings.json`: theme, panels and other settings
 
-edits made to those files (by you or an AI) show up in the app within a few seconds. the server listens on this computer only (`127.0.0.1`), makes no outside calls, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files; boards from another copy come over with export and import.
+[AGENTS.md](AGENTS.md) explains the format for AI assistants. edits made to those files (by you or an AI) show up in the app within a few seconds, with a small "refreshed" note. a file the app can't read is skipped and named, never deleted, and deleted cards go to `data/trash/`. the server listens on this computer only (`127.0.0.1`), makes no outside calls, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files, and boards saved as json by an older `serve.py` move to markdown by themselves (the json is kept in `data/backup/`). boards from another copy come over with export and import.
 
 **option 3: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
 
-**option 4: run it in claude.** ask your Claude: "publish index.html and the fonts folder from github.com/grpchatdstryr/work-assistant as an artifact." you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
+**option 4: run it in claude.** ask your Claude: "publish index.html with the css, js and fonts folders from github.com/grpchatdstryr/work-assistant as an artifact." (or make one file first with `python3 tools/onefile.py` and publish that with the fonts folder.) you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
 
 the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in the board menu or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
 ## where your data lives
 
 - opened as a file or hosted: in your browser's local storage, on this device only. nothing is sent anywhere.
-- run with `serve.py`: in json files in the repo's `data/` folder (kept out of git).
+- run with `serve.py`: in markdown files in the repo's `data/` folder (kept out of git).
 - the app makes no outside requests. fonts ship in `fonts/`.
 - **back it up:** board menu → export gives you one json file per board. import brings it back.
 - clearing your browser data deletes your boards, so export first.
@@ -49,7 +51,9 @@ the first time you open it, you get two small demo boards: a **demo board** with
 - a zoomable timeline of due dates (1 week to 1 year)
 - a **today** list, plus a **today only** button that hides the rest of the board
 - priority (high, medium, low), energy, tags with colors and icons, next step, blocked reason
-- quick add, brain dump, parking lot for ideas, command palette
+- quick add, one quick inbox for every board (press `b`), parking lot for ideas, command palette
+- people: who you work with, a line on each, linked to cards
+- a **what i did** report for any dates, ready to copy or save for your boss
 - markdown in cards, with tickable checkboxes
 - focus mode, weekly review, wins, archive
 - handoff: copy a card as text to paste into any AI assistant
@@ -61,7 +65,7 @@ the first time you open it, you get two small demo boards: a **demo board** with
 | --- | --- |
 | `ctrl k` / `cmd k` | command palette: do anything by typing |
 | `n` | quick add a task |
-| `b` | brain dump |
+| `b` | inbox: dump a thought, sort it later |
 | `p` | park an idea, focus stays put |
 | `/` or `ctrl f` | search or filter |
 | `t` | show or hide the timeline |
@@ -81,22 +85,25 @@ read the short version in [docs/philosophy.md](docs/philosophy.md).
 
 ## roadmap
 
-today the board saves to your browser. next, it reads and writes a plain folder of markdown files (one file per task) that you and your AI agents share, with a review lane where only you mark work done.
+with `serve.py` the board already reads and writes a plain folder of markdown files, one file per card. next, that folder becomes a hub you and your AI agents share, with a review lane where only you mark work done.
 
 ![the roadmap demo board](screenshots/roadmap-dark.png)
 
 - now, next, later: [docs/ROADMAP.md](docs/ROADMAP.md) (also the roadmap board in the app)
 - the plan: [docs/hub-design.md](docs/hub-design.md) (draft, not built yet)
 - what the files will look like: [example-hub/](example-hub/) (sample only, the app doesn't read it yet)
-- reading a real folder works today through `serve.py` (json files, localhost only). the markdown folder comes later.
+- reading a real folder works today through `serve.py` (markdown files, localhost only).
 
 ideas and bugs: open an issue.
 
 ## repo layout
 
 ```
-index.html        the whole app (ui + a small storage adapter)
-serve.py          optional local server: saves boards as json files in data/
+index.html        the page. loads css/app.css and the small files in js/
+css/, js/         the app, split so a change touches only the file it needs (map in AGENTS.md)
+serve.py          optional local server: saves everything as markdown files in data/
+AGENTS.md         read-me-first for AI assistants: the data format and the code map
+tools/onefile.py  makes a one-file copy of the app, for places that want one file
 fonts/            bundled fonts (SIL open font license)
 favicon.*, apple-touch-icon.png   tab and home screen icons
 og-image.png      link preview image (1200x630)
@@ -105,6 +112,10 @@ docs/             philosophy, roadmap, hub design draft, github social preview
 example-hub/      sample of the planned folder format
 CONTRIBUTING.md   how the code is laid out, how changes flow
 ```
+
+## security
+
+short version: nothing leaves your computer. details in [docs/security.md](docs/security.md).
 
 ## license
 

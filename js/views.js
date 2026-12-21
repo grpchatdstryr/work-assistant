@@ -47,7 +47,7 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
 
 /* keyboard shortcuts sheet: press ? */
 function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' ')).join('<i>+</i>');
- const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','brain dump'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
+ const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','inbox: dump a thought, sort it later'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
   ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
   ['in the palette',[['↑ ↓','pick a command'],['enter','run it'],['backspace','go back a step, or drop the card'],['esc','close']]],
   ['everywhere else',[['esc','close the open window'],['enter','save in quick add and dialogs']]]];
@@ -131,7 +131,10 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'themes',kw:'theme color colour accent look style dark',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
-  {label:'brain dump',kw:'inbox capture idea note',key:'b',grp:'open',run:()=>()=>inboxDlg()},
+  {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:IT.inbox.size?String(IT.inbox.size):'',run:()=>()=>inboxDlg()},
+  {label:'people',kw:'person who team contacts',grp:'open',meta:IT.people.size?String(IT.people.size):'',run:()=>()=>peopleDlg()},
+  {label:'add a person',kw:'new person people contact',grp:'open',run:()=>()=>personDlg(null)},
+  {label:'what i did report',kw:'report boss summary week done worked status update',grp:'open',run:()=>()=>reportDlg()},
   {label:'wins',kw:'done finished history',grp:'open',run:()=>()=>{WV='this';winsDlg()}},
   {label:'today only',kw:'focus hide board columns show board',grp:'open',run:()=>()=>toToggle()},
   {label:'all tasks, most urgent first',kw:'priority order list everything urgent top',grp:'open',run:()=>()=>allDlg()},
@@ -235,7 +238,7 @@ function philoHtml(){const tag=(b)=>b?'<span class="phb ph-now">built today</spa
  <pre class="phtree"><code>work-assistant/        <i>the hub, can live inside your obsidian vault</i>
 ├── focus.md           <i>the main thing, and why</i>
 ├── projects/
-│   ├── cybersecurity/ <i>tasks/ (one json per card) + notes.md</i>
+│   ├── cybersecurity/ <i>tasks/ (one .md per card) + notes.md</i>
 │   ├── sysadmin/
 │   └── infra/
 ├── memory/            <i>what every ai should know, like how you like things done</i>
@@ -264,7 +267,7 @@ each work repo:  .work-assistant  →  "hub: ~/work-assistant, project: infra"</
   <div><b>readable without this app</b><p>open a card in obsidian, vs code or any text editor and it still makes sense.</p></div>
   <div><b>export anytime</b><p>everything comes out as plain files whenever you want.</p></div>
   <div><b>an open format</b><p>a short readme in the folder explains the files, so any tool or ai can pick them up.</p></div></div>
- <p class="phsm">honest note: today this board saves in your browser (or inside claude, when it runs there). the json export in the board menu is the way out until the folder version is built.</p></section>
+ <p class="phsm">honest note: opened as a file, this board saves in your browser (or inside claude, when it runs there). run serve.py and it saves one markdown file per card in the data folder. the shared hub folder for ai agents is still to come.</p></section>
 
  <section class="phs"><h2>why it's like that</h2><div class="phgrid">
   <div><b>local</b><p>your work stays on your machine. no cloud service in the middle.</p></div>
@@ -281,8 +284,8 @@ each work repo:  .work-assistant  →  "hub: ~/work-assistant, project: infra"</
   <div><span>4</span><b>explain</b><p>every change has a what and a why, so you can tell your boss exactly what happened.</p></div></div></section>
 
  <section class="phs"><h2>where it stands</h2><div class="phgrid ph2">
-  <div class="ph-nowc"><b>built today</b><p>this board: cards, columns, due dates and timeline, today list, focus mode, quick add, command palette, weekly review, energy, next steps, archive, export to json.</p></div>
-  <div class="ph-planc"><b>the plan</b><p>the hub folder, the tiny local server, the pointer file in each repo, agents claiming cards, receipts, a daily digest, obsidian notes in the loop. the card for it is first in ready.</p></div></div></section>
+  <div class="ph-nowc"><b>built today</b><p>this board: cards, columns, due dates and timeline, today list, focus mode, quick add, one quick inbox, people, a what-i-did report, command palette, weekly review, energy, next steps, archive, export to json, and with serve.py, one markdown file per card plus an index for ai.</p></div>
+  <div class="ph-planc"><b>the plan</b><p>the shared hub folder, the pointer file in each repo, agents claiming cards, receipts, a daily digest, obsidian notes in the loop. the card for it is first in ready.</p></div></div></section>
  <p class="phfoot">${PH_PRINCIPLE}</p></div>`}
 function philoOpen(){palClose&&CP.on&&palClose(true);const el=$('#philo');el.innerHTML=philoHtml();el.hidden=false;document.body.classList.add('philon');el.scrollTop=0;$('#phx').onclick=philoClose;$('#phx').focus()}
 function philoClose(){const el=$('#philo');el.hidden=true;el.innerHTML='';document.body.classList.remove('philon');const b=$('#phbtn');b&&b.focus()}

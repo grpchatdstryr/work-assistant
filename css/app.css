@@ -716,3 +716,24 @@ a.lk svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-w
 .qdi.on,.qdi:hover{background:var(--blue-bg)}
 .qdx{width:22px;height:22px;min-height:22px;padding:0;border:0;background:transparent;color:var(--mut);border-radius:6px}
 .qdx:hover{color:var(--ink);background:var(--pane)}
+/* people, the one quick inbox, the what-i-did report, file paths */
+.pill.ppl{display:inline-flex;align-items:center;gap:3px;color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln)}
+.pill.ppl svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pplist{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:2px}
+.pplb{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;text-align:left;height:auto!important;min-height:36px;padding:5px 8px;background:transparent;border:0;border-radius:8px;color:var(--ink)}
+.pplb:hover{background:var(--pane)}
+.pplb b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pplb small{grid-column:1;font-size:12px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pplb .n{grid-column:2;grid-row:1/span 2;font-size:12px;color:var(--mut)}
+.ibh{align-items:flex-end}
+.ibsel{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+.ibsel select{height:32px;min-height:32px;max-width:200px}
+.rpc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
+.rpc label{display:grid;gap:2px;font-size:12.5px;color:var(--mut)}
+.rpc .seg{flex:1 1 100%}
+.rpv{cursor:default;max-height:45vh;overflow:auto}
+.rpv h1{font-size:17px;margin:4px 0}.rpv h2{font-size:15px;margin:12px 0 2px}.rpv h3{font-size:13px;margin:8px 0 2px;color:var(--mut)}
+.dts .fpath{white-space:normal;overflow-wrap:anywhere;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+/* top bar: one row from 861px up. below 1200 the logo drops its words and search gets smaller, so nothing wraps */
+@media(min-width:861px) and (max-width:1199px){.top{flex-wrap:nowrap;gap:8px}.brand h1{display:none}.sw{flex:1 1 140px;min-width:90px}.bm{flex:0 1 auto;min-width:0}.bmb{max-width:180px}.fg select{max-width:90px}.top>.vsep{display:none}}
+@media(min-width:861px) and (max-width:1000px){#tnew{width:36px;padding:0;justify-content:center;font-size:0;gap:0}#tnew svg{width:17px;height:17px}.tools .vsep{display:none}}

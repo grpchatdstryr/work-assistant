@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""quick checks for serve.py's markdown files. standard library only, no server needed.
+
+    python3 tools/test_serve.py
+
+prints ok when everything round-trips. run it after you change serve.py.
+"""
+import os
+import shutil
+import sys
+import tempfile
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import serve  # noqa: E402
+
+fails = []
+
+
+def check(cond, what):
+    if not cond:
+        fails.append(what)
+
+
+# a card with tricky text survives a trip through its file
+card = {"id": "t1", "title": "fix: the vpn #2", "status": "progress", "high": False, "med": True, "low": False,
+        "tags": ["work", "a,b"], "people": ["mike-jones"], "summary": "123", "goal": "notes\n\n- [ ] one",
+        "done": "it works", "review": "", "next": "call isp", "due": "2026-12-24", "created": 1766340349000,
+        "rank": 0.5, "archived": False, "extra": {"a": [1, 2]}}
+back, warns = serve.md_to_card(serve.card_to_md(card), "x")
+for k, v in card.items():
+    check(back.get(k) == v, "card field %s: %r became %r" % (k, v, back.get(k)))
+check(serve.card_to_md(back) == serve.card_to_md(card), "writing a card twice gives the same file")
+
+# a goal that has a line looking like a section heading stays whole
+odd = dict(card, goal="a\n## done when\nb")
+check(serve.md_to_card(serve.card_to_md(odd), "x")[0]["goal"] == "a\n## done when\nb", "goal with a heading line")
+
+# hand-written files: block lists, aliases, no id, no frontmatter
+hand = "---\ntitle: by hand\nstatus: In Progress\npriority: High\ntags:\n  - Work\n  - urgent\n---\nbody\n\n## Done when\nx\n"
+c, _ = serve.md_to_card(hand, "by-hand")
+check(c["status"] == "progress" and c["high"] and c["tags"] == ["work", "urgent"], "hand-written card fields")
+check(c["id"] == "by-hand" and c["goal"] == "body" and c["done"] == "x", "hand-written card id and body")
+c, _ = serve.md_to_card("# just a title\n\nsome notes", "f")
+check(c["title"] == "just a title" and c["goal"] == "some notes", "file with no frontmatter")
+try:
+    serve.md_to_card("---\ntitle: x\nno end", "f")
+    check(False, "unclosed frontmatter should be refused")
+except ValueError:
+    pass
+
+# a store in a temp folder: save, read back, delete to trash, index
+tmp = tempfile.mkdtemp()
+try:
+    st = serve.Store(tmp)
+    code, v = st.save_board("b1", {"name": "Work / Q1", "desc": "about"}, [dict(card, board="b1")], None)
+    check(code == 200 and os.path.isdir(os.path.join(tmp, "boards", "work-q1", "cards")), "board folder made")
+    doc, v2 = st.load_board("b1")
+    check(v2 == v and doc["board"]["desc"] == "about" and doc["tasks"][0]["title"] == card["title"], "board reads back")
+    check(st.save_board("b1", {"name": "x"}, [], "stale")[0] == 409, "stale write refused")
+    st.save_board("b1", {"name": "Work / Q1"}, [], v)
+    check(os.listdir(os.path.join(tmp, "boards", "work-q1", "cards")) == [], "removed card leaves the board")
+    check(any(os.scandir(os.path.join(tmp, "trash"))), "removed card is kept in trash")
+    st.save_item("people", "ann", {"name": "Ann", "role": "pm", "notes": "hi"})
+    check(st.load_items("people")[0][0]["role"] == "pm", "person round trip")
+    st.refresh_index(force=True)
+    check("Ann" in open(os.path.join(tmp, "INDEX.md")).read(), "INDEX.md lists people")
+finally:
+    shutil.rmtree(tmp)
+
+if fails:
+    print("FAILED:\n- " + "\n- ".join(fails))
+    sys.exit(1)
+print("ok")

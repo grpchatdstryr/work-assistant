@@ -2,8 +2,8 @@
 """work assistant local server.
 
 serves index.html on this computer only, and saves every change the app makes
-as plain json files in a folder, so you (and any AI working in this repo) can
-read them, diff them and edit them.
+as plain markdown files in a folder, so you (and any AI working in this repo)
+can read them, diff them and edit them.
 
     python3 serve.py              # mac / linux
     py serve.py                   # windows
@@ -12,18 +12,26 @@ read them, diff them and edit them.
 python 3.8+ standard library only. no packages, no network calls out.
 it listens on 127.0.0.1 only, so other computers can't reach it.
 
-files it writes (default ./data next to this file):
-    data/boards/<board-id>.json   one board and all its cards
-    data/settings.json            app settings (theme, panels, filters, ...)
-    data/README.md                short note on the format, for humans and AIs
+files it writes (default ./data next to this file). AGENTS.md explains them:
+    data/INDEX.md                               one line per card. read this first.
+    data/boards/<board>/board.md                one board: name, settings, description
+    data/boards/<board>/cards/<title>--<id>.md  one card: frontmatter + markdown body
+    data/people/<person-id>.md                  one person: name, role, notes
+    data/inbox/<id>.md                          one quick inbox note
+    data/reports/<name>.md                      what-i-did reports you saved
+    data/settings.json                          app settings (theme, panels, filters, ...)
+    data/trash/                                 deleted card files, just in case
+    data/backup/                                old json boards, kept after moving to markdown
 """
 
 import argparse
+import datetime
 import hashlib
 import http.server
 import json
 import os
 import re
+import shutil
 import sys
 import tempfile
 import threading
@@ -36,21 +44,299 @@ MAX_BODY = 8 * 1024 * 1024  # 8 MB per request is plenty for a board
 MARK = "X-Work-Assistant"
 LOCK = threading.Lock()  # one write at a time
 
-DATA_README = """# work assistant data
+COLUMNS = ["backlog", "ready", "progress", "blocked", "review", "done"]
+COLUMN_NAMES = {"backlog": "backlog", "ready": "ready", "progress": "in progress",
+                "blocked": "blocked", "review": "in review", "done": "done"}
+STATUS_ALIASES = {"in progress": "progress", "in-progress": "progress", "doing": "progress",
+                  "wip": "progress", "in review": "review", "in-review": "review",
+                  "todo": "backlog", "to do": "backlog", "to-do": "backlog", "complete": "done",
+                  "completed": "done", "finished": "done"}
+TIME_KEYS = {"created", "updated", "doneAt", "archivedAt", "at"}
+# card fields left out of the file when they hold their default, and put back when read
+CARD_DEFAULTS = {"summary": "", "goal": "", "done": "", "next": "", "blockers": "", "review": "",
+                 "due": "", "energy": "", "tmr": "", "blockedWas": "", "owner": "Unassigned",
+                 "from": "Lead", "to": "Unassigned", "tags": [], "people": [], "staleMark": False}
+CARD_ORDER = ["id", "title", "status", "priority", "tags", "people", "due", "summary", "next",
+              "blockers", "energy", "owner", "from", "to", "created", "updated", "doneAt"]
+BOARD_ORDER = ["id", "name", "created", "theme"]
+# body sections of a card. text before the first one is the card's goal / context.
+SECTIONS = [("done", "## done when"), ("review", "## review")]
+SECTION_ALIASES = {"## done when": "done", "## done": "done", "## review": "review",
+                   "## review details": "review", "## context": "goal", "## goal": "goal",
+                   "## goal / context": "goal"}
+KINDS = {"people": "notes", "inbox": "text"}  # small one-file items: kind -> field kept in the body
+KIND_ORDER = {"people": ["id", "name", "role"], "inbox": ["id", "at", "board"]}
 
-this folder is written by `serve.py` every time you change something in the app.
 
-- `boards/<board-id>.json`: one board. `board` is the board itself, `tasks` is every card on it.
-- `settings.json`: app settings as text keys and values (theme, panels, filters).
+# ---------------------------------------------------------------- frontmatter
+# a small, forgiving reader and writer for the yaml subset these files use:
+#   key: plain text | "json string" | 'single' | 12 | true | null | [a, b] | {"json": 1}
+#   key:            followed by "  - item" lines (a list)
+#   key: |          followed by indented lines (multi-line text)
+# anything fancier is kept as plain text instead of breaking the card.
 
-you, or an AI, can edit these files by hand. keep them valid json.
-the app picks up changes when its tab gets focus, and checks every few seconds.
-a card's `status` is one of: backlog, ready, progress, blocked, review, done.
-to move a card to another board, move it to that board's file and set its `board` field.
-"""
+NUM_RE = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
+KEY_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_ -]*?)\s*:(?:\s+(.*))?$")
+RESERVED = {"true", "false", "null", "~", "yes", "no", "on", "off", ""}
 
 
-def dump(obj):
+def plain_ok(s, in_list=False):
+    """can this string be written without quotes and read back the same?"""
+    if s != s.strip() or "\n" in s or "\r" in s or s.lower() in RESERVED or NUM_RE.match(s):
+        return False
+    if s[0] in "-?:,[]{}#&*!|>'\"%@`" or ": " in s or " #" in s or s.endswith(":"):
+        return False
+    if in_list and any(c in s for c in ",[]{}"):
+        return False
+    return True
+
+
+def ms_to_iso(v):
+    try:
+        return datetime.datetime.fromtimestamp(v / 1000).astimezone().isoformat(timespec="seconds")
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def iso_to_ms(s):
+    if not isinstance(s, str) or not re.match(r"^\d{4}-\d{2}-\d{2}[T ]\d", s):
+        return None
+    try:
+        d = datetime.datetime.fromisoformat(s.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.astimezone()  # no offset written: this computer's local time
+    return int(round(d.timestamp() * 1000))
+
+
+def enc(key, v):
+    if key in TIME_KEYS and isinstance(v, (int, float)) and not isinstance(v, bool) and 1e11 < v < 1e14:
+        iso = ms_to_iso(v)
+        if iso:
+            return iso
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return json.dumps(v)
+    if isinstance(v, str):
+        return v if plain_ok(v) else json.dumps(v, ensure_ascii=False)
+    if isinstance(v, list) and all(isinstance(x, str) for x in v):
+        return "[" + ", ".join(x if plain_ok(x, True) else json.dumps(x, ensure_ascii=False) for x in v) + "]"
+    return json.dumps(v, ensure_ascii=False, sort_keys=True)  # json is valid yaml (flow style)
+
+
+def split_flow(s):
+    """split "a, 'b, c', \"d\"" on commas that are not inside quotes."""
+    out, cur, q, i = [], "", None, 0
+    while i < len(s):
+        c = s[i]
+        if q:
+            cur += c
+            if c == "\\" and q == '"' and i + 1 < len(s):
+                cur += s[i + 1]
+                i += 1
+            elif c == q:
+                q = None
+        elif c in "\"'" and not cur.strip():
+            q, cur = c, cur + c
+        elif c == ",":
+            out.append(cur)
+            cur = ""
+        else:
+            cur += c
+        i += 1
+    out.append(cur)
+    return out
+
+
+def dec(s):
+    s = s.strip()
+    if not s:
+        return None
+    if s[0] in "\"[{":
+        try:
+            return json.loads(s)
+        except ValueError:
+            if s[0] == "[" and s.endswith("]"):  # [a, b, "c, d"] written by hand
+                return [dec(x) for x in split_flow(s[1:-1]) if x.strip()]
+            if s[0] == '"' and s.endswith('"') and len(s) > 1:
+                return s[1:-1]
+            return s
+    if s[0] == "'" and s.endswith("'") and len(s) > 1:
+        return s[1:-1].replace("''", "'")
+    low = s.lower()
+    if low == "true":
+        return True
+    if low == "false":
+        return False
+    if low in ("null", "~"):
+        return None
+    if NUM_RE.match(s):
+        return float(s) if ("." in s or "e" in low) else int(s)
+    return s
+
+
+def parse_md(text):
+    """markdown text -> (fields dict, body text, warnings list). never raises."""
+    warns = []
+    text = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
+    lines = text.split("\n")
+    if not lines or lines[0].strip() != "---":
+        return {}, text.strip("\n"), warns
+    end = None
+    for i in range(1, len(lines)):
+        if lines[i].strip() in ("---", "..."):
+            end = i
+            break
+    if end is None:
+        raise ValueError("the frontmatter starts with --- but never ends with ---")
+    fields, i, fm = {}, 0, lines[1:end]
+    while i < len(fm):
+        line = fm[i]
+        i += 1
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        m = KEY_RE.match(line)
+        if not m or line[0] in " \t":
+            warns.append("skipped a line it could not read: " + line.strip()[:60])
+            continue
+        key, raw = m.group(1).strip(), (m.group(2) or "")
+        if raw.strip() in ("|", "|-", ">", ">-"):  # multi-line text
+            block = []
+            while i < len(fm) and (fm[i].startswith((" ", "\t")) or not fm[i].strip()):
+                block.append(fm[i].strip())
+                i += 1
+            joiner = "\n" if raw.strip().startswith("|") else " "
+            fields[key] = joiner.join(block).strip()
+        elif not raw.strip():  # maybe a "- item" list below
+            items = []
+            while i < len(fm) and re.match(r"^\s*-\s", fm[i] + " "):
+                items.append(dec(fm[i].strip()[1:]))
+                i += 1
+            fields[key] = items if items else None
+        else:
+            fields[key] = dec(raw)
+    body = "\n".join(lines[end + 1:]).strip("\n")
+    return fields, body, warns
+
+
+def build_md(fields, order, body):
+    keys = [k for k in order if k in fields] + sorted(k for k in fields if k not in order)
+    out = ["---"]
+    for k in keys:
+        out.append("%s: %s" % (k, enc(k, fields[k])))
+    out.append("---")
+    text = "\n".join(out) + "\n"
+    if body:
+        text += "\n" + body.strip("\n") + "\n"
+    return text
+
+
+def slug(s, n=60):
+    s = re.sub(r"[^a-z0-9]+", "-", str(s or "").lower()).strip("-")
+    return s[:n].strip("-")
+
+
+def safe_id(s):
+    s = str(s or "")
+    return s if ID_RE.match(s) else (slug(s, 80) or "x")
+
+
+# ---------------------------------------------------------------- cards and boards
+
+def times_in(d):
+    for k in TIME_KEYS:
+        if k in d:
+            ms = iso_to_ms(d[k])
+            if ms is not None:
+                d[k] = ms
+    return d
+
+
+def card_to_md(t):
+    f = {k: v for k, v in t.items() if k not in ("board", "goal", "done", "review", "high", "med", "low")}
+    pr = "high" if t.get("high") else "medium" if t.get("med") is True else "low" if t.get("low") is True else ""
+    if pr:
+        f["priority"] = pr
+    for k, d in CARD_DEFAULTS.items():
+        if k in f and (f[k] == d or f[k] is None):
+            del f[k]
+    body = ""
+    for key, head in [("goal", "")] + SECTIONS:
+        v = (t.get(key) or "").strip()
+        if not v:
+            continue
+        if any(SECTION_ALIASES.get(line.strip().lower()) for line in v.split("\n")):
+            f[key] = v  # it has a line that looks like a section heading: keep it whole, up top
+            continue
+        body += ("\n\n" if body else "") + (head + "\n\n" if head else "") + v
+    return build_md(f, CARD_ORDER, body)
+
+
+def md_to_card(text, fallback_id):
+    f, body, warns = parse_md(text)
+    t = times_in(dict(f))
+    # body: text before a known "## section" line is the goal, then each section
+    parts = {"goal": [], "done": [], "review": []}
+    cur = "goal"
+    for line in body.split("\n"):
+        k = SECTION_ALIASES.get(line.strip().lower())
+        if k:
+            cur = k
+            continue
+        parts[cur].append(line)
+    if not f.get("title"):  # no title in the frontmatter: use a "# heading" or the file name
+        for j, line in enumerate(parts["goal"]):
+            if line.startswith("# "):
+                t["title"] = line[2:].strip()
+                del parts["goal"][j]
+                break
+    for k, v in parts.items():
+        text = "\n".join(v).strip("\n")
+        if text or not isinstance(t.get(k), str):
+            t[k] = text
+    t["id"] = str(t["id"]) if t.get("id") not in (None, "") else fallback_id
+    t["title"] = str(t.get("title") or fallback_id.replace("-", " "))
+    st = str(t.get("status") or "backlog").strip().lower()
+    st = STATUS_ALIASES.get(st, st)
+    if st not in COLUMNS:
+        warns.append('status "%s" is not a column, so it shows in backlog' % st)
+        st = "backlog"
+    t["status"] = st
+    pr = str(t.pop("priority", "") or "").strip().lower()
+    t["high"], t["med"], t["low"] = pr == "high", pr in ("medium", "med"), pr == "low"
+    for k, d in CARD_DEFAULTS.items():
+        if t.get(k) is None:
+            t[k] = list(d) if isinstance(d, list) else d
+    for k in ("tags", "people"):
+        v = t[k]
+        if isinstance(v, str):
+            v = [x.strip() for x in v.split(",")]
+        t[k] = [str(x).strip() for x in v if str(x).strip()] if isinstance(v, list) else []
+    t["tags"] = [x.lower() for x in t["tags"]]
+    return t, warns
+
+
+def board_to_md(b):
+    f = {k: v for k, v in b.items() if k not in ("desc", "inbox") and v is not None}
+    return build_md(f, BOARD_ORDER, (b.get("desc") or "").strip())
+
+
+def md_to_board(text, fallback_id):
+    f, body, warns = parse_md(text)
+    b = times_in(dict(f))
+    b["id"] = str(b["id"]) if b.get("id") not in (None, "") else fallback_id
+    b["name"] = str(b.get("name") or fallback_id)
+    b["desc"] = body.strip()
+    if isinstance(b.get("today"), str):
+        b["today"] = [x.strip() for x in b["today"].split(",") if x.strip()]
+    return b, warns
+
+
+def dump_json(obj):
     """stable, pretty json so git diffs read well."""
     return (json.dumps(obj, indent=2, sort_keys=True, ensure_ascii=False) + "\n").encode("utf-8")
 
@@ -64,38 +350,50 @@ class Store:
         self.dir = os.path.abspath(folder)
         self.boards = os.path.join(self.dir, "boards")
         self.settings = os.path.join(self.dir, "settings.json")
-        os.makedirs(self.boards, exist_ok=True)
-        note = os.path.join(self.dir, "README.md")
-        if not os.path.exists(note):
-            self.write(note, DATA_README.encode("utf-8"))
+        for sub in ("boards", "people", "inbox", "reports"):
+            os.makedirs(os.path.join(self.dir, sub), exist_ok=True)
+        self.cache = {}  # path -> (mtime, size, bytes)
+        self.index_key = None
+        self.last_files = {}
+        self.write(os.path.join(self.dir, "README.md"), DATA_README.encode("utf-8"), only_if_changed=True)
+        self.migrate_json()
+        self.refresh_index()
 
-    def board_path(self, bid):
-        if not ID_RE.match(bid):
-            raise ValueError("bad board id")
-        return os.path.join(self.boards, bid + ".json")
-
-    @staticmethod
-    def read(path):
+    # ---------- plain file helpers
+    def read(self, path):
+        """file bytes, or None. cached by modified time and size, so polling stays cheap."""
+        try:
+            st = os.stat(path)
+        except (FileNotFoundError, NotADirectoryError):
+            self.cache.pop(path, None)
+            return None
+        c = self.cache.get(path)
+        if c and c[0] == st.st_mtime_ns and c[1] == st.st_size:
+            return c[2]
         try:
             with open(path, "rb") as f:
-                return f.read()
-        except FileNotFoundError:
+                data = f.read()
+        except (FileNotFoundError, PermissionError):
             return None
+        self.cache[path] = (st.st_mtime_ns, st.st_size, data)
+        return data
 
-    @staticmethod
-    def write(path, data):
+    def write(self, path, data, only_if_changed=False):
         """write to a temp file next to it, then swap it in, so a file is never half written."""
+        if only_if_changed and self.read(path) == data:
+            return
         folder = os.path.dirname(path)
-        fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".json", dir=folder)
+        os.makedirs(folder, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix=".tmp-", suffix=".part", dir=folder)
         try:
             with os.fdopen(fd, "wb") as f:
                 f.write(data)
                 f.flush()
                 os.fsync(f.fileno())
-            for i in range(10):  # windows: another program may hold the file for a moment
+            for i in range(10):  # windows: another program (onedrive, an editor) may hold the file
                 try:
                     os.replace(tmp, path)
-                    return
+                    break
                 except PermissionError:
                     if i == 9:
                         raise
@@ -103,24 +401,238 @@ class Store:
         finally:
             if os.path.exists(tmp):
                 os.remove(tmp)
+        self.cache.pop(path, None)
 
-    def board_ids(self):
-        out = []
+    def trash(self, path):
+        """deleted files go to data/trash/<date>/ instead of being gone for good."""
+        day = datetime.date.today().isoformat()
+        dest = os.path.join(self.dir, "trash", day)
+        os.makedirs(dest, exist_ok=True)
+        name = os.path.basename(path)
+        target = os.path.join(dest, name)
+        n = 2
+        while os.path.exists(target):
+            target = os.path.join(dest, "%s-%d%s" % (os.path.splitext(name)[0], n, os.path.splitext(name)[1]))
+            n += 1
+        shutil.move(path, target)
+        self.cache.pop(path, None)
+
+    @staticmethod
+    def md_files(folder):
+        try:
+            names = os.listdir(folder)
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        return sorted(n for n in names if n.endswith(".md") and not n.startswith("."))
+
+    # ---------- boards
+    def folders(self):
+        """board id -> board folder. a folder counts as a board when it has a board.md."""
+        out = {}
+        os.makedirs(self.boards, exist_ok=True)  # someone may have deleted it while the server runs
         for name in sorted(os.listdir(self.boards)):
-            if name.endswith(".json") and not name.startswith(".") and ID_RE.match(name[:-5]):
-                out.append(name[:-5])
+            path = os.path.join(self.boards, name)
+            if name.startswith(".") or not os.path.isdir(path):
+                continue
+            raw = self.read(os.path.join(path, "board.md"))
+            if raw is None:
+                continue
+            bid = safe_id(name)
+            try:
+                f, _, _ = parse_md(raw.decode("utf-8"))
+                if f.get("id") not in (None, "") and ID_RE.match(str(f["id"])):
+                    bid = str(f["id"])
+            except (ValueError, UnicodeDecodeError):
+                pass
+            out.setdefault(bid, path)
         return out
 
-    def load_board(self, bid):
-        raw = self.read(self.board_path(bid))
-        if raw is None:
-            return None, None
-        try:
-            doc = json.loads(raw.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
-            return {"error": "not valid json"}, ver(raw)
-        return doc, ver(raw)
+    def folder_version(self, folder):
+        h = hashlib.sha256()
+        for rel in ["board.md"] + ["cards/" + n for n in self.md_files(os.path.join(folder, "cards"))]:
+            raw = self.read(os.path.join(folder, rel))
+            if raw is not None:
+                h.update(rel.encode("utf-8") + b"\0" + raw + b"\0")
+        return h.hexdigest()[:16]
 
+    def scan_cards(self, folder):
+        """every card file in a board folder -> list of (file name, card or None, warnings)."""
+        out = []
+        for name in self.md_files(os.path.join(folder, "cards")):
+            raw = self.read(os.path.join(folder, "cards", name))
+            if raw is None:
+                continue
+            stem = name[:-3]
+            fallback = stem.rsplit("--", 1)[1] if "--" in stem else stem
+            try:
+                card, warns = md_to_card(raw.decode("utf-8"), safe_id(fallback))
+                out.append((name, card, warns))
+            except (ValueError, UnicodeDecodeError) as e:
+                out.append((name, None, [str(e)]))
+        return out
+
+    def load_board(self, bid, folder=None):
+        folder = folder or self.folders().get(bid)
+        if not folder:
+            return None, None
+        rel = os.path.relpath(folder, self.dir).replace(os.sep, "/")
+        warnings = []
+        try:
+            board, w = md_to_board(self.read(os.path.join(folder, "board.md")).decode("utf-8"), bid)
+            warnings += ["%s/board.md: %s" % (rel, x) for x in w]
+        except (ValueError, UnicodeDecodeError) as e:
+            return {"error": "%s/board.md can't be read: %s" % (rel, e)}, self.folder_version(folder)
+        board["id"] = bid
+        board["folder"] = rel
+        tasks, seen = [], set()
+        for name, card, w in self.scan_cards(folder):
+            warnings += ["%s/cards/%s: %s" % (rel, name, x) for x in w]
+            if card is None:
+                warnings.append("%s/cards/%s was skipped until it is fixed" % (rel, name))
+                continue
+            if card["id"] in seen:
+                warnings.append("%s/cards/%s has the same id as another card, so it was skipped" % (rel, name))
+                continue
+            seen.add(card["id"])
+            card["board"] = bid
+            card["file"] = "%s/cards/%s" % (rel, name)
+            tasks.append(card)
+        doc = {"board": board, "tasks": tasks}
+        if warnings:
+            doc["warnings"] = warnings[:20]
+        return doc, self.folder_version(folder)
+
+    def new_folder(self, board):
+        base = slug(board.get("name")) or "board"
+        name, n = base, 2
+        while os.path.exists(os.path.join(self.boards, name)):
+            name, n = "%s-%d" % (base, n), n + 1
+        return os.path.join(self.boards, name)
+
+    def save_board(self, bid, board, tasks, if_match):
+        """write a board. returns (status, version). only card files that changed are touched."""
+        folders = self.folders()
+        folder = folders.get(bid)
+        have = self.folder_version(folder) if folder else "none"
+        if if_match and if_match != have:
+            return 409, have
+        if not folder:
+            folder = self.new_folder(board)
+        board = {k: v for k, v in board.items() if k not in ("id", "folder")}
+        board["id"] = bid
+        self.move_inbox(bid, board.pop("inbox", None))
+        self.write(os.path.join(folder, "board.md"), board_to_md(board).encode("utf-8"), only_if_changed=True)
+        cards_dir = os.path.join(folder, "cards")
+        os.makedirs(cards_dir, exist_ok=True)
+        on_disk = {}  # card id -> file name (only files that could be read)
+        for name, card, _ in self.scan_cards(folder):
+            if card is not None:
+                on_disk.setdefault(card["id"], name)
+        keep, files = set(), {}
+        rel = os.path.relpath(folder, self.dir).replace(os.sep, "/")
+        for t in tasks:
+            if not isinstance(t, dict) or not t.get("id"):
+                continue
+            t = {k: v for k, v in t.items() if k not in ("board", "file")}
+            tid = str(t["id"])
+            data = card_to_md(t).encode("utf-8")
+            want = "%s--%s.md" % (slug(t.get("title"), 50) or "card", safe_id(tid))
+            old = on_disk.get(tid)
+            name = old if old and (old == want or old[:-3] == safe_id(tid)) else want
+            path = os.path.join(cards_dir, name)
+            if old and old != name:  # title changed: the file follows it
+                os.remove(os.path.join(cards_dir, old))
+                self.cache.pop(os.path.join(cards_dir, old), None)
+            self.write(path, data, only_if_changed=True)
+            keep.add(name)
+            files[tid] = "%s/cards/%s" % (rel, name)
+        for tid, name in on_disk.items():
+            if name not in keep and os.path.exists(os.path.join(cards_dir, name)):
+                self.trash(os.path.join(cards_dir, name))
+        self.refresh_index(force=True)
+        self.last_files = {"board": rel, "cards": files}
+        return 200, self.folder_version(folder)
+
+    def delete_board(self, bid, if_match):
+        folder = self.folders().get(bid)
+        if not folder:
+            return 200, None
+        have = self.folder_version(folder)
+        if if_match and if_match != have:
+            return 409, have
+        day = datetime.date.today().isoformat()
+        dest = os.path.join(self.dir, "trash", day, "board-" + os.path.basename(folder))
+        n = 2
+        while os.path.exists(dest):
+            dest, n = dest.rstrip("-0123456789") + "-%d" % n, n + 1
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        shutil.move(folder, dest)
+        self.cache.clear()
+        self.refresh_index(force=True)
+        return 200, None
+
+    def versions(self):
+        return {bid: self.folder_version(f) for bid, f in self.folders().items()}
+
+    # ---------- people and inbox: one small file each
+    def item_dir(self, kind):
+        return os.path.join(self.dir, kind)
+
+    def load_items(self, kind):
+        out, warnings = [], []
+        for name in self.md_files(self.item_dir(kind)):
+            raw = self.read(os.path.join(self.item_dir(kind), name))
+            if raw is None:
+                continue
+            try:
+                f, body, w = parse_md(raw.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError) as e:
+                warnings.append("%s/%s: %s" % (kind, name, e))
+                continue
+            d = times_in(dict(f))
+            d["id"] = str(d["id"]) if ID_RE.match(str(d.get("id") or "")) else safe_id(name[:-3])
+            if kind == "people" and not d.get("name") and body.startswith("# "):  # "# Mike Jones" as the name
+                first, _, body = body.partition("\n")
+                d["name"] = first[2:].strip()
+            d[KINDS[kind]] = body.strip()
+            d["file"] = "%s/%s" % (kind, name)
+            warnings += ["%s/%s: %s" % (kind, name, x) for x in w]
+            out.append(d)
+        return out, warnings
+
+    def items_version(self, kind):
+        h = hashlib.sha256()
+        for name in self.md_files(self.item_dir(kind)):
+            raw = self.read(os.path.join(self.item_dir(kind), name))
+            if raw is not None:
+                h.update(name.encode("utf-8") + b"\0" + raw + b"\0")
+        return h.hexdigest()[:16]
+
+    def item_path(self, kind, iid):
+        for d in self.load_items(kind)[0]:  # an AI may have named the file differently
+            if d["id"] == iid:
+                return os.path.join(self.dir, d["file"])
+        return os.path.join(self.item_dir(kind), iid + ".md")
+
+    def save_item(self, kind, iid, doc):
+        f = {k: v for k, v in doc.items() if k not in (KINDS[kind], "file") and v not in (None, "")}
+        f["id"] = iid
+        text = build_md(f, KIND_ORDER[kind], str(doc.get(KINDS[kind]) or ""))
+        self.write(self.item_path(kind, iid), text.encode("utf-8"), only_if_changed=True)
+        self.refresh_index(force=True)
+        return self.items_version(kind)
+
+    def delete_item(self, kind, iid):
+        p = self.item_path(kind, iid)
+        if os.path.exists(p):
+            if kind == "inbox":
+                os.remove(p)
+            else:
+                self.trash(p)
+        self.refresh_index(force=True)
+        return self.items_version(kind)
+
+    # ---------- settings
     def load_settings(self):
         raw = self.read(self.settings)
         if raw is None:
@@ -131,13 +643,114 @@ class Store:
         except (ValueError, UnicodeDecodeError):
             return {}, ver(raw)
 
-    def versions(self):
-        out = {}
-        for bid in self.board_ids():
-            raw = self.read(self.board_path(bid))
-            if raw is not None:
-                out[bid] = ver(raw)
-        return out
+    def move_inbox(self, bid, items):
+        """boards used to keep their own inbox. those notes join the one quick inbox (data/inbox/)."""
+        for n, item in enumerate(items if isinstance(items, list) else []):
+            if isinstance(item, dict) and str(item.get("text") or "").strip():
+                iid = safe_id(item.get("id") or "i%d-%d" % (int(time.time() * 1000), n))
+                self.save_item("inbox", iid, {"text": item["text"], "at": item.get("at"), "board": bid})
+
+    # ---------- the old json boards (before markdown): move them over once, keep a backup
+    def migrate_json(self):
+        olds = [n for n in sorted(os.listdir(self.boards)) if n.endswith(".json") and not n.startswith(".")]
+        if not olds:
+            return
+        backup = os.path.join(self.dir, "backup", "json-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S"))
+        for name in olds:
+            path = os.path.join(self.boards, name)
+            try:
+                with open(path, "rb") as fh:
+                    doc = json.loads(fh.read().decode("utf-8"))
+                board, tasks = doc.get("board") or {}, doc.get("tasks") or []
+                if not isinstance(board, dict) or not isinstance(tasks, list):
+                    raise ValueError("not a board file")
+            except (ValueError, UnicodeDecodeError, AttributeError) as e:
+                print("  could not move %s to markdown (%s). it stays where it is." % (name, e))
+                continue
+            bid = safe_id(name[:-5])
+            if bid not in self.folders():
+                self.save_board(bid, board, tasks, None)
+            os.makedirs(backup, exist_ok=True)
+            shutil.move(path, os.path.join(backup, name))
+            print("  moved board %s to markdown files (old json kept in %s)" % (name, os.path.relpath(backup, self.dir)))
+
+    # ---------- INDEX.md: one short file an AI reads first
+    def refresh_index(self, force=False):
+        key = (tuple(sorted(self.versions().items())), self.items_version("people"), self.items_version("inbox"))
+        if not force and key == self.index_key:
+            return
+        self.index_key = key
+        self.write(os.path.join(self.dir, "INDEX.md"), self.build_index().encode("utf-8"), only_if_changed=True)
+
+    def build_index(self):
+        now = int(time.time() * 1000)
+        L = ["# work assistant index", "",
+             "made by serve.py, rebuilt after every change. don't edit it: edit the card files.",
+             "one line per card: [column] priority title (due) people -> file. archived cards are only counted.",
+             "file paths are relative to this folder. AGENTS.md at the repo root explains the format.", ""]
+        for bid, folder in sorted(self.folders().items(), key=lambda x: x[1]):
+            doc, _ = self.load_board(bid, folder)
+            if not doc or doc.get("error"):
+                L += ["## board: %s (can't be read, fix board.md)" % os.path.basename(folder), ""]
+                continue
+            b = doc["board"]
+            L.append("## board: %s  (%s/)" % (b.get("name"), b.get("folder")))
+            arch, done_old = 0, []
+            for col in COLUMNS:
+                cards = [t for t in doc["tasks"] if t["status"] == col]
+                live = []
+                for t in cards:
+                    archived = t.get("archived") is True or (
+                        t.get("archived") is not False and col == "done" and isinstance(t.get("doneAt"), (int, float))
+                        and now - t["doneAt"] > 7 * 864e5)
+                    if archived:
+                        arch += 1
+                    else:
+                        live.append(t)
+                live.sort(key=lambda t: (t.get("rank") if isinstance(t.get("rank"), (int, float)) else 0))
+                if col == "done" and len(live) > 15:
+                    done_old, live = live[15:], live[:15]
+                for t in live:
+                    pr = " !high" if t.get("high") else " !medium" if t.get("med") else " !low" if t.get("low") else ""
+                    due = " (due %s)" % t["due"] if t.get("due") else ""
+                    ppl = " @" + " @".join(t["people"]) if t.get("people") else ""
+                    L.append("- [%s]%s %s%s%s -> %s" % (COLUMN_NAMES[col], pr, t["title"], due, ppl,
+                                                         t["file"][len(b["folder"]) + 1:]))
+            extra = []
+            if done_old:
+                extra.append("%d more done cards" % len(done_old))
+            if arch:
+                extra.append("%d archived cards" % arch)
+            if extra:
+                L.append("- not listed: " + ", ".join(extra))
+            if doc.get("warnings"):
+                L.append("- problems: " + "; ".join(doc["warnings"][:5]))
+            L.append("")
+        people, _ = self.load_items("people")
+        L.append("## people (people/)")
+        L += ["- %s: %s%s" % (p["id"], p.get("name") or p["id"], (", " + str(p["role"])) if p.get("role") else "")
+              for p in sorted(people, key=lambda p: str(p.get("name") or p["id"]).lower())] or ["- none yet"]
+        inbox, _ = self.load_items("inbox")
+        L += ["", "## inbox (inbox/)", "- %d unsorted note%s. sort them into cards in the app, or leave them." % (len(inbox), "" if len(inbox) == 1 else "s"), ""]
+        return "\n".join(L)
+
+
+DATA_README = """# work assistant data
+
+serve.py writes this folder every time you change something in the app.
+read `INDEX.md` first: one line per card. the repo's `AGENTS.md` explains the format.
+
+- `boards/<board>/board.md`: one board (name, settings, description)
+- `boards/<board>/cards/<title>--<id>.md`: one card. frontmatter on top, the card's notes below
+- `people/<person-id>.md`: one person you work with
+- `inbox/<id>.md`: one quick inbox note, not sorted yet
+- `reports/`: what-i-did reports you saved
+- `settings.json`: app settings
+- `trash/`: deleted cards and boards, in case you need one back
+- `backup/`: the old json boards, kept after they moved to markdown
+
+you, or an AI, can edit these files by hand. the app picks up changes within a few seconds.
+"""
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -149,7 +762,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=ROOT, **kw)
 
-    # ---------- safety checks ----------
+    # ---------- safety checks
     def host_ok(self):
         host = (self.headers.get("Host") or "").lower()
         return host in ("127.0.0.1:%d" % self.port, "localhost:%d" % self.port)
@@ -186,22 +799,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return  # the app checks every few seconds, keep the window quiet
         sys.stderr.write("  %s\n" % (fmt % args))
 
-    # ---------- static files ----------
     def guard(self):
         if not self.host_ok():
             self.send_error(403, "only http://127.0.0.1 or http://localhost")
             return False
         return True
 
+    # ---------- static files
     def do_GET(self):
         if not self.guard():
             return
         path = unquote(urlsplit(self.path).path)
         if path.startswith("/api/"):
-            return self.api_get(path)
-        parts = [p for p in path.split("/") if p]
-        # no dotfiles (.git, .env), no server code, no data folder over http
-        if any(p.startswith(".") for p in parts) or (parts and parts[0] in ("serve.py", "data")):
+            with LOCK:
+                return self.api_get(path)
+        parts = [p for p in path.replace("\\", "/").split("/") if p]
+        # no dotfiles (.git, .env), no server code, no data folder over http (any letter case: windows)
+        if any(p.startswith(".") for p in parts) or (parts and parts[0].lower() in ("serve.py", "data", "__pycache__")):
             return self.send_error(404)
         if os.path.isdir(self.translate_path(path)) and path not in ("/",):
             return self.send_error(404)  # no folder listings
@@ -216,36 +830,44 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_error(404)
         return None
 
-    # ---------- api ----------
+    # ---------- api: read
     def api_get(self, path):
         st = self.store
         if self.headers.get(MARK) != "1":
             return self.send_json(400, {"error": "missing %s header" % MARK})
         if path == "/api/settings":
             s, v = st.load_settings()
-            fresh = v is None and not st.board_ids()
+            fresh = v is None and not st.folders()
             return self.send_json(200, {"settings": s, "fresh": fresh, "data": st.dir})
         if path == "/api/versions":
             _, sv = st.load_settings()
-            return self.send_json(200, {"boards": st.versions(), "settings": sv})
+            st.refresh_index()  # keeps INDEX.md current when an AI edits cards by hand
+            return self.send_json(200, {"boards": st.versions(), "settings": sv,
+                                        "items": {k: st.items_version(k) for k in KINDS}})
         if path == "/api/boards":
             out = []
-            for bid in st.board_ids():
-                doc, v = st.load_board(bid)
+            for bid, folder in st.folders().items():
+                doc, v = st.load_board(bid, folder)
                 if doc is not None:
                     out.append({"id": bid, "doc": doc, "version": v})
             return self.send_json(200, {"boards": out})
+        if path == "/api/items":
+            out = {}
+            for k in KINDS:
+                items, warns = st.load_items(k)
+                out[k] = {"items": items, "version": st.items_version(k), "warnings": warns}
+            return self.send_json(200, out)
         m = re.match(r"^/api/board/([^/]+)$", path)
         if m:
-            try:
-                doc, v = st.load_board(m.group(1))
-            except ValueError as e:
-                return self.send_json(400, {"error": str(e)})
+            if not ID_RE.match(m.group(1)):
+                return self.send_json(400, {"error": "bad board id"})
+            doc, v = st.load_board(m.group(1))
             if doc is None:
                 return self.send_json(404, {"error": "no such board"})
             return self.send_json(200, {"id": m.group(1), "doc": doc, "version": v})
         return self.send_json(404, {"error": "unknown"})
 
+    # ---------- api: write
     def write_guard(self):
         if not self.guard():
             return False
@@ -261,83 +883,102 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.write_guard():
             return
         with LOCK:
-            return self.put_locked()
+            try:
+                return self.put_locked(unquote(urlsplit(self.path).path))
+            except (ValueError, UnicodeDecodeError) as e:
+                return self.send_json(400, {"error": str(e)})
 
-    def put_locked(self):
+    def put_locked(self, path):
         st = self.store
-        path = unquote(urlsplit(self.path).path)
-        try:
-            if path == "/api/settings":
-                body = self.body_json()
-                changes = body.get("set") if isinstance(body, dict) else None
-                if not isinstance(changes, dict):
-                    raise ValueError("expected {set: {key: value}}")
-                cur, _ = st.load_settings()
-                for k, v in changes.items():
-                    if v is None:
-                        cur.pop(str(k), None)
-                    else:
-                        cur[str(k)] = str(v)
-                data = dump(cur)
-                st.write(st.settings, data)
-                return self.send_json(200, {"version": ver(data)})
-            m = re.match(r"^/api/board/([^/]+)$", path)
-            if m:
-                bid = m.group(1)
-                p = st.board_path(bid)
-                body = self.body_json()
-                if not isinstance(body, dict) or not isinstance(body.get("tasks"), list):
-                    raise ValueError("expected {board: {...}, tasks: [...]}")
-                old = st.read(p)
-                want = self.headers.get("If-Match")
-                have = ver(old) if old is not None else "none"
-                if want and want != have:
-                    return self.send_json(409, {"error": "changed on disk", "version": have})
-                tasks = sorted((t for t in body["tasks"] if isinstance(t, dict)), key=lambda t: str(t.get("id", "")))
-                data = dump({"board": body.get("board"), "tasks": tasks})
-                if data != old:
-                    st.write(p, data)
-                return self.send_json(200, {"version": ver(data)})
-        except (ValueError, UnicodeDecodeError) as e:
-            return self.send_json(400, {"error": str(e)})
+        if path == "/api/settings":
+            body = self.body_json()
+            changes = body.get("set") if isinstance(body, dict) else None
+            if not isinstance(changes, dict):
+                raise ValueError("expected {set: {key: value}}")
+            cur, _ = st.load_settings()
+            for k, v in changes.items():
+                if v is None:
+                    cur.pop(str(k), None)
+                else:
+                    cur[str(k)] = str(v)
+            data = dump_json(cur)
+            st.write(st.settings, data)
+            return self.send_json(200, {"version": ver(data)})
+        m = re.match(r"^/api/board/([^/]+)$", path)
+        if m:
+            bid = m.group(1)
+            if not ID_RE.match(bid):
+                raise ValueError("bad board id")
+            body = self.body_json()
+            if not isinstance(body, dict) or not isinstance(body.get("tasks"), list) or not isinstance(body.get("board"), dict):
+                raise ValueError("expected {board: {...}, tasks: [...]}")
+            code, v = st.save_board(bid, body["board"], body["tasks"], self.headers.get("If-Match"))
+            if code == 409:
+                return self.send_json(409, {"error": "changed on disk", "version": v})
+            return self.send_json(200, {"version": v, "files": st.last_files})
+        m = re.match(r"^/api/item/([a-z]+)/([^/]+)$", path)
+        if m:
+            kind, iid = m.group(1), m.group(2)
+            if kind not in KINDS or not ID_RE.match(iid):
+                raise ValueError("bad item")
+            body = self.body_json()
+            if not isinstance(body, dict):
+                raise ValueError("expected an object")
+            return self.send_json(200, {"version": st.save_item(kind, iid, body)})
+        if path == "/api/report":
+            body = self.body_json()
+            name = slug(body.get("name") if isinstance(body, dict) else "", 80)
+            text = body.get("text") if isinstance(body, dict) else None
+            if not name or not isinstance(text, str):
+                raise ValueError("expected {name, text}")
+            p = os.path.join(st.dir, "reports", name + ".md")
+            st.write(p, text.encode("utf-8"))
+            return self.send_json(200, {"file": "reports/%s.md" % name})
         return self.send_json(404, {"error": "unknown"})
 
     def do_DELETE(self):
         if not self.write_guard():
             return
-        with LOCK:
-            return self.delete_locked()
-
-    def delete_locked(self):
         st = self.store
-        m = re.match(r"^/api/board/([^/]+)$", unquote(urlsplit(self.path).path))
-        if not m:
-            return self.send_json(404, {"error": "unknown"})
-        try:
-            p = st.board_path(m.group(1))
-        except ValueError as e:
-            return self.send_json(400, {"error": str(e)})
-        old = st.read(p)
-        want = self.headers.get("If-Match")
-        if old is not None and want and want != ver(old):
-            return self.send_json(409, {"error": "changed on disk", "version": ver(old)})
-        if old is not None:
-            os.remove(p)
-        return self.send_json(200, {"version": None})
+        path = unquote(urlsplit(self.path).path)
+        with LOCK:
+            m = re.match(r"^/api/board/([^/]+)$", path)
+            if m:
+                if not ID_RE.match(m.group(1)):
+                    return self.send_json(400, {"error": "bad board id"})
+                code, v = st.delete_board(m.group(1), self.headers.get("If-Match"))
+                return self.send_json(code, {"version": v} if code == 200 else {"error": "changed on disk", "version": v})
+            m = re.match(r"^/api/item/([a-z]+)/([^/]+)$", path)
+            if m:
+                if m.group(1) not in KINDS or not ID_RE.match(m.group(2)):
+                    return self.send_json(400, {"error": "bad item"})
+                return self.send_json(200, {"version": st.delete_item(m.group(1), m.group(2))})
+        return self.send_json(404, {"error": "unknown"})
 
     def do_POST(self):
         self.send_error(405)
 
 
 def main():
-    ap = argparse.ArgumentParser(description="work assistant: serve the app and save boards as json files")
+    ap = argparse.ArgumentParser(description="work assistant: serve the app and save everything as markdown files")
     ap.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765)")
-    ap.add_argument("--data", default=os.path.join(ROOT, "data"), help="folder for the json files (default ./data)")
+    ap.add_argument("--data", default=os.path.join(ROOT, "data"), help="folder for the files (default ./data)")
     a = ap.parse_args()
 
+    sys.dont_write_bytecode = True
     Handler.store = Store(a.data)
     Handler.port = a.port
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+
+    def keep_index_fresh():  # an AI may edit cards while the app is closed: rebuild INDEX.md every few seconds
+        while True:
+            time.sleep(5)
+            try:
+                with LOCK:
+                    Handler.store.refresh_index()
+            except Exception as e:  # never stop the server over this
+                sys.stderr.write("  could not update INDEX.md: %s\n" % e)
+    threading.Thread(target=keep_index_fresh, daemon=True).start()
     url = "http://127.0.0.1:%d/" % a.port
     print("work assistant is running at %s" % url)
     print("saving to %s" % Handler.store.dir)

@@ -25,3 +25,10 @@ work-hub/
 # test output
 node_modules/
 test-results/
+
+# python cache
+__pycache__/
+*.pyc
+
+# one-file copy made by tools/onefile.py
+work-assistant-onefile.html

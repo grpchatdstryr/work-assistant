@@ -51,7 +51,8 @@ const fmtFull=ms=>{const d=new Date(ms);return fmtDate(d)+', '+d.getFullYear()+'
 const crTxt=t=>!okCr(t.created)?'':typeof t.created==='number'?fmtFull(t.created):fmtD(t.created)+', '+pd(t.created).getFullYear();
 const hasDone=t=>t.status==='done'&&Number.isFinite(t.doneAt);
 const took=t=>{const a=crDay(t);if(!a||!hasDone(t))return '';const b=new Date(t.doneAt),n=Math.max(0,ddiff(new Date(b.getFullYear(),b.getMonth(),b.getDate()),new Date(a.getFullYear(),a.getMonth(),a.getDate())));return n===0?'same day':n===1?'took 1 day':'took '+n+' days'};
-const dtsTip=t=>[crTxt(t)&&'created '+crTxt(t),pd(t.due)&&'due '+fmtD(t.due),hasDone(t)&&'done '+fmtFull(t.doneAt)].filter(Boolean).join(' · ');
+const okUp=t=>typeof t.updated==='number'&&Number.isFinite(t.updated)&&t.updated>1.5e12;
+const dtsTip=t=>[crTxt(t)&&'created '+crTxt(t),okUp(t)&&'updated '+ago(t.updated),pd(t.due)&&'due '+fmtD(t.due),hasDone(t)&&'done '+fmtFull(t.doneAt)].filter(Boolean).join(' · ');
 const donePill=t=>{const k=took(t);return `<span class="pill due dnp">done ${fmtDate(new Date(t.doneAt))}${k?' · '+k:''}</span>`};
 let TLR={start:today0(),N:30},TDS=new Set();
 const todayIds=b=>(Array.isArray(b&&b.today)?b.today:[]).filter(id=>{const t=S.tasks.get(id);return t&&t.board===b.id&&!isArch(t)});

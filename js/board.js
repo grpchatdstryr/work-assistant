@@ -6,7 +6,7 @@ const allTasksOf=bid=>[...S.tasks.values()].filter(t=>t.board===bid);
 const tasksOf=bid=>allTasksOf(bid).filter(t=>!isArch(t));
 const stOf=t=>CN[t.status]?t.status:'backlog';
 const inCol=(bid,c)=>tasksOf(bid).filter(t=>stOf(t)===c).sort((a,b)=>(a.rank||0)-(b.rank||0));
-const match=t=>{const q=F.q.trim().toLowerCase();return(!F.e||t.energy===F.e)&&(!F.p||prio(t)===F.p)&&(!F.d||dueIs(t,F.d))&&(!F.o||t.owner===F.o)&&(!F.t||(t.tags||[]).includes(F.t))&&(!q||[t.title,t.summary,t.next,t.blockers,t.goal,(t.tags||[]).join(' ')].join(' ').toLowerCase().includes(q))};
+const match=t=>{const q=F.q.trim().toLowerCase();return(!F.e||t.energy===F.e)&&(!F.p||prio(t)===F.p)&&(!F.d||dueIs(t,F.d))&&(!F.o||t.owner===F.o)&&(!F.t||(t.tags||[]).includes(F.t))&&(!q||[t.title,t.summary,t.next,t.blockers,t.goal,(t.tags||[]).join(' '),pplOf(t).map(pplName).join(' ')].join(' ').toLowerCase().includes(q))};
 
 /* timeline shown or hidden, remembered per board */
 function tlGet(b){const v=b&&ls.get('wa-tl:'+b.id);return v===null||v===undefined||v===''?ls.get('wa-tl')!=='0':v!=='0'}
@@ -39,10 +39,11 @@ function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5
   ['backlog','read-only calendar',{summary:'see your meetings next to your tasks.',tags:['later']}],
   ['ready','AI-friendly cards',{summary:'"done means", handoff notes and a review lane, so agents know the rules.',tags:['next']}],
   ['ready','custom themes',{summary:'make your own colors, plus a few new presets.',tags:['next']}],
-  ['ready','one quick inbox',{summary:'one place to catch ideas, tasks and notes fast.',tags:['next']}],
-  ['progress','tasks as markdown files',{summary:'one plain .md file per task, in a folder you own.',tags:['now'],high:true}],
   ['progress','tag autofill',{summary:'pick existing tags as you type.',tags:['now']}],
   ['progress','swipe to close on phones',{summary:'pull a popup down to close it.',tags:['now']}],
+  ['done','tasks as markdown files',{summary:'one plain .md file per card with serve.py, plus an index an ai reads first.',doneAt:now-day/4}],
+  ['done','one quick inbox',{summary:'one place for every quick thought, all boards. press b.',doneAt:now-day/4}],
+  ['done','people and what-i-did report',{summary:'who you work with, linked to cards. a summary of your week for your boss.',doneAt:now-day/4}],
   ['done','today only button',{summary:'hide the board, just see today.',doneAt:now-day/2}],
   ['done','smart search',{summary:'search and filter by tag, priority, energy or due date.',doneAt:now-day}],
   ['done','blocked reason',{summary:'say what a card waits on.',doneAt:now-day}],
@@ -67,6 +68,8 @@ function demoClear(){if(S.ro)return;const bs=boards().filter(b=>b.demo);if(!bs.l
  toast('demo cleared',()=>{bs.forEach(b=>put('b',b));ts.forEach(t=>put('t',{...t,_imp:1}));S.cur=bs[0].id;render()})}
 function render(){
  if(D&&D.on){D.pend=true;return}
+ if(Items.ready)inboxMove();
+ pplPanel();
  TONLY=false;$('#wrap').classList.remove('tonly');
  tmrRoll();const b=cur();if(b)S.cur=b.id,ls.set('wa-board',b.id);
  TL.open=tlGet(b);{const x=$('#tlb');if(x){x.setAttribute('aria-pressed',TL.open);x.setAttribute('aria-label',TL.open?'hide timeline':'show timeline')}}
@@ -78,7 +81,7 @@ function render(){
    $('#fclr').hidden=!(F.q.trim()||F.o||F.t||F.e||F.p||F.d);$('#qx').hidden=$('#fclr').hidden;qpDraw();
  $('#fo').classList.toggle('on',!!F.o);
  ['#tnew','#exp','#ibx','#wins'].forEach(s=>$(s).disabled=!b);
- {const n=b&&Array.isArray(b.inbox)?b.inbox.length:0,e=$('#ibn');e.hidden=!n;e.textContent=n>99?'99+':n;$('#ibx').setAttribute('aria-label',n?`brain dump inbox, ${n} ideas`:'brain dump inbox')}
+ {const n=IT.inbox.size,e=$('#ibn');e.hidden=!n;e.textContent=n>99?'99+':n;$('#ibx').setAttribute('aria-label',n?`inbox, ${n} unsorted`:'inbox')}
  {const n=parkOf(b).length,e=$('#pkn');$('#pkb').hidden=!n;e.textContent=n>99?'99+':n;$('#pkb').setAttribute('aria-label',`parking lot, ${n} parked`)}
  const notes=(S.mode==='local'&&ls.get('wa-localnote')!=='1'&&!(b&&b.demo)?'<p class="note">saved in this browser, on this device only. use export in the board menu to keep a backup. <button type="button" class="lnk" data-lnh>got it</button></p>':'')+(S.err?`<p class="note err" role="alert">${esc(S.err)}</p>`:'');
  TDS=new Set(b?todayIds(b):[]);
@@ -150,7 +153,7 @@ function card(t,cs){
  ${noOb(t.summary)?`<p class="sm">${lnk(t.summary)}</p>`:goalPv(t)?`<p class="sm gpv" title="from goal / context">${esc(goalPv(t))}</p>`:''}
  ${t.status==='done'?'':nxLine(t)}
  ${t.blockers?`<p class="bl">blocked: ${lnk(t.blockers)}</p>`:''}${obChips(t)}
- ${(t.tags||[]).length?`<div class="meta">${t.tags.map(g=>tagPill(g)).join('')}</div>`:''}
+ ${(t.tags||[]).length||pplOf(t).length?`<div class="meta">${(t.tags||[]).map(g=>tagPill(g)).join('')}${pplOf(t).slice(0,3).map(pplPill).join('')}${pplOf(t).length>3?`<span class="pill ppl">+${pplOf(t).length-3}</span>`:''}</div>`:''}
 </li>`;
 }
 function overview(b){

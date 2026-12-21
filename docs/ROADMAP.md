@@ -4,16 +4,12 @@ where work assistant is going. the app's **roadmap** demo board shows the short 
 nothing here is a promise or a date. ideas and votes welcome in issues.
 
 ## now
-- **tasks as markdown files.** one plain `.md` file per task, in a folder you own. the big one: no lock-in.
 - **tag autofill.** pick existing tags as you type.
 - **swipe to close on phones.** pull a popup down to close it.
 
 ## next
 - **AI-friendly cards.** a "done means" line, handoff notes and a review lane, so AI agents know the rules. only you mark work done.
 - **custom themes.** make your own colors, plus a few new presets.
-- **one quick inbox.** one place to catch ideas, tasks and notes fast.
-- **AGENTS.md.** a short manual any AI agent reads before it touches the board.
-- **"what I did" report.** a plain summary of finished work for a week or a month.
 
 ## later
 - **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
@@ -26,12 +22,17 @@ nothing here is a promise or a date. ideas and votes welcome in issues.
 - **project website.** a demo, the philosophy and a download, at workassistant.org.
 
 ## shipped
+- tasks as markdown files (one `.md` per card, with `serve.py`)
+- one quick inbox for every board
+- AGENTS.md and data/INDEX.md, so an AI gets oriented in one short read
+- people, linked to cards
+- "what I did" report
 - today only button
 - smart search (tag, priority, energy, due date)
 - blocked reason
 - zoomable timeline
 - focus mode and wins
-- weekly review, parking lot, brain dump
+- weekly review, parking lot
 - markdown in cards, with checkboxes
 - command palette and keyboard shortcuts
 - four dark themes and a light mode
