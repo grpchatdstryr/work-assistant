@@ -79,10 +79,10 @@ then drag the new `Work Assistant.app` into Applications again (replace). your c
 - `src-tauri/` is the wrapper. `src/main.rs` is about 300 lines: a folder picker, and 7 tiny file commands
   (read, write, list, exists, remove, move, make folder). every path is checked to stay inside your folder.
 - `capabilities/main.json` allows the window those 7 commands and the picker. nothing else: no shell, no web, no other files.
-- `js/folder.js` is a copy of `serve.py`'s file logic in javascript. the app talks to it the same way it talks to `serve.py`.
-- `tools/test_folder.js` runs `serve.py` and `js/folder.js` side by side and checks they write the exact same files.
+- `app/js/folder.js` is a copy of `serve.py`'s file logic in javascript. the app talks to it the same way it talks to `serve.py`.
+- `tools/test_folder.js` runs `serve.py` and `app/js/folder.js` side by side and checks they write the exact same files.
   run it after changing either one: `node tools/test_folder.js`.
-- the build copies only the app's own files (`index.html`, `css/`, `js/`, `fonts/`, icons) into the app. `serve.py`, `docs/` and `data/` stay out.
+- the app is built from the `app/` folder only, the same files the browser loads. `serve.py`, `docs/` and `data/` stay out.
 
 ## not yet
 

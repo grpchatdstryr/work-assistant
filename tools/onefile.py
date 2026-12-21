@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""make a single-file copy of the app: index.html with css/ and js/ put inline.
+"""make a single-file copy of the app: app/index.html with css/ and js/ put inline.
 
 you don't need this to run the app. it's for places that want one html file,
 like publishing it as a claude artifact or emailing it to yourself.
@@ -7,14 +7,14 @@ like publishing it as a claude artifact or emailing it to yourself.
     python3 tools/onefile.py                 # writes work-assistant-onefile.html
     python3 tools/onefile.py out.html
 
-the fonts/ folder still has to sit next to the file for the nice fonts.
+the app/fonts/ folder still has to sit next to the file (it is written into app/) for the nice fonts.
 python standard library only.
 """
 import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "app")
 
 
 def main():

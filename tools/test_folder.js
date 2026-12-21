@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-/* checks js/folder.js (the desktop app's folder mode) against serve.py: same api calls, same answers, same files.
+/* checks app/js/folder.js (the desktop app's folder mode) against serve.py: same api calls, same answers, same files.
    node 18+ and python 3. no packages.      node tools/test_folder.js
-   run it after you change serve.py or js/folder.js. prints ok when the two match. */
+   run it after you change serve.py or app/js/folder.js. prints ok when the two match. */
 'use strict';
 const fs=require('fs'),path=require('path'),os=require('os'),vm=require('vm'),{spawn}=require('child_process');
 const ROOT=path.dirname(__dirname);
-vm.runInThisContext(fs.readFileSync(path.join(ROOT,'js/folder.js'),'utf8'));
+vm.runInThisContext(fs.readFileSync(path.join(ROOT,'app/js/folder.js'),'utf8'));
 const W=globalThis.WAFolder;
 const fails=[];const check=(c,what)=>{if(!c)fails.push(what)};
 

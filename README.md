@@ -7,12 +7,12 @@ one html file. no account, no install. your data stays on your device.
 
 ## run it
 
-**option 1: just open it.** download or clone this repo and double-click `index.html`. that's it.
+**option 1: just open it.** download or clone this repo and double-click `app/index.html`. that's it.
 
 ```sh
 git clone https://github.com/grpchatdstryr/work-assistant.git
 cd work-assistant
-open index.html        # mac. on windows: start index.html. on linux: xdg-open index.html
+open app/index.html    # mac. on windows: start app\index.html. on linux: xdg-open app/index.html
 ```
 
 **option 2: save to real files (best for working with AI).** run the tiny local server from the repo folder. it needs only python 3, no packages.
@@ -33,9 +33,9 @@ then open http://127.0.0.1:8765/. every change you make saves right away as plai
 
 **option 3: the mac app.** build a real mac app from this repo and pick a folder (iCloud Drive, OneDrive, or `data/`). it saves the same markdown files as `serve.py`, with no python and no server. step by step, about 15 minutes the first time: [docs/desktop-app.md](docs/desktop-app.md).
 
-**option 4: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
+**option 4: host it.** put the `app/` folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
 
-**option 5: run it in claude.** ask your Claude: "publish index.html with the css, js and fonts folders from github.com/grpchatdstryr/work-assistant as an artifact." (or make one file first with `python3 tools/onefile.py` and publish that with the fonts folder.) you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
+**option 5: run it in claude.** ask your Claude: "publish app/index.html with the css, js and fonts folders next to it, from github.com/grpchatdstryr/work-assistant, as an artifact." (or make one file first with `python3 tools/onefile.py` and publish that with the fonts folder.) you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
 
 the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in the board menu or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
@@ -43,7 +43,7 @@ the first time you open it, you get two small demo boards: a **demo board** with
 
 - opened as a file or hosted: in your browser's local storage, on this device only. nothing is sent anywhere.
 - run with `serve.py`: in markdown files in the repo's `data/` folder (kept out of git).
-- the app makes no outside requests. fonts ship in `fonts/`.
+- the app makes no outside requests. fonts ship in `app/fonts/`.
 - **back it up:** board menu → export gives you one json file per board. import brings it back.
 - clearing your browser data deletes your boards, so export first.
 
@@ -101,14 +101,16 @@ ideas and bugs: open an issue.
 ## repo layout
 
 ```
-index.html        the page. loads css/app.css and the small files in js/
-css/, js/         the app, split so a change touches only the file it needs (map in AGENTS.md)
-serve.py          optional local server: saves everything as markdown files in data/
+app/              the whole page: everything the browser and the mac app load
+  index.html      the page. loads css/app.css and the small files in js/
+  css/, js/       the app, split so a change touches only the file it needs (map in AGENTS.md)
+  fonts/          bundled fonts (SIL open font license)
+  favicon.*, apple-touch-icon.png, og-image.png   icons and the link preview image
+  desktop/        the mac app's first-run "choose your folder" page
+serve.py          optional local server: serves app/, saves everything as markdown files in data/
+src-tauri/        the mac desktop app wrapper (docs/desktop-app.md)
 AGENTS.md         read-me-first for AI assistants: the data format and the code map
 tools/onefile.py  makes a one-file copy of the app, for places that want one file
-fonts/            bundled fonts (SIL open font license)
-favicon.*, apple-touch-icon.png   tab and home screen icons
-og-image.png      link preview image (1200x630)
 screenshots/      images for this readme (sample data only)
 docs/             philosophy, roadmap, hub design draft, github social preview
 example-hub/      sample of the planned folder format

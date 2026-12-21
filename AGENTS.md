@@ -82,6 +82,7 @@ results, links, what was checked.
 no build step, no framework, no packages. plain files you can open and read:
 
 ```
+app/              everything the page loads. the paths below are inside it:
 index.html        the page: html only. loads the css and js files below, in order
 css/app.css       every style, in sections marked with comments
 js/folder.js      desktop app only: serve.py's file logic in javascript (keep the two in step)
@@ -96,7 +97,9 @@ js/views.js       weekly review, shortcuts, themes, command palette, philosophy 
 js/people.js      a board's people (b.people): list, popup, the people box in the card editor
 js/report.js      what i did report
 js/main.js        starts the app (loaded last)
-serve.py          the local server: serves the page, reads and writes data/ as markdown
+
+the repo root:
+serve.py          the local server: serves app/, reads and writes data/ as markdown
 tools/onefile.py  makes a one-file copy of the app (for a claude artifact)
 tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test_serve.py
 tools/test_folder.js checks js/folder.js writes the same files as serve.py: node tools/test_folder.js
@@ -107,4 +110,4 @@ docs/             philosophy, roadmap, hub design, security notes
 - the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
 - the screen code never talks to storage directly: it calls `put()` and `drop()`. a board's people and inbox are lists on the board (`b.people`, `b.inbox`), saved with it.
 - open only the file you need. `grep` for a function name before reading a whole file.
-- before you finish: run `python3 tools/test_serve.py` and `node tools/test_folder.js` if you touched `serve.py` or `js/folder.js` (a change to the file format goes in both). open `index.html` from disk and with `serve.py`, make a board, add a card, reload, and check the console for errors. see `CONTRIBUTING.md`.
+- before you finish: run `python3 tools/test_serve.py` and `node tools/test_folder.js` if you touched `serve.py` or `js/folder.js` (a change to the file format goes in both). open `app/index.html` from disk and with `serve.py`, make a board, add a card, reload, and check the console for errors. see `CONTRIBUTING.md`.

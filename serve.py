@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """work assistant local server.
 
-serves index.html on this computer only, and saves every change the app makes
+serves the app (app/index.html) on this computer only, and saves every change the app makes
 as plain markdown files in a folder, so you (and any AI working in this repo)
 can read them, diff them and edit them.
 
@@ -40,6 +40,7 @@ import time
 from urllib.parse import urlsplit, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
+APP = os.path.join(ROOT, "app")  # the page: index.html, css/, js/, fonts/. only this folder is served
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 MAX_BODY = 8 * 1024 * 1024  # 8 MB per request is plenty for a board
 MARK = "X-Work-Assistant"
@@ -791,7 +792,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     sys_version = ""
 
     def __init__(self, *a, **kw):
-        super().__init__(*a, directory=ROOT, **kw)
+        super().__init__(*a, directory=APP, **kw)
 
     # ---------- safety checks
     def host_ok(self):

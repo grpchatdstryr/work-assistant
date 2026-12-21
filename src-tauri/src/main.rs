@@ -1,6 +1,6 @@
 // work assistant desktop app.
-// it shows the same app as index.html, and saves your boards as markdown files in one folder you pick
-// (iCloud Drive, OneDrive, or the data/ folder serve.py uses). js/folder.js writes the files, through the
+// it shows the same app as app/index.html, and saves your boards as markdown files in one folder you pick
+// (iCloud Drive, OneDrive, or the data/ folder serve.py uses). app/js/folder.js writes the files, through the
 // few small commands below. every path they get is checked to stay inside that folder.
 // no server, no network, no shell, no other files.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -65,7 +65,7 @@ fn stamp(m: &fs::Metadata) -> String {
     format!("{}:{}", t, m.len())
 }
 
-// ---------- the file commands js/folder.js uses
+// ---------- the file commands app/js/folder.js uses
 #[derive(Serialize)]
 struct ReadOut {
     stamp: String,
@@ -236,7 +236,7 @@ fn open_main(app: &AppHandle) -> Res<()> {
 }
 
 fn open_setup(app: &AppHandle) -> tauri::Result<()> {
-    WebviewWindowBuilder::new(app, "setup", WebviewUrl::App("setup.html".into()))
+    WebviewWindowBuilder::new(app, "setup", WebviewUrl::App("desktop/setup.html".into()))
         .title("Work Assistant")
         .inner_size(560.0, 480.0)
         .resizable(false)

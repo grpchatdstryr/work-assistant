@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["index.html", "css/**", "js/**", "fonts/**", "src-tauri/**", ".github/workflows/mac-app.yml"]
+    paths: ["app/**", "src-tauri/**", ".github/workflows/mac-app.yml"]
 permissions:
   contents: read
 jobs:

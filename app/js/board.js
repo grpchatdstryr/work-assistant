@@ -51,7 +51,7 @@ function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5
   ['done','focus mode and wins',{summary:'one card at a time, and a look back at what got done.',doneAt:now-2*day}]],
   ()=>({created:Date.now()+1,tagStyle:{now:{c:'green',i:'rocket'},next:{c:'blue',i:'flag'},later:{c:'purple',i:'sparkles'}}}));
  const demo=demoMake('demo board',[
-  ['ready','get your own copy',{summary:'one file, no install, no account.',goal:'- [ ] clone github.com/grpchatdstryr/work-assistant (or download the zip)\n- [ ] open index.html in your browser\n- [ ] board menu → start fresh\n\nor ask your Claude to publish it as an artifact (see the readme).'}],
+  ['ready','get your own copy',{summary:'one file, no install, no account.',goal:'- [ ] clone github.com/grpchatdstryr/work-assistant (or download the zip)\n- [ ] open app/index.html in your browser\n- [ ] board menu → start fresh\n\nor ask your Claude to publish it as an artifact (see the readme).'}],
   ['backlog','plan the team offsite',{low:true,tags:['planning'],goal:'- [x] pick a month\n- [ ] shortlist three places\n- [ ] ask about dates'}],
   ['backlog','research note-taking apps',{energy:'easy',summary:'compare three apps on export and search.'}],
   ['ready','write the launch post',{high:true,due:d(2),tags:['writing'],next:'draft the first paragraph'}],

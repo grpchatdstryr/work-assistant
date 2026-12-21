@@ -11,6 +11,7 @@ desktop.ini
 # your own exported boards and hubs stay out of the repo
 # board exports (board-name.json) saved next to index.html
 /*.json
+/app/*.json
 # board data written by serve.py (company data never goes to github)
 /data/
 

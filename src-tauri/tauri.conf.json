@@ -4,9 +4,7 @@
   "version": "0.1.0",
   "identifier": "org.workassistant.desktop",
   "build": {
-    "frontendDist": "web",
-    "beforeDevCommand": "sh src-tauri/web.sh",
-    "beforeBuildCommand": "sh src-tauri/web.sh"
+    "frontendDist": "../app"
   },
   "app": {
     "withGlobalTauri": true,

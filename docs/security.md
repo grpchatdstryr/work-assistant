@@ -2,7 +2,7 @@
 
 work assistant is built to be boring and safe to run at work. what it does and doesn't do:
 
-## the app (index.html, css/, js/)
+## the app (app/: index.html, css/, js/)
 
 - **no outside requests.** no cdn, no analytics, no fonts from the web. everything it needs ships in this repo.
 - **your text is shown as text.** card text, names and markdown are escaped before they reach the page. links only become clickable for `http`, `https` and `obsidian` addresses.
