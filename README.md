@@ -10,12 +10,14 @@ one html file. no account, no server, no install. your data stays on your device
 **option 1: just open it.** download or clone this repo and double-click `index.html`. that's it.
 
 ```sh
-git clone https://github.com/<you>/work-assistant.git
+git clone https://github.com/grpchatdstryr/work-assistant.git
 cd work-assistant
 open index.html        # mac. on windows: start index.html. on linux: xdg-open index.html
 ```
 
 **option 2: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
+
+**option 3: run it in claude.** ask your Claude: "publish index.html and the fonts folder from github.com/grpchatdstryr/work-assistant as an artifact." you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
 
 the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in the board menu or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
