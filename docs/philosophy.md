@@ -33,7 +33,7 @@ no tool lasts forever. a better one will come along. when it does, your work sho
 - **export anytime.** everything comes out as plain files whenever you want.
 - **an open format.** a short readme in the folder explains the files, so any tool or AI can pick them up.
 
-honest note: today the app saves in your browser (localStorage). the json export in the board menu is the way out until the folder version is built. see [hub-design.md](hub-design.md).
+honest note: opened as a file, the app saves in your browser (localStorage). run `serve.py` and it saves json files in the repo's `data/` folder instead. the markdown folder version is still to come. see [hub-design.md](hub-design.md).
 
 ## why it's built like that
 

@@ -8,6 +8,7 @@ thanks for looking. this is a small, bare-bones project on purpose. read [docs/p
 - inside the script, the **storage adapter** block (search for `storage adapter`) is the only code that touches saved data. the screen code calls `put()`, `drop()` and `boot()` and never cares where data lives.
   - `BrowserStore`: localStorage in your browser. used when you open the file or host it.
   - `ClaudeStore`: claude.ai page storage, used only when the page runs inside claude.
+  - `ServerStore`: json files in `data/`, used when `serve.py` serves the page on 127.0.0.1. `serve.py` is python standard library only.
   - the planned markdown folder (see [docs/hub-design.md](docs/hub-design.md)) will be one more store with the same four parts.
 - `fonts/` holds the two fonts so nothing loads from outside.
 

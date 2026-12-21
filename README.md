@@ -1,7 +1,7 @@
 # work assistant
 
 a calm kanban board for tracking your work and handing tasks between you and AI assistants.
-one html file. no account, no server, no install. your data stays on your device.
+one html file. no account, no install. your data stays on your device.
 
 ![work assistant demo board in dark mode](screenshots/board-dark.png)
 
@@ -15,15 +15,30 @@ cd work-assistant
 open index.html        # mac. on windows: start index.html. on linux: xdg-open index.html
 ```
 
-**option 2: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
+**option 2: save to real files (best for working with AI).** run the tiny local server from the repo folder. it needs only python 3, no packages.
 
-**option 3: run it in claude.** ask your Claude: "publish index.html and the fonts folder from github.com/grpchatdstryr/work-assistant as an artifact." you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
+```sh
+python3 serve.py       # mac and linux
+py serve.py            # windows
+```
+
+then open http://127.0.0.1:8765/. every change you make saves right away as json files in `data/` inside the repo, so an AI working in this folder can read and edit your boards:
+
+- `data/boards/<board-id>.json`: one board and all its cards
+- `data/settings.json`: theme, panels and other settings
+
+edits made to those files (by you or an AI) show up in the app within a few seconds. the server listens on this computer only (`127.0.0.1`), makes no outside calls, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files; boards from another copy come over with export and import.
+
+**option 3: host it.** put the folder on any static host (cloudflare pages, github pages, netlify, a usb stick). there is no server code and no build step.
+
+**option 4: run it in claude.** ask your Claude: "publish index.html and the fonts folder from github.com/grpchatdstryr/work-assistant as an artifact." you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
 
 the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in the board menu or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
 ## where your data lives
 
-- in your browser's local storage, on this device only. nothing is sent anywhere.
+- opened as a file or hosted: in your browser's local storage, on this device only. nothing is sent anywhere.
+- run with `serve.py`: in json files in the repo's `data/` folder (kept out of git).
 - the app makes no outside requests. fonts ship in `fonts/`.
 - **back it up:** board menu → export gives you one json file per board. import brings it back.
 - clearing your browser data deletes your boards, so export first.
@@ -73,7 +88,7 @@ today the board saves to your browser. next, it reads and writes a plain folder 
 - now, next, later: [docs/ROADMAP.md](docs/ROADMAP.md) (also the roadmap board in the app)
 - the plan: [docs/hub-design.md](docs/hub-design.md) (draft, not built yet)
 - what the files will look like: [example-hub/](example-hub/) (sample only, the app doesn't read it yet)
-- reading a real folder will need the browser's folder access (chrome and edge) or a small desktop wrapper. still no server.
+- reading a real folder works today through `serve.py` (json files, localhost only). the markdown folder comes later.
 
 ideas and bugs: open an issue.
 
@@ -81,6 +96,7 @@ ideas and bugs: open an issue.
 
 ```
 index.html        the whole app (ui + a small storage adapter)
+serve.py          optional local server: saves boards as json files in data/
 fonts/            bundled fonts (SIL open font license)
 favicon.*, apple-touch-icon.png   tab and home screen icons
 og-image.png      link preview image (1200x630)

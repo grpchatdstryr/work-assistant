@@ -813,7 +813,23 @@ const lnk=s=>{s=String(s??'');const re=/https?:\/\/[^\s<>"'`]+/gi,out=[];s=noOb(
 const COLS=[['backlog','backlog'],['ready','ready'],['progress','in progress'],['blocked','blocked'],['review','in review'],['done','done']];
 const CN=Object.fromEntries(COLS);
 const OWNERS=['Lead','Agent 1','Agent 2','Agent 3','Unassigned'];
-const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* local server mode (serve.py): when the page comes from serve.py on this computer, every setting and every board
+ lives in json files in its data folder, nothing in the browser. checked once, before anything reads a setting.
+ anywhere else (opened as a file, a static host, inside claude) this is null and nothing changes. */
+const SRV=(()=>{if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;
+ try{const x=new XMLHttpRequest();x.open('GET','api/settings',false);x.setRequestHeader('X-Work-Assistant','1');x.send();
+  if(x.status!==200||x.getResponseHeader('X-Work-Assistant')!=='1')return null;
+  const d=JSON.parse(x.responseText),r={set:{},q:{},t:0,fresh:!!d.fresh,mig:null};
+  Object.entries(d.settings||{}).forEach(([k,v])=>{if(typeof v==='string')r.set[k]=v});
+  /* first run with an empty data folder: move anything this browser already saved here into the files */
+  if(r.fresh){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^wa-/.test(k))continue;const v=localStorage.getItem(k);if(k==='wa-local'){try{r.mig=JSON.parse(v)}catch(e){}}else{r.set[k]=v;r.q[k]=v}}}catch(e){}}
+  return r}catch(e){return null}})();
+const srvFlush=keep=>{if(!SRV)return;clearTimeout(SRV.t);const q=SRV.q;if(!Object.keys(q).length)return;SRV.q={};
+ fetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'},body:JSON.stringify({set:q})})
+  .then(r=>{if(!r.ok)throw new Error('settings not saved')}).catch(e=>{SRV.q={...q,...SRV.q};S.err='not saved: the local server is not answering. is serve.py still running?';render()})};
+const ls=SRV?{get(k){return Object.prototype.hasOwnProperty.call(SRV.set,k)?SRV.set[k]:null},set(k,v){v=String(v);if(SRV.set[k]===v)return;SRV.set[k]=v;SRV.q[k]=v;clearTimeout(SRV.t);SRV.t=setTimeout(srvFlush,300)}}
+ :{get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+if(SRV){addEventListener('pagehide',()=>srvFlush(true));if(Object.keys(SRV.q).length)SRV.t=setTimeout(srvFlush,300)}
 const S={boards:new Map(),tasks:new Map(),cur:ls.get('wa-board'),mode:'wait',err:'',ro:false,loaded:{b:false,t:false}};
 const F={q:'',o:'',t:'',e:'',p:'',d:''};
 let dl=null,D=null,noClickUntil=0,toastT=null;
@@ -885,7 +901,10 @@ const nid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  store with the same four parts and choose it in pickStore().
  - BrowserStore: this browser's localStorage. used when you open index.html
    yourself or host it on any static site. nothing leaves the device.
- - ClaudeStore: claude's page storage, used only when the page runs inside claude. */
+ - ClaudeStore: claude's page storage, used only when the page runs inside claude.
+ - ServerStore: json files in a folder, used when serve.py serves the page on this computer.
+   one file per board (data/boards/<board-id>.json, the board plus all its cards). edits made to
+   those files outside the app show up on focus and every few seconds. */
 const colOf=kind=>kind==='b'?'boards':'tasks';
 const BrowserStore={name:'local',
  start(){S.mode='local';S.err='';const first=ls.get('wa-local')===null&&ls.get('wa-demo')!=='1';try{const d=JSON.parse(ls.get('wa-local')||'{}');(d.boards||[]).forEach(b=>S.boards.set(b.id,b));(d.tasks||[]).forEach(x=>S.tasks.set(x.id,x))}catch(e){}S.loaded.b=S.loaded.t=true;render();if(first&&!S.boards.size){ls.set('wa-demo','1');demoBoards()}},
@@ -896,8 +915,61 @@ const ClaudeStore={name:'db',db:null,
   listen('boards',S.boards,'b');listen('tasks',S.tasks,'t')},
  save(kind,id,body){return this.db.collection(colOf(kind)).doc(id).set(body)},
  remove(kind,id){return this.db.collection(colOf(kind)).doc(id).delete()}};
+const SH={'Content-Type':'application/json','X-Work-Assistant':'1'};
+const sapi=async(path,o={})=>{let r;try{r=await fetch(path,{cache:'no-store',...o,headers:{...SH,...(o.headers||{})}})}catch(e){throw new Error('the local server is not answering. is serve.py still running?')}
+ let d={};try{d=await r.json()}catch(e){}if(r.status===409){const x=new Error('changed on disk');x.code='conflict';throw x}if(!r.ok)throw new Error(d.error||('server said '+r.status));return d};
+const bUrl=bid=>'api/board/'+encodeURIComponent(bid);
+const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,polling:0,
+ /* put one board file's content into S. cards changed here and not yet written stay as they are */
+ apply(bid,doc){const keep=this.chg[bid]||new Set();
+  if(!keep.has('b')){if(doc&&doc.board&&typeof doc.board==='object')S.boards.set(bid,{...doc.board,id:bid});else S.boards.delete(bid)}
+  [...S.tasks.values()].forEach(t=>{if(t.board===bid&&!keep.has(t.id)){S.tasks.delete(t.id);this.tb.delete(t.id)}});
+  (doc&&Array.isArray(doc.tasks)?doc.tasks:[]).forEach(t=>{if(!t||typeof t.id!=='string'||!t.id||keep.has(t.id))return;S.tasks.set(t.id,{...t,board:bid});this.tb.set(t.id,bid)})},
+ badMsg:bid=>`data/boards/${bid}.json is not valid json, so changes to that board are not saved until the file is fixed.`,
+ setBad(bid,on){if(on){this.bad[bid]=1;S.err=this.badMsg(bid)}else if(this.bad[bid]){delete this.bad[bid];if(S.err===this.badMsg(bid))S.err=''}},
+ load(x){if(x.doc&&x.doc.error){this.setBad(x.id,true)}else{this.setBad(x.id,false);this.apply(x.id,x.doc)}this.ver[x.id]=x.version},
+ async start(){S.mode='files';S.err='';
+  try{(await sapi('api/boards')).boards.forEach(x=>this.load(x))}catch(e){S.err='could not read the data folder: '+e.message}
+  S.loaded.b=S.loaded.t=true;
+  const mig=SRV.mig;
+  if(!S.boards.size&&mig&&Array.isArray(mig.boards)&&mig.boards.length){mig.boards.forEach(b=>b&&b.id&&S.boards.set(b.id,b));(mig.tasks||[]).forEach(t=>t&&t.id&&S.tasks.set(t.id,t));
+   [...S.tasks.values()].forEach(t=>this.tb.set(t.id,t.board));[...S.boards.keys()].forEach(id=>this.touch(id,'b').catch(fail));render();toast('moved the boards saved in this browser into the data folder')}
+  else if(SRV.fresh&&!S.boards.size&&ls.get('wa-demo')!=='1'){ls.set('wa-demo','1');render();demoBoards()}
+  render();
+  const tick=()=>this.poll();setInterval(tick,4000);addEventListener('focus',tick);document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})},
+ touch(bid,id){if(!bid)return Promise.resolve();(this.chg[bid]||(this.chg[bid]=new Set())).add(id);return this.sched(bid)},
+ save(kind,id,body){if(kind==='b')return this.touch(id,'b');const nb=body.board,ob=this.tb.get(id);this.tb.set(id,nb);return Promise.all([this.touch(nb,id),ob&&ob!==nb?this.touch(ob,id):null])},
+ remove(kind,id){if(kind==='b')return this.touch(id,'b');const ob=this.tb.get(id);this.tb.delete(id);return this.touch(ob,id)},
+ /* one write per board at a time; changes made while one is waiting ride along with it */
+ sched(bid){const q=this.q[bid]||(this.q[bid]={p:Promise.resolve(),w:false});if(q.w)return q.p;q.w=true;q.p=q.p.catch(()=>{}).then(()=>{q.w=false;return this.write(bid)});return q.p},
+ async write(bid,tries=0){
+  if(this.bad[bid])throw new Error(this.badMsg(bid));
+  const sent=this.chg[bid]||new Set();this.chg[bid]=new Set();
+  const board=S.boards.get(bid),tasks=[...S.tasks.values()].filter(t=>t.board===bid);
+  this.busy++;
+  try{
+   if(!board&&!tasks.length){if(this.ver[bid])await sapi(bUrl(bid),{method:'DELETE',headers:{'If-Match':this.ver[bid]}});delete this.ver[bid]}
+   else if(!board){sent.forEach(x=>this.chg[bid].add(x))}/* board is being deleted and its cards are still leaving. the last one deletes the file */
+   else{const d=await sapi(bUrl(bid),{method:'PUT',headers:{'If-Match':this.ver[bid]||'none'},body:JSON.stringify({board,tasks})});this.ver[bid]=d.version}
+   if(/^not saved/.test(S.err)){S.err='';render()}
+  }catch(e){
+   sent.forEach(x=>this.chg[bid].add(x));
+   if(e.code!=='conflict'||tries>=3)throw e;
+   /* the file changed on disk (you or an AI edited it): take the file, put this change on top, write again */
+   let d=null;try{d=await sapi(bUrl(bid))}catch(x){}
+   if(d){if(d.doc&&d.doc.error){this.load({...d,id:bid});throw new Error(this.badMsg(bid))}this.apply(bid,d.doc);this.ver[bid]=d.version}else delete this.ver[bid];
+   render();return this.write(bid,tries+1)
+  }finally{this.busy--}},
+ /* pick up edits made to the files outside the app */
+ async poll(){const pend=()=>this.busy||Object.values(this.q).some(q=>q.w)||Object.values(this.chg).some(s=>s.size);if(this.polling||pend())return;this.polling=1;
+  try{const v=await sapi('api/versions');let ch=0;
+   for(const [bid,vv] of Object.entries(v.boards||{})){if(this.ver[bid]===vv)continue;let d=null;try{d=await sapi(bUrl(bid))}catch(e){}if(!d||pend())continue;this.load({...d,id:bid});ch=1}
+   for(const bid of Object.keys(this.ver))if(!(bid in (v.boards||{}))&&!pend()){this.apply(bid,null);delete this.ver[bid];this.setBad(bid,false);ch=1}
+   if(ch){if(!S.boards.has(S.cur))S.cur=(boards()[0]||{}).id||null;render()}
+  }catch(e){}finally{this.polling=0}}};
 let STORE=null;
 async function pickStore(){
+ if(SRV)return ServerStore;
  if(window.claude?.use){try{const db=await window.claude.use('db');if(db){ClaudeStore.db=db;return ClaudeStore}}catch(e){}}
  return BrowserStore}
 /* ============== end of storage adapter ============== */
