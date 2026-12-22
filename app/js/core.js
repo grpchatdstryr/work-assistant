@@ -1,10 +1,28 @@
 /* work assistant: helpers, local server settings, dates, theme, toast */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* microsoft 365 links (word, excel, powerpoint, onenote, teams, outlook, sharepoint) get a small app badge and a readable name, like obsidian links do.
+   a plain letter tile in the app's color, not the real logo. msInfo(url object) -> {k: key, l: letter, n: name} or null */
+const MSA={w:['W','word'],x:['X','excel'],p:['P','powerpoint'],o:['N','onenote'],v:['V','visio'],t:['T','teams'],m:['O','outlook'],s:['S','sharepoint'],l:['L','loop'],f:['F','forms'],b:['PDF','pdf']};
+const MSEXT={doc:'w',docx:'w',dotx:'w',docm:'w',xls:'x',xlsx:'x',xlsm:'x',xlsb:'x',csv:'x',ppt:'p',pptx:'p',ppsx:'p',pptm:'p',one:'o',vsdx:'v',pdf:'b',loop:'l'};
+function msInfo(x){if(!x||!/^https?:$/.test(x.protocol))return null;const h=x.hostname.toLowerCase();let path='';try{path=decodeURIComponent(x.pathname)}catch(e){path=x.pathname}const lp=path.toLowerCase();
+ const nm=k=>({k,l:MSA[k][0],n:MSA[k][1]});
+ if(/(^|\.)teams\.(microsoft|live)\.com$|^teams\.cloud\.microsoft$/.test(h)){const r=nm('t');
+  if(/\/l\/meetup-join\//.test(lp))r.n='teams meeting';else if(/\/l\/message\//.test(lp))r.n='teams message';else if(/\/l\/chat\//.test(lp))r.n='teams chat';
+  else if(/\/l\/channel\//.test(lp)){const seg=path.split('/').filter(Boolean);r.n=seg.length>3?'# '+seg[3]:'teams channel'}else if(/\/l\/(team|entity|app)\//.test(lp))r.n='teams';return r}
+ if(/^outlook\.(office|office365|live)\.com$|^outlook\.cloud\.microsoft$/.test(h)){const r=nm('m');r.n=/calendar|\/event/.test(lp)||/calendar/.test(x.hash)?'outlook event':'outlook email';return r}
+ if(!/(\.sharepoint\.com|\.sharepoint\.us|onedrive\.live\.com|^1drv\.ms|(^|\.)office\.com|officeapps\.live\.com|(^|\.)cloud\.microsoft|onenote\.com)$/.test(h))return null;
+ const file=x.searchParams.get('file')||x.searchParams.get('filename')||path.split('/').filter(Boolean).pop()||'',em=/\.([a-z0-9]{2,5})$/i.exec(file),ext=em?em[1].toLowerCase():'';
+ const sc=/^\/:([a-z]):\//.exec(lp),sub=h.split('.')[0];
+ let k=MSEXT[ext]||(sc&&{w:'w',x:'x',p:'p',o:'o',v:'v',b:'b',f:'s',u:'s',t:'s',i:'s'}[sc[1]])||({word:'w',excel:'x',powerpoint:'p',onenote:'o',loop:'l',forms:'f'})[sub]||(/onenote/.test(h)?'o':'')||(/forms/.test(lp)?'f':'')||'s';
+ const r=nm(k);if(ext&&MSEXT[ext])r.n=file;else if(k==='s'||/^\/:[a-z]:\/r\//.test(lp)){const seg=path.split('/').filter(s=>s&&!/^:[a-z]:$|^(r|g|s|sites|teams|personal|_layouts|15|forms|allitems\.aspx)$/i.test(s));r.n=seg.length?seg[seg.length-1].replace(/\.aspx$/i,''):MSA[k][1]}else r.n=MSA[k][1]+' file';
+ r.n=r.n.slice(0,60);return r}
+const msA=(x,cls='')=>{const m=msInfo(x);if(!m)return '';return `<a class="lk ms ms-${m.k}${cls}" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(MSA[m.k][1]+': '+x.href)}"><span class="msi" aria-hidden="true">${m.l}</span><span class="msn">${esc(m.n)}</span></a>`};
 /* text with links shown as short safe links: http and https only, everything else escaped. obsidian:// links get their own chip row (obChips) */
 const lnk=s=>{s=String(s??'');const re=/https?:\/\/[^\s<>"'`]+/gi,out=[];s=noOb(s);let last=0,m;
  while((m=re.exec(s))){const u=m[0].replace(/[.,;:!?)\]}]+$/,'');out.push(esc(s.slice(last,m.index)));let x=null;try{x=new URL(u)}catch(e){}
-  if(x&&(x.protocol==='http:'||x.protocol==='https:'))out.push(`<a class="lk" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(x.href)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>${esc(x.hostname.replace(/^www\./,''))}</a>`);else out.push(esc(u));
+  if(x&&msInfo(x))out.push(msA(x));
+  else if(x&&(x.protocol==='http:'||x.protocol==='https:'))out.push(`<a class="lk" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(x.href)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>${esc(x.hostname.replace(/^www\./,''))}</a>`);else out.push(esc(u));
   last=m.index+u.length;re.lastIndex=last}
  out.push(esc(s.slice(last)));return out.join('')};
 const COLS=[['backlog','backlog'],['ready','ready'],['progress','in progress'],['blocked','blocked'],['review','in review'],['done','done']];

@@ -395,13 +395,32 @@ body.dragging .board{scroll-snap-type:none}
 .qbox{width:min(620px,100%)}
 .qa{display:grid;gap:12px}
 .edf{position:sticky;bottom:-20px;z-index:2;margin:6px -20px -20px;padding:12px 20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:light-dark(var(--bg),var(--d0f2240,#0f2240));border-top:1px solid var(--ln)}
-.edm,.edp{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.edm{margin-left:auto}.edp{padding-left:8px}
+.edp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
 .qb{background-color:transparent;border-color:var(--ln);color:var(--mut);height:36px;min-height:36px;padding:0 12px;font-size:13px}
 .qb:hover:not(:disabled){color:var(--ink);background-color:var(--card)}
 .qb.del{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.qb.del:hover:not(:disabled),.qb.del.sure{background-color:var(--red-bg);color:var(--red)}
 .qb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .edf .go{height:36px;min-height:36px;padding:0 18px}
-@media(max-width:520px){.edf{gap:8px;flex-wrap:wrap}.edp{order:-1;width:100%;padding-left:0}.edp .go{flex:1;height:44px}.edp .qb{flex:0 0 auto;height:44px}.edm{margin-left:0;flex:1;flex-wrap:nowrap;min-width:0}.edm .qb,.edf>.del{flex:1;min-width:0;padding:0 6px;gap:5px;justify-content:center;white-space:nowrap;font-size:12.5px}.edf>.del{flex:0 1 auto}.edf .qb svg{flex:none}}
+/* quiet buttons (delete, archive, cancel): no border until you point at them */
+.qb.quiet{border-color:transparent}.qb.quiet:hover:not(:disabled){border-color:var(--ln)}
+.qb.quiet.del{border-color:transparent;color:color-mix(in srgb,var(--red) 80%,var(--mut))}.qb.quiet.del:hover:not(:disabled),.qb.quiet.del.sure{border-color:color-mix(in srgb,var(--red) 35%,transparent)}
+.edf>.qb.quiet:first-child{margin-left:-6px}
+.edf .go kbd{margin-left:8px;font-size:10.5px;padding:1px 5px;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:inherit}
+@media(pointer:coarse){.edf .go kbd{display:none}}
+@media(max-width:520px){.edf{gap:4px}.edp{order:-1;width:100%;margin:0 0 4px;flex-wrap:nowrap}.edp .go{flex:1;height:44px}.edp .qb{flex:0 0 auto;height:44px}.edf>.qb{height:38px;min-height:38px;font-size:12.5px}.edf .qb svg{flex:none}}
+/* the card editor's "extra" box: fields you need now and then, folded away */
+.edx{border:1px solid var(--ln);border-radius:var(--r);background:color-mix(in srgb,var(--pane) 55%,transparent)}
+.edx>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:42px;font-size:13px;font-weight:600;color:var(--mut);border-radius:var(--r)}
+.edx>summary::-webkit-details-marker{display:none}.edx>summary:hover{color:var(--ink)}
+.edx>summary:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.edx>summary svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.edx[open]>summary svg{transform:rotate(90deg)}
+.edxs{margin-left:auto;font-weight:500;font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.edxs:not(:empty)::before{content:'has ';opacity:.75}
+.edxb{display:grid;gap:10px;padding:2px 12px 12px}.edxb .dts{margin:0}
+button.pill.ppl.pplo{height:28px;min-height:28px;padding:0 10px;font-size:12.5px;background:transparent;border:0;cursor:pointer}
+button.pill.ppl.pplo:hover,.card .pill.ppl[data-pid]:hover{color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.card .pill.ppl[data-pid]{cursor:pointer}
 .qx{position:absolute;right:6px;top:50%;transform:translateY(-50%);z-index:2;width:28px;height:28px;min-height:28px;padding:0;border:0;background:transparent;color:var(--mut);border-radius:50%}.qx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}.qx:hover{color:var(--ink);background:var(--card)}
 #q{padding-right:36px}#q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tgs:empty{display:none}
@@ -647,6 +666,13 @@ a.lk svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-w
 
 /* obsidian note links */
 .obs{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1}
+/* microsoft 365 links: a letter tile in the app's color and the file or message name */
+a.lk.ms{gap:5px;padding:0 6px 0 2px;color:var(--ink);background:light-dark(#eef2f8,rgba(255,255,255,.07));font-weight:600}
+a.lk.ms .msi{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 2px;border-radius:3px;font:800 9.5px/1 ui-sans-serif,system-ui,sans-serif;color:#fff;background:var(--msc,#5b6b85)}
+a.lk.ms .msn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+a.lk.ms.msc{height:22px;padding:0 8px 0 4px;border-radius:99px;font-size:12px;box-shadow:inset 0 0 0 1px var(--ln)}
+a.lk.ms:hover{text-decoration:none;box-shadow:inset 0 0 0 1px var(--msc,var(--blue))}
+.ms-w{--msc:#2b6cd3}.ms-x{--msc:#1d8a4f}.ms-p{--msc:#c9502b}.ms-o{--msc:#7b3bb0}.ms-v{--msc:#3955a3}.ms-t{--msc:#5b5fc7}.ms-m{--msc:#0f6fc6}.ms-s{--msc:#05878c}.ms-l{--msc:#7a45d6}.ms-f{--msc:#05878c}.ms-b{--msc:#b33a3a}
 .obc{display:inline-flex;align-items:center;gap:5px;max-width:100%;height:22px;padding:0 8px 0 6px;border-radius:99px;font-size:12px;font-weight:600;text-decoration:none;color:light-dark(#6d28d9,#c4b5fd);background:light-dark(#f1ecff,#2a2150);box-shadow:inset 0 0 0 1px light-dark(#d9ccff,#4a3a8a)}
 .obc:hover{box-shadow:inset 0 0 0 1px light-dark(#a78bfa,#a78bfa);filter:brightness(1.08)}
 .obc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}

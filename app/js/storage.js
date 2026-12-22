@@ -97,7 +97,7 @@ function blkAsk(id){const t=S.tasks.get(id);if(!t||t.status!=='blocked'||S.ro||!
  <p class="tlx">${esc(t.title)}</p>
  <input id="blk-in" maxlength="200" autocomplete="off" placeholder="like: waiting on mike" aria-label="what ${esc(t.title)} is blocked on">
  <p class="tlx">shows on the card. leave it empty to skip.</p>
- <div class="row"><span class="sp"></span><button type="button" id="blk-skip">skip</button><button type="button" class="go" id="blk-go">save</button></div></div>`);
+ <div class="row"><span class="sp"></span><button type="button" id="blk-skip" class="qb quiet">skip</button><button type="button" class="go" id="blk-go">save</button></div></div>`);
  const i=$('#blk-in');i.focus();
  const save=()=>{const v=i.value.trim().slice(0,200),x=S.tasks.get(id);close();if(v&&x){put('t',{...x,blockers:v});toast('blocked on: '+v)}};
  $('#blk-go').onclick=save;$('#blk-skip').onclick=close;$('#blx').onclick=close;i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}})}

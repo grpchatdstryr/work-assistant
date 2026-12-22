@@ -14,7 +14,7 @@ function pplPut(b,p){b=bOf(b);if(!b||S.ro)return;const x=S.boards.get(b.id)||b;p
 function pplDrop(b,id){b=bOf(b);if(!b||S.ro)return;const x=S.boards.get(b.id)||b;put('b',{...x,people:pplAll(x).filter(q=>q.id!==id)})}
 /* names typed in the card editor -> person ids on that board. a name nobody has yet becomes a new person */
 function pplIds(names,b){b=bOf(b);const out=[];(names||[]).forEach(nm=>{nm=String(nm).trim().slice(0,80);if(!nm)return;let p=pplGet(nm,b);if(!p&&b&&!S.ro){p={id:pplNewId(nm,b),name:nm,role:'',notes:''};pplPut(b,p)}const id=p?p.id:nm;if(!out.includes(id))out.push(id)});return out}
-const pplPill=(k,b)=>{const p=pplGet(k,b);return `<span class="pill ppl" title="${esc(pplName(k,b)+(p&&p.role?': '+p.role:''))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${esc(pplName(k,b).split(/\s+/)[0])}</span>`};
+const pplPill=(k,b)=>{const p=pplGet(k,b);return `<span class="pill ppl"${p?` data-pid="${esc(p.id)}"`:''} title="${esc(pplName(k,b)+(p&&p.role?': '+p.role:''))} · click to open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${esc(pplName(k,b).split(/\s+/)[0])}</span>`};
 
 /* sidebar panel: this board's people */
 function pplPanel(){const el=$('#ppl');if(!el)return;const b=cur(),l=pplAll(b);
@@ -33,7 +33,7 @@ function peopleDlg(){const b=cur();if(!b)return;const l=pplAll(b);
  $('#dlg').querySelectorAll('[data-pe]').forEach(x=>x.onclick=()=>personDlg(x.dataset.pe))}
 
 /* one person on the current board: name, one line on who they are, notes, and their open cards */
-function personDlg(id){const b=cur();if(!b)return;const p=id?pplGet(id,b):{name:'',role:'',notes:''};if(!p)return;const cs=id?pplCards(id,b):[];
+function personDlg(id,bid,back){const b=bid?S.boards.get(bid):cur();if(!b)return;const p=id?pplGet(id,b):{name:'',role:'',notes:''};if(!p)return;const cs=id?pplCards(id,b):[];
  open(`<h2>${id?'person':'new person'}</h2><form id="pf" style="display:grid;gap:10px">
  <label>name<input id="p-name" required maxlength="80" value="${esc(p.name)}" autocomplete="off"></label>
  <label>who they are (one line, shows next to their name)<input id="p-role" maxlength="160" placeholder="like: network lead, approves firewall changes" value="${esc(p.role)}"></label>
@@ -41,11 +41,12 @@ function personDlg(id){const b=cur();if(!b)return;const p=id?pplGet(id,b):{name:
  ${cs.length?`<div><h3 class="ph" style="margin:4px 0">open cards <span class="n">${cs.length}</span></h3><ul class="wl">${cs.map(t=>`<li><button type="button" class="wli" data-pt="${esc(t.id)}"><span>${esc(t.title)}</span><span class="pill st st-${esc(t.status)}">${esc(CN[t.status]||t.status)}</span></button></li>`).join('')}</ul></div>`:''}
  ${id&&p.file?`<p class="dts"><span class="fpath">file: data/${esc(p.file)}</span></p>`:''}
  <p id="perr" class="sm" role="alert"></p>
- <div class="edf">${id?`<button type="button" id="pdel" class="qb del"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>delete</button>`:''}<div class="edp" style="margin-left:auto"><button type="button" id="px" class="qb">cancel</button><button class="go"${S.ro?' disabled':''}>save</button></div></div></form>`);
+ ${edFoot({del:!!id,delId:'pdel',xId:'px',ro:S.ro})}</form>`);
+ if(back)AFTER=back;
  const read=()=>({name:$('#p-name').value.trim(),role:$('#p-role').value.trim(),notes:$('#p-notes').value.trim()});
  {const s0=JSON.stringify(read());DIRTY=()=>JSON.stringify(read())!==s0}
  $('#px').onclick=()=>tryClose();
- $('#dlg').querySelectorAll('[data-pt]').forEach(x=>x.onclick=()=>{close();taskDlg(x.dataset.pt)});
+ $('#dlg').querySelectorAll('[data-pt]').forEach(x=>x.onclick=()=>{AFTER=null;close();taskDlg(x.dataset.pt)});
  $('#pf').onsubmit=e=>{e.preventDefault();const v=read();if(!v.name){$('#perr').textContent='add a name first.';return}
   const dup=pplAll(b).find(x=>x.id!==id&&String(x.name||'').toLowerCase()===v.name.toLowerCase());if(dup){$('#perr').textContent=`${dup.name} is already on this board.`;return}
   const {file,...keep}=id?p:{};pplPut(b,{...keep,id:id||pplNewId(v.name,b),...v});close();toast(id?'saved':'added '+v.name)};
@@ -70,3 +71,6 @@ function sharedMove(){if(STORE!==BrowserStore||S.ro||!S.loaded.b||!boards().leng
  let pl=[],il=[];try{pl=JSON.parse(P||'[]')}catch(e){}try{il=JSON.parse(I||'[]')}catch(e){}const first=boards()[0];
  (Array.isArray(il)?il:[]).forEach(x=>{if(!x||!String(x.text||'').trim())return;const b=S.boards.get(x.board)||first,y=S.boards.get(b.id);const {board,...n}=x;put('b',{...y,inbox:[...(Array.isArray(y.inbox)?y.inbox:[]).filter(z=>z.id!==n.id),n]})});
  (Array.isArray(pl)?pl:[]).forEach(p=>{if(!p||!p.id)return;const on=boards().filter(b=>allTasksOf(b.id).some(t=>pplOf(t).includes(p.id)));(on.length?on:[first]).forEach(b=>{if(!pplGet(p.id,b))pplPut(b,p)})});}
+
+/* a person on a card: click to read or add notes about them, like tags */
+document.addEventListener('click',e=>{const g=e.target.closest('.card .pill.ppl[data-pid]');if(!g||Date.now()<noClickUntil||g.closest('#dlg'))return;e.stopPropagation();e.preventDefault();const c=g.closest('.card'),t=S.tasks.get(c.dataset.id||c.dataset.tdid);personDlg(g.dataset.pid,t?t.board:null)},true);
