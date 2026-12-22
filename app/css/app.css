@@ -789,3 +789,16 @@ details.pfold>summary:focus-visible{outline:2px solid var(--blue);outline-offset
 details.pfold[open]>summary{margin-bottom:8px}
 details.pfold ol{margin:0;padding-left:18px;display:grid;gap:6px}
 details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,monospace}
+
+/* the top bar's "more" menu */
+.more{position:relative;flex:none}
+#morem{left:auto;right:0;width:230px}
+.tmenu button{width:100%!important;padding:0 10px!important;justify-content:flex-start!important;gap:10px;flex:none!important;order:0!important;border-radius:calc(var(--r) - 2px)}
+.tmenu button .lbl{display:inline!important}
+.tmenu #dm::after{content:'dark or light mode'}
+.tmenu [aria-pressed]::after{content:'off';margin-left:auto;font-size:11px;color:var(--mut)}
+.tmenu [aria-pressed=true]::after{content:'on';color:var(--blue)}
+.tmenu #tdb[aria-pressed=true]{background-color:transparent;color:inherit}
+.tmenu button svg{width:16px;height:16px}
+#moreb.on{background-color:var(--blue-bg);color:var(--blue)}
+@media(max-width:860px){.more{order:7;flex:1 1 0;min-width:0}.more>#moreb{width:100%!important}}

@@ -109,6 +109,13 @@ $('#wins').onclick=()=>{WV='this';winsDlg()};
 document.addEventListener('keydown',e=>{if(e.key!=='b'||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();inboxDlg()});
 $('#tdb').onclick=()=>{todayPanel($('#wrap').classList.contains('nort'));render()};
 $('#tlb').onclick=()=>tlToggle();
+/* the top bar's "more" menu: today list, timeline, wins, dark mode, philosophy. the buttons keep their own jobs */
+{const mb=$('#moreb'),mm=$('#morem'),set=on=>{mm.hidden=!on;mb.setAttribute('aria-expanded',String(on));mb.classList.toggle('on',on)};
+ mb.onclick=e=>{e.stopPropagation();set(mm.hidden);if(!mm.hidden){const f=mm.querySelector('button:not([hidden])');f&&f.focus()}};
+ mm.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>set(false),0)});
+ document.addEventListener('click',e=>{if(!mm.hidden&&!e.target.closest('.more'))set(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mm.hidden){e.stopImmediatePropagation();set(false);mb.focus()}},true);
+ mm.addEventListener('keydown',e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const l=[...mm.querySelectorAll('button:not([hidden])')],i=l.indexOf(document.activeElement);const n=l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length];n&&n.focus()})}
 $('#pkb').onclick=()=>parkDlg();
 document.addEventListener('keydown',e=>{if(e.key!=='t'||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();tlToggle()});
 
