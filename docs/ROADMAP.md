@@ -8,6 +8,13 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 
 ## today
 - **update now (mac app).** the app checks github for a newer signed version, shows a quiet note, and updates itself with one click. also: app menu → check for updates.
+- **agents folder.** roles for AI helpers (assigner, worker, board updater), a writing guide so cards stay plain and to the point, and guides for teams messages and outlook emails. as useful for AI as for people.
+- **track work from vs code.** add the board folder to your workspace, paste one block into your project's AGENTS.md, and the agent does the work and tracks it on your board.
+- **lighter card editor.** the everyday fields up front. energy, done when, review and handoff fold into an "extra" box that says what's filled in.
+- **microsoft 365 links.** pasted word, excel, powerpoint, onenote, teams, outlook and sharepoint links show the app and the file name, like obsidian links.
+- **clickable people.** click a person on a card, or in the editor, to read or add notes about them.
+- **ctrl/cmd + enter saves.** in every popup, from any box.
+- **cleaner button row.** delete and archive quiet on the left, copy, cancel and save on the right, the same in every editor. "copy handoff" is now just "copy".
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
@@ -18,6 +25,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **tag autofill.** pick existing tags as you type.
 - **swipe to close on phones.** pull a popup down to close it.
 - **theming editor.** make your own colors, plus a few new presets.
+- **one look everywhere.** keep going through every popup, menu and button so they look and work the same. learn one, know them all.
 - **project website (workassistant.org).** a live demo, the philosophy, a download, and this roadmap.
 
 ## idea
@@ -28,7 +36,9 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **image attachments.** drop a picture or screenshot on a card.
 - **activity grid.** a little grid of days showing when work got done.
 - **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
-- **repeating tasks.** daily or weekly cards that come back by themselves.
+- **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
+- **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
+- **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
 - **daily digest.** a plain page each morning: what's done, what's stuck, what needs you.
 - **phone "today" screen.** a simple today view made for phones.
 - **easier first open on mac.** ad-hoc signing in the build, so right-click → Open works without the "damaged" warning.
