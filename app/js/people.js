@@ -6,6 +6,9 @@ const bOf=b=>typeof b==='string'?S.boards.get(b):(b||cur());
 const pplAll=b=>{b=bOf(b);return(b&&Array.isArray(b.people)?b.people.filter(p=>p&&p.id):[]).sort((a,c)=>String(a.name||a.id).localeCompare(String(c.name||c.id)))};
 const pplGet=(k,b)=>{if(!k)return null;const x=String(k),l=pplAll(b);return l.find(p=>p.id===x)||l.find(p=>String(p.name||'').toLowerCase()===x.toLowerCase())||null};
 const pplName=(k,b)=>{const p=pplGet(k,b);return p?String(p.name||p.id):String(k)};
+/* a small circle with the person's initials. the color comes from their id, so it stays the same */
+function pplAv(p,cls='av'){const nm=String((p&&(p.name||p.id))||'?').trim(),w=nm.split(/\s+/).filter(Boolean),ini=((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase();
+ let h=0;for(const c of String((p&&p.id)||nm))h=(h*31+c.charCodeAt(0))>>>0;return `<span class="${cls}" style="--h:${h%360}" aria-hidden="true">${esc(ini)}</span>`}
 const pplOf=t=>(Array.isArray(t&&t.people)?t.people:[]).filter(Boolean);
 const pplCards=(id,b)=>{b=bOf(b);return b?allTasksOf(b.id).filter(t=>pplOf(t).some(k=>{const p=pplGet(k,b);return p?p.id===id:k===id})&&!isArch(t)):[]};
 function pplNewId(name,b){const base=String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'person',have=new Set(pplAll(b).map(p=>p.id));let id=base,n=2;while(have.has(id))id=base+'-'+n++;return id}
@@ -18,8 +21,8 @@ const pplPill=(k,b)=>{const p=pplGet(k,b);return `<span class="pill ppl"${p?` da
 
 /* sidebar panel: this board's people */
 function pplPanel(){const el=$('#ppl');if(!el)return;const b=cur(),l=pplAll(b);
- el.innerHTML=(l.length?`<ul class="pplist">${l.map(p=>{const n=pplCards(p.id,b).length;return `<li><button type="button" class="pplb" data-pid="${esc(p.id)}"><b>${esc(p.name||p.id)}</b>${p.role?`<small>${esc(p.role)}</small>`:''}${n?`<span class="n" title="${n} open card${n>1?'s':''}">${n}</span>`:''}</button></li>`}).join('')}</ul>`:'<p class="tlx">add the people you work with on this board. link them to cards, so you and your AI know who is involved.</p>')+
- `<button type="button" class="lnk" data-padd${S.ro||!b?' disabled':''}>+ add person</button>`;
+ el.innerHTML=(l.length?`<ul class="pplist">${l.map(p=>{const n=pplCards(p.id,b).length;return `<li><button type="button" class="pplb" data-pid="${esc(p.id)}">${pplAv(p)}<span class="pplt"><b>${esc(p.name||p.id)}</b>${p.role?`<small>${esc(p.role)}</small>`:''}</span>${n?`<span class="n" title="${n} open card${n>1?'s':''}">${n}</span>`:''}</button></li>`}).join('')}</ul>`:'<p class="tlx">add the people you work with on this board. link them to cards, so you and your AI know who is involved.</p>')+
+ `<button type="button" class="lnk ppladd" data-padd${S.ro||!b?' disabled':''}>+ add person</button>`;
  el.querySelectorAll('[data-pid]').forEach(x=>x.onclick=()=>personDlg(x.dataset.pid));
  const a=el.querySelector('[data-padd]');a&&(a.onclick=()=>personDlg(null))}
 
@@ -27,7 +30,7 @@ function pplPanel(){const el=$('#ppl');if(!el)return;const b=cur(),l=pplAll(b);
 function peopleDlg(){const b=cur();if(!b)return;const l=pplAll(b);
  open(`<div class="row"><h2>people <span class="n">${l.length}</span></h2><span class="sp"></span></div>
  <p class="tlx">who you work with on ${esc(b.name)}, one line each. link them to cards in the card editor.</p>
- ${l.length?`<ul class="ibl">${l.map(p=>`<li><div><div class="ibt">${esc(p.name||p.id)}</div>${p.role?`<div class="tlx">${esc(p.role)}</div>`:''}</div><button type="button" data-pe="${esc(p.id)}">open</button></li>`).join('')}</ul>`:'<p class="tdempty">nobody on this board yet.</p>'}
+ ${l.length?`<ul class="ibl">${l.map(p=>`<li class="pplli">${pplAv(p)}<div><div class="ibt">${esc(p.name||p.id)}</div>${p.role?`<div class="tlx">${esc(p.role)}</div>`:''}</div><button type="button" data-pe="${esc(p.id)}">open</button></li>`).join('')}</ul>`:'<p class="tdempty">nobody on this board yet.</p>'}
  <div class="row"><span class="sp"></span><button type="button" class="go" id="pnew"${S.ro?' disabled':''}>+ add person</button></div>`);
  $('#pnew').onclick=()=>personDlg(null);
  $('#dlg').querySelectorAll('[data-pe]').forEach(x=>x.onclick=()=>personDlg(x.dataset.pe))}

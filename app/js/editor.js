@@ -149,7 +149,7 @@ function taskDlg(id,pre){
  ${edFoot({del:!!id,arc:id?(isArch(t)?'restore':'archive'):'',copy:true})}</form>`);
  const TG=chipField({hid:$('#t-tags'),q:$('#t-tags-q'),field:$('#t-tags-f'),box:$('#t-tags-s'),norm:v=>v.toLowerCase(),name:'tag',
    sugg:(q,have)=>tagSugg(b.id,q,have.map(x=>x.toLowerCase())),fresh:q=>q&&!tagCounts(b.id).has(q.toLowerCase())?'new tag: '+q.toLowerCase():''});
- const PP=chipField({hid:$('#t-ppl'),q:$('#t-ppl-q'),field:$('#t-ppl-f'),box:$('#t-ppl-s'),norm:v=>v,name:'person',cls:v=>pplGet(v,b)?'ppl':'ppl new',icon:PSVG,
+ const PP=chipField({hid:$('#t-ppl'),q:$('#t-ppl-q'),field:$('#t-ppl-f'),box:$('#t-ppl-s'),norm:v=>v,name:'person',cls:v=>pplGet(v,b)?'ppl':'ppl new',icon:v=>{const p=pplGet(v,b);return p?pplAv(p,'av avs'):PSVG},
    sugg:(q,have)=>pplAll(b).map(p=>String(p.name||p.id)).filter(n=>!have.some(h=>h.toLowerCase()===n.toLowerCase())&&(!q||n.toLowerCase().includes(q.toLowerCase()))).slice(0,8),
    fresh:q=>q&&!pplGet(q,b)?'new person: '+q:'',
    open:v=>{const p=pplGet(v,b);if(!p)return false;if(DIRTY&&DIRTY()){$('#terr').textContent='save the card first, then open the person.';return true}personDlg(p.id,b.id,id?()=>taskDlg(id):null);return true},

@@ -108,7 +108,7 @@ label input,label select{width:100%}
 .wrap.nosb #side,.wrap.nort #today{display:none}
 aside{padding:16px 0 24px 16px;display:grid;gap:12px;align-content:start}
 .panel{background:var(--pane);border-radius:var(--r2);padding:14px}
-.ph{font-size:var(--fs-md);font-weight:700;margin:0 0 8px;line-height:1.3;color:var(--ink)}
+.ph{font-size:var(--fs-md);font-weight:700;margin:0 0 10px;line-height:1.3;color:var(--ink)}
 aside p,aside li{font-size:var(--fs-md);color:var(--mut);margin:0}
 aside ol,aside ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .ov{display:grid;gap:6px}
@@ -725,12 +725,17 @@ a.lk.ms:hover{text-decoration:none;box-shadow:inset 0 0 0 1px var(--msc,var(--bl
 /* people, the one quick inbox, the what-i-did report, file paths */
 .pill.ppl{display:inline-flex;align-items:center;gap:3px;color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln)}
 .pill.ppl svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.pplist{list-style:none;margin:0 0 4px;padding:0;display:grid;gap:2px}
-.pplb{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:8px;align-items:center;text-align:left;height:auto!important;min-height:36px;padding:5px 8px;background:transparent;border:0;border-radius:8px;color:var(--ink)}
-.pplb:hover{background:var(--pane)}
-.pplb b{font-weight:600;font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pplb small{grid-column:1;font-size:var(--fs-sm);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pplb .n{grid-column:2;grid-row:1/span 2;font-size:var(--fs-sm);color:var(--mut)}
+.pplist{list-style:none;margin:0 -8px 2px;padding:0;display:grid;gap:1px}
+.pplb{width:100%;display:flex;align-items:center;gap:10px;text-align:left;height:auto!important;min-height:40px;padding:5px 8px;background:transparent;border:0;border-radius:8px;color:var(--ink)}
+.pplb:hover{background:light-dark(color-mix(in srgb,var(--blue) 8%,transparent),color-mix(in srgb,var(--ink) 7%,transparent))}
+.pplt{display:grid;min-width:0;flex:1;line-height:1.3}
+.pplb b{font-weight:500;font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pplb small{font-size:var(--fs-xs);color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pplb .n{flex:none;min-width:20px;height:20px;padding:0 6px;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);font-weight:600;color:var(--mut);background:light-dark(color-mix(in srgb,var(--ln) 55%,transparent),color-mix(in srgb,var(--ink) 9%,transparent))}
+.av{flex:none;width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-xs);font-weight:700;letter-spacing:.02em;line-height:1;background:light-dark(hsl(var(--h) 55% 88%),hsl(var(--h) 32% 30%));color:light-dark(hsl(var(--h) 45% 26%),hsl(var(--h) 70% 86%))}
+.av.avs{width:18px;height:18px;font-size:9px;margin-left:-6px}
+.ppladd{padding:0;min-height:32px;margin-top:2px;font-size:var(--fs-sm)}
+.pplli{gap:10px}.pplli>div{flex:1;min-width:0}
 .rpc{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}
 .rpc label{display:grid;gap:2px;font-size:var(--fs-sm);color:var(--mut)}
 .rpc .seg{flex:1 1 100%}
@@ -821,8 +826,11 @@ details.pfold>summary{list-style:none;cursor:pointer;display:flex;align-items:ce
 details.pfold>summary::-webkit-details-marker{display:none}
 details.pfold>summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s}
 details.pfold[open]>summary::after{transform:rotate(45deg)}
-details.pfold>summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
-details.pfold[open]>summary{margin-bottom:8px}
+details.pfold>summary{margin:-6px -8px;padding:6px 8px;border-radius:8px}
+details.pfold>summary:focus{outline:none}
+details.pfold>summary:focus-visible{outline:2px solid var(--blue);outline-offset:0}
+details.pfold[open]>summary{margin-bottom:4px}
+details.pfold>ol+.tlx{margin-top:12px;padding-top:10px;border-top:1px solid var(--ln);font-size:var(--fs-sm)}
 details.pfold ol{margin:0;padding-left:18px;display:grid;gap:6px}
 details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,monospace}
 
