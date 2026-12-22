@@ -182,3 +182,6 @@ document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.clos
 document.addEventListener('pointerdown',ttHide,true);document.addEventListener('keydown',e=>{if(e.key==='Escape')ttHide()},true);addEventListener('scroll',ttHide,{passive:true,capture:true});
 let lastW=0,rzT=null;
 addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{const w=main.clientWidth;if(D||Math.abs(w-lastW)<40)return;lastW=w;render()},150)});
+
+/* side panels that fold (working with AI, hotkeys): remember open or closed. closed by default */
+document.querySelectorAll('#side details.pfold').forEach(d=>{const k='wa-fold-'+d.dataset.fold;d.open=ls.get(k)==='1';d.addEventListener('toggle',()=>ls.set(k,d.open?'1':''))});

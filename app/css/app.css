@@ -779,3 +779,13 @@ form.edt{display:grid;gap:12px}
 .edmb[aria-expanded=true]{border-color:var(--blue);color:var(--blue)}
 .edp{gap:8px}
 @media(max-width:520px){.edf{flex-wrap:nowrap;gap:8px}.edp{flex:1;flex-wrap:nowrap}.fb{height:44px;min-height:44px}.edmb{width:44px}.edp .fb:not(.go){flex:0 0 auto}.edp .go{flex:1}}
+
+/* side panels that fold: the title is the toggle */
+details.pfold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;margin:0}
+details.pfold>summary::-webkit-details-marker{display:none}
+details.pfold>summary::after{content:'';margin-left:auto;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s}
+details.pfold[open]>summary::after{transform:rotate(45deg)}
+details.pfold>summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:4px}
+details.pfold[open]>summary{margin-bottom:8px}
+details.pfold ol{margin:0;padding-left:18px;display:grid;gap:6px}
+details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,monospace}

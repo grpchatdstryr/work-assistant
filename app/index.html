@@ -39,7 +39,7 @@
  <div class="tools">
   <button id="phbtn" class="ib" type="button" aria-label="philosophy: how this works and why" title="philosophy: how this works and why"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg></button>
   <span class="ckw"><button id="ckbtn" class="ib lb ckbtn" type="button" aria-label="command palette" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/></svg><span class="lbl">commands</span><kbd class="cklab">⌘K</kbd></button><div id="ckhint" class="ckhint" hidden role="note">new: <kbd class="cklab">⌘K</kbd> to do anything, <kbd>?</kbd> for shortcuts<button type="button" aria-label="dismiss tip"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></span>
-  <button id="ibx" class="ib lb" type="button" aria-label="inbox" title="one quick inbox for every board (press b)"><svg viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></svg><span class="lbl">inbox</span><span class="bdg" id="ibn" hidden></span></button>
+  <button id="ibx" class="ib lb" type="button" aria-label="inbox" title="this board's quick inbox: dump a thought, sort it later (press b)"><svg viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/></svg><span class="lbl">inbox</span><span class="bdg" id="ibn" hidden></span></button>
   <button id="pkb" class="ib lb" type="button" aria-label="parking lot" title="parking lot: ideas parked with p" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg><span class="lbl">parked</span><span class="bdg pkbdg" id="pkn"></span></button>
   <button id="wins" class="ib lb" type="button" aria-label="wins this week" title="wins: what you finished"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6M10 17h4"/></svg><span class="lbl">wins</span></button>
   <span class="vsep" aria-hidden="true"></span>
@@ -63,14 +63,13 @@
    <li class="role"><b>agent 2</b>: technical work. builds, fixes, tests.</li>
    <li class="role"><b>agent 3</b>: research and drafting. finds facts, writes first drafts.</li>
   </ul></section>
-  <section class="panel"><h2 class="ph">handoff process</h2><ol>
-   <li>open the task, fill goal, done-when and next action.</li>
-   <li>set handoff from and to, then tap copy.</li>
-   <li>paste it into the other assistant's chat yourself (claude, copilot, any).</li>
-   <li>paste its reply back into review, move the card.</li>
+  <details class="panel pfold" data-fold="ai"><summary class="ph">working with AI</summary><ol>
+   <li><b>an AI with your data folder</b> (claude code, copilot in vs code) reads and edits the cards itself. ask it for <code>/wa-help</code>.</li>
+   <li><b>a chat without the folder:</b> open the card, <b>…</b> then <b>copy as text</b>, and paste it in. paste its reply into review.</li>
+   <li>AI puts finished work in <b>review</b>. you move it to done.</li>
   </ol>
-  <p style="margin-top:8px">assistants can't see this board or message, watch or wake each other. you carry every message by hand.</p></section>
-  <section class="panel"><h2 class="ph">hotkeys</h2><ul class="hk"><li><kbd class="cklab">⌘K</kbd> commands: do anything by typing</li><li><kbd>n</kbd> quick add a task</li><li><kbd>a</kbd> archive the card under the mouse</li><li><kbd>shift</kbd>+<kbd>d</kbd> delete the card under the mouse, with undo</li><li><kbd>b</kbd> inbox: dump a thought</li><li><kbd>/</kbd> search</li><li><kbd>alt</kbd>+<kbd>arrows</kbd> move a card</li><li><kbd>esc</kbd> close</li></ul><button type="button" class="hkmore" data-hk>all shortcuts <kbd>?</kbd></button></section>
+  <p class="tlx">set it up once: agents/track-your-work.md in the repo.</p></details>
+  <details class="panel pfold" data-fold="hk"><summary class="ph">hotkeys</summary><ul class="hk"><li><kbd class="cklab">⌘K</kbd> commands: do anything by typing</li><li><kbd>n</kbd> quick add a task</li><li><kbd>a</kbd> archive the card under the mouse</li><li><kbd>shift</kbd>+<kbd>d</kbd> delete the card under the mouse, with undo</li><li><kbd>b</kbd> inbox: dump a thought</li><li><kbd>/</kbd> search</li><li><kbd>alt</kbd>+<kbd>arrows</kbd> move a card</li><li><kbd>ctrl</kbd>+<kbd>enter</kbd> save a popup</li><li><kbd>esc</kbd> close</li></ul><button type="button" class="hkmore" data-hk>all shortcuts <kbd>?</kbd></button></details>
   <section class="panel"><h2 class="ph">backup</h2><div class="row"><button id="exp" type="button">export board</button><button id="imp" type="button">import</button></div>
   <input id="impf" type="file" accept=".json,application/json" hidden></section>
  </aside>
