@@ -24,7 +24,7 @@ def check(cond, what):
 
 # a card with tricky text survives a trip through its file
 card = {"id": "t1", "title": "fix: the vpn #2", "status": "progress", "high": False, "med": True, "low": False,
-        "tags": ["work", "a,b"], "people": ["mike-jones"], "summary": "123", "goal": "notes\n\n- [ ] one",
+        "tags": ["work", "a,b"], "people": ["mike-jones"], "summary": "123", "why": "so: the team #1 stays online", "goal": "notes\n\n- [ ] one",
         "done": "it works", "review": "", "next": "call isp", "due": "2026-12-24", "created": 1766340349000,
         "rank": 0.5, "archived": False, "extra": {"a": [1, 2]}}
 back, warns = serve.md_to_card(serve.card_to_md(card), "x")

@@ -14,6 +14,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **microsoft 365 links.** pasted word, excel, powerpoint, onenote, teams, outlook and sharepoint links show the app and the file name, like obsidian links.
 - **clickable people.** click a person on a card, or in the editor, to read or add notes about them.
 - **slash commands for AI.** `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today` in claude code and github copilot, and `/wa-onboard` to set up another project in one step. one source, made into both tools' files.
+- **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
 - **ctrl/cmd + enter saves.** in every popup, from any box.
 - **cleaner button row.** delete and archive quiet on the left, copy, cancel and save on the right, the same in every editor. "copy handoff" is now just "copy".
 
@@ -40,6 +41,9 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
 - **more commands, only if they earn it.** like `/wa-week` (a short weekly review) or `/wa-inbox` (sort the quick inbox into cards).
 - **commands as a plugin.** install the `/wa-` commands from claude's or vs code's plugin list, no script needed.
+- **before and after.** a place for a starting number and the later result, when the work is meant to improve something (like page load time, or tickets per week).
+- **early milestones.** help plan a first usable piece early, so there's feedback before the final result.
+- **did it help?** a light nudge a few weeks after a card with a why is done: did it get the result?
 - **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
 - **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
 - **daily digest.** a plain page each morning: what's done, what's stuck, what needs you.

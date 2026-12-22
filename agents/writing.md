@@ -22,6 +22,7 @@ a card is a sticky note, not a document. every field has one job.
 | --- | --- | --- |
 | `title` | the work, verb first, under 8 words | `order the replacement switch` |
 | `summary` | one line: what and why. shows on the card | `old switch drops packets, team has slow wifi` |
+| `why` | optional. the result it's for, one sentence. the report shows it | `floor 3 can work without wifi dropouts` |
 | `next` | one small first step someone can do now | `ask mike for the po number` |
 | goal / context (body) | 2 to 5 short lines: why it matters, what you know, links | see below |
 | `## done when` | 1 to 3 lines you can check yes or no | `- new switch racked and passing traffic` |
@@ -33,6 +34,7 @@ a card is a sticky note, not a document. every field has one job.
 - link to the source (a doc, a ticket, a teams message) instead of copying it in
 - keep the person's own words when they wrote the card. add, don't rewrite
 - update what changed. replace an old next step, don't stack five of them
+- a `why` says the result, not the task again: "so audit passes", not "to renew the cert". not every card needs one
 
 **don't**
 - paste logs, stack traces or long command output. say what it showed in one line, link the rest

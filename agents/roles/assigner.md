@@ -15,6 +15,7 @@ read first: [../writing.md](../writing.md) and the card format in [AGENTS.md](..
    - `title`: verb first, plain words
    - `summary`: one line, what and why
    - `next`: one small first step
+   - `why`: the result it's for, in one line, when the note says it. leave it out when it doesn't
    - `people`: only people from that board's `people/` folder. a new person needs a file there too
    - `status: backlog`, unless the person said it's ready to start
    - `created`: now, with your time zone, like `2026-12-22T09:05:00-05:00`

@@ -55,10 +55,10 @@ STATUS_ALIASES = {"in progress": "progress", "in-progress": "progress", "doing":
                   "completed": "done", "finished": "done"}
 TIME_KEYS = {"created", "updated", "doneAt", "archivedAt", "at"}
 # card fields left out of the file when they hold their default, and put back when read
-CARD_DEFAULTS = {"summary": "", "goal": "", "done": "", "next": "", "blockers": "", "review": "",
+CARD_DEFAULTS = {"summary": "", "why": "", "goal": "", "done": "", "next": "", "blockers": "", "review": "",
                  "due": "", "energy": "", "tmr": "", "blockedWas": "", "owner": "Unassigned",
                  "from": "Lead", "to": "Unassigned", "tags": [], "people": [], "staleMark": False}
-CARD_ORDER = ["id", "title", "status", "priority", "tags", "people", "due", "summary", "next",
+CARD_ORDER = ["id", "title", "status", "priority", "tags", "people", "due", "summary", "why", "next",
               "blockers", "energy", "owner", "from", "to", "created", "updated", "doneAt"]
 BOARD_ORDER = ["id", "name", "created", "theme"]
 # body sections of a card. text before the first one is the card's goal / context.

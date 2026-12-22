@@ -19,6 +19,7 @@ the person typed what needs doing after the command. turn it into one clear card
    - `summary`: one line, what and why
    - `next`: one small first step
    - `created`: now, with the time zone offset
+   - `why`: one sentence on the result it's for, only when the person said it ("so audit passes")
    - add `priority`, `due`, `people` or `tags` only when the person said so.
      people must be ids from that board's `people/` folder
    - body: a short goal / context, and `## done when` if you can tell what done looks like
@@ -65,6 +66,7 @@ priority: high
 people: [mike-jones]
 due: 2026-12-30
 summary: old switch drops packets, floor 3 wifi is slow
+why: floor 3 can work without wifi dropouts
 next: ask mike for the po number
 created: 2026-12-22T09:05:00-05:00
 ---
@@ -77,6 +79,7 @@ goal and context: why it matters, what you know, links.
 what got done, how it was checked, links, what's left.
 ```
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
+- `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 

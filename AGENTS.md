@@ -42,6 +42,7 @@ tags: [network, q1]
 people: [mike-jones]
 due: 2026-12-24
 summary: one short line shown on the card
+why: the result this is for, in one line (optional)
 next: order the replacement
 blockers: waiting on the po
 created: 2026-12-21T09:05:00-05:00
@@ -64,6 +65,7 @@ results, links, what was checked.
 
 - `status` is the column: `backlog`, `ready`, `progress`, `blocked`, `review`, `done`.
 - `priority`: `high`, `medium` or `low`. leave it out for normal.
+- `why` is optional: the outcome the work is for, one sentence ("so floor 3 can work without dropouts"). the what-i-did report shows it next to each finished card, so the report reads as results, not a task list. fill it only from what the person said or what the work clearly shows.
 - `people` lists person ids: the file names in the same board's `people/` folder, without `.md`.
 - times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
 - fields left out get their empty default. keys you don't know (like `energy`, `doneAt`) are the app's: keep them as they are. `rank` is the card's place in its column (lower is higher up).

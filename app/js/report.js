@@ -14,8 +14,8 @@ function rpText(){const g=rpData();if(!g)return '';const nf=g.reduce((n,x)=>n+x.
  const one=s=>String(s||'').replace(/\s+/g,' ').trim();
  const L=[`# what i did: ${rpDay(RP.from)} to ${rpDay(RP.to)}`,'',g.length?`${nf} finished, ${nw} worked on${g.length>1?`, across ${g.length} boards`:''}.`:'nothing finished or worked on in these dates.'];
  g.forEach(({b,fin,wk})=>{L.push('',`## ${one(b.name)}`);
-  if(fin.length){L.push('',`### finished (${fin.length})`);fin.forEach(t=>L.push(`- ${one(t.title)} (${fmtDate(new Date(t.doneAt))})${one(t.summary)?': '+one(t.summary):''}`))}
-  if(wk.length){L.push('',`### worked on (${wk.length})`);wk.forEach(t=>L.push(`- ${one(t.title)}: ${CN[t.status]||t.status}${t.status==='blocked'&&one(t.blockers)?' ('+one(t.blockers)+')':''}${t.status!=='blocked'&&one(t.next)?'. next: '+one(t.next):''}`))}});
+  if(fin.length){L.push('',`### finished (${fin.length})`);fin.forEach(t=>L.push(`- ${one(t.title)} (${fmtDate(new Date(t.doneAt))})${one(t.why)?'. why: '+one(t.why):one(t.summary)?': '+one(t.summary):''}`))}
+  if(wk.length){L.push('',`### worked on (${wk.length})`);wk.forEach(t=>L.push(`- ${one(t.title)}: ${CN[t.status]||t.status}${one(t.why)?' (why: '+one(t.why)+')':''}${t.status==='blocked'&&one(t.blockers)?' ('+one(t.blockers)+')':''}${t.status!=='blocked'&&one(t.next)?'. next: '+one(t.next):''}`))}});
  return L.join('\n')+'\n'}
 function reportDlg(){if(!RP.from){[RP.from,RP.to]=rpRange('this')}
  const txt=rpText(),bs=boards(),b=cur();

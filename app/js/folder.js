@@ -12,9 +12,9 @@ const COLUMN_NAMES={backlog:'backlog',ready:'ready',progress:'in progress',block
 const STATUS_ALIASES={'in progress':'progress','in-progress':'progress',doing:'progress',wip:'progress','in review':'review','in-review':'review',
  todo:'backlog','to do':'backlog','to-do':'backlog',complete:'done',completed:'done',finished:'done'};
 const TIME_KEYS=new Set(['created','updated','doneAt','archivedAt','at']);
-const CARD_DEFAULTS={summary:'',goal:'',done:'',next:'',blockers:'',review:'',due:'',energy:'',tmr:'',blockedWas:'',owner:'Unassigned',
+const CARD_DEFAULTS={summary:'',why:'',goal:'',done:'',next:'',blockers:'',review:'',due:'',energy:'',tmr:'',blockedWas:'',owner:'Unassigned',
  from:'Lead',to:'Unassigned',tags:[],people:[],staleMark:false};
-const CARD_ORDER=['id','title','status','priority','tags','people','due','summary','next','blockers','energy','owner','from','to','created','updated','doneAt'];
+const CARD_ORDER=['id','title','status','priority','tags','people','due','summary','why','next','blockers','energy','owner','from','to','created','updated','doneAt'];
 const BOARD_ORDER=['id','name','created','theme'];
 const SECTIONS=[['done','## done when'],['review','## review']];
 const SECTION_ALIASES={'## done when':'done','## done':'done','## review':'review','## review details':'review','## context':'goal','## goal':'goal','## goal / context':'goal'};

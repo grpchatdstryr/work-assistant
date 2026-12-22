@@ -18,6 +18,8 @@ the person checks it and moves it to `done` themselves.
    - links: commit, pull request, doc, message
    - anything left, and where it went (a new card in backlog, if there's real work left)
 3. tick the `## done when` lines that are met. say which ones aren't.
+   no `why` line yet, and the work clearly shows what it was for? suggest one sentence to the person
+   ("why: floor 3 can work without dropouts") and add it if they say yes. don't make one up.
 4. set `status: review`, delete the `rank:` line, clear `next` and `blockers`.
 5. **reply in one or two lines:** done or not quite, and what the person should look at.
 
@@ -56,6 +58,7 @@ priority: high
 people: [mike-jones]
 due: 2026-12-30
 summary: old switch drops packets, floor 3 wifi is slow
+why: floor 3 can work without wifi dropouts
 next: ask mike for the po number
 created: 2026-12-22T09:05:00-05:00
 ---
@@ -68,6 +71,7 @@ goal and context: why it matters, what you know, links.
 what got done, how it was checked, links, what's left.
 ```
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
+- `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 

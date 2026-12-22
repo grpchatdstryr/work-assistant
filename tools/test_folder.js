@@ -37,7 +37,7 @@ const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
   await call('PUT','/api/settings',{set:{'wa-theme':'dark','wa-board':'b1'}});
   await call('PUT','/api/settings',{set:{'wa-theme':null}});
   const board={name:'Work stuff',created:t0,theme:'midnight',desc:'my board\n\nnotes',today:['t1'],people:[{id:'mike-jones',name:'Mike Jones',role:'boss',notes:'likes short updates'},{id:'sam',name:'Sam'}],inbox:[{id:'i1',text:'old note',at:t0},{id:'i2',text:'call dentist',at:t0,board:'b1'}]};
-  const tasks=[{id:'t1',title:'fix: the vpn #2',status:'progress',high:false,med:true,low:false,tags:['work','a,b'],people:['mike-jones'],summary:'123',goal:'notes\n\n- [ ] one',done:'it works',review:'',next:'call isp',due:'2026-12-24',created:t0,updated:t0+5000,rank:0.5,archived:false,extra:{b:[1,2],a:'x'}},
+  const tasks=[{id:'t1',title:'fix: the vpn #2',status:'progress',high:false,med:true,low:false,tags:['work','a,b'],people:['mike-jones'],summary:'123',why:'so: the team #1 stays online',goal:'notes\n\n- [ ] one',done:'it works',review:'',next:'call isp',due:'2026-12-24',created:t0,updated:t0+5000,rank:0.5,archived:false,extra:{b:[1,2],a:'x'}},
    {id:'t2',title:'Ünïcode — “quotes” and: colons',status:'done',doneAt:t0-30*864e5,owner:'Agent 1',goal:'a\n## done when\nb'},
    {id:'t3',title:'',status:'blocked',blockers:'waiting on mike',staleMark:false,tags:[],people:[]},
    {id:'t4',title:'yes this is a very long card title that goes on and on past fifty letters for sure',status:'ready',summary:'true',next:'- dash',energy:'low',high:true}];
