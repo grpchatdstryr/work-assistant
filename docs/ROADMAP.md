@@ -17,7 +17,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **everyday writing commands.** `/wa-draft` writes a teams message or outlook email in your voice, `/wa-polish` fixes grammar and tightens your text. `/wa-help` lists every command, like a cli help screen.
 - **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
 - **ctrl/cmd + enter saves.** in every popup, from any box.
-- **cleaner button row.** delete and archive quiet on the left, copy, cancel and save on the right, the same in every editor. "copy handoff" is now just "copy".
+- **cleaner card editor.** title on top, then status, priority, due date and plan (today or tomorrow) as one row of matching dropdowns. one label style everywhere. copy, archive and delete live in one "..." menu, cancel and save on the right. "copy handoff" is now "copy as text".
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
