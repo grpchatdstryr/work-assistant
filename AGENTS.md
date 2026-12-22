@@ -6,6 +6,7 @@ it's short on purpose, so you spend as few tokens as possible getting oriented.
 **before you write anything a person will read** (card text, a report, a message), read [agents/writing.md](agents/writing.md).
 if the person gave you a role (assigner, worker, board updater), read its file in [agents/roles/](agents/roles/).
 [agents/README.md](agents/README.md) lists them all, plus how to track work from another project in vs code.
+there are slash commands too (`/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard`): their text is in `agents/skills/`.
 
 ## 1. if your job is the user's work (cards, people, inbox)
 
@@ -112,9 +113,12 @@ src-tauri/        the mac desktop app wrapper (rust). docs/desktop-app.md explai
 docs/             philosophy, roadmap, hub design, security notes
 agents/           for AI helpers: how to write, roles (assigner, worker, board updater), teams and outlook messages
 CLAUDE.md         points claude code at this file
+.claude/skills/   claude code slash commands  } both made from agents/skills/ by tools/skills.py build.
+.github/prompts/  copilot slash commands      } change agents/skills/, then run it. never edit these by hand.
 ```
 
 - the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
 - the screen code never talks to storage directly: it calls `put()` and `drop()`. a board's people and inbox are lists on the board (`b.people`, `b.inbox`), saved with it.
 - open only the file you need. `grep` for a function name before reading a whole file.
+- changed `agents/skills/`? run `python3 tools/skills.py build`, then `python3 tools/test_skills.py`.
 - before you finish: run `python3 tools/test_serve.py` and `node tools/test_folder.js` if you touched `serve.py` or `js/folder.js` (a change to the file format goes in both). open `app/index.html` from disk and with `serve.py`, make a board, add a card, reload, and check the console for errors. see `CONTRIBUTING.md`.

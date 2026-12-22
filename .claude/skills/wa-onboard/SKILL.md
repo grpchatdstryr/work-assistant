@@ -1,0 +1,99 @@
+---
+name: wa-onboard
+description: "set up work assistant in this project, so you track your work on the person's board"
+argument-hint: "[board folder] [board name]"
+---
+
+# onboard: learn work assistant and start tracking here
+
+the person wants you to track the work in this project on their work assistant board.
+the board is a folder of markdown files the person owns. you do the work here, and keep the board up to date there.
+
+## steps
+
+1. **find the board folder.** use what the person typed after the command, or the "task tracking" block in this
+   project's `AGENTS.md` if there is one. otherwise ask: "where's your work assistant folder?"
+   (it's `data/` next to `serve.py`, or the folder they picked in the mac app.)
+2. **check you can read it.** open `<board folder>/INDEX.md`. can't reach it? in vs code, ask the person to
+   use **file → add folder to workspace…** and pick the board folder, then try again.
+3. **pick the board.** `INDEX.md` has a `## board:` heading per board. ask which one this project uses,
+   unless they already said. one board per project.
+4. **write the task tracking block.** show the person this block, filled in, and ask before you add it to
+   this project's `AGENTS.md` (make the file if there isn't one). if a block is already there, update it:
+
+   ```markdown
+   <!-- work-assistant:start -->
+   ## task tracking (work assistant)
+
+   my tasks for this project live on my work assistant board, not in this repo.
+
+   - board folder: <path>
+   - board: <board name>   (only use this board)
+   - read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.
+   - finished work goes to `review`. i move it to `done`.
+   - commands: /wa-onboard, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today
+   <!-- work-assistant:end -->
+   ```
+5. **say what you'll do,** in 3 short lines: how you'll track work, which board, and that you'll ask before anything big.
+6. **offer one card** for what they're working on right now. make it only if they say yes.
+
+## from now on, while you work in this project
+
+- before you start a piece of work: find its card (`/wa-search`) or make one (`/wa-new`), and set it to `progress`
+- keep the card's `next` step current as you go. tick its checklist lines
+- stuck? set `status: blocked` with a one-line `blockers`, and tell the person
+- done? fill in `## review` and move it to `review` (`/wa-done`)
+
+## work assistant basics (every command uses these)
+
+**where the board is.** look for a "task tracking" block in this project's `AGENTS.md` (or `CLAUDE.md`,
+or `.github/copilot-instructions.md`). it names the **board folder** and the **board**.
+inside the work assistant repo itself, the board folder is `data/`.
+no block and not sure? ask the person once, or run `/wa-onboard`.
+
+**the folder:**
+```
+<board folder>/INDEX.md                          one line per card. read this first. never edit it.
+<board folder>/boards/<board>/board.md            board name, settings, today list (`today: [card ids]`)
+<board folder>/boards/<board>/cards/<name>.md     one card
+<board folder>/boards/<board>/people/<id>.md      one person on this board
+```
+
+**a card** is markdown with frontmatter:
+```markdown
+---
+title: order the replacement switch
+status: backlog
+priority: high
+people: [mike-jones]
+due: 2026-12-30
+summary: old switch drops packets, floor 3 wifi is slow
+next: ask mike for the po number
+created: 2026-12-22T09:05:00-05:00
+---
+goal and context: why it matters, what you know, links.
+
+## done when
+- new switch racked and passing traffic
+
+## review
+what got done, how it was checked, links, what's left.
+```
+- `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
+- `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
+- keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
+
+**rules:**
+- stay on the one board you were given. never touch another board's cards
+- a new card has no `rank`, so it shows at the top. when you move a card, delete its `rank:` line
+- your finished work goes to `review`. only the person moves cards to `done`
+- never delete files. never edit `INDEX.md`. never write passwords, keys or tokens in a card
+- the app shows your change within a few seconds, if it's running
+
+**how to write:** like a helpful teammate. short sentences, everyday words, the point first.
+facts and next steps, not your thinking. link to sources instead of pasting them. no logs, no jargon dumps,
+no filler words. keep the person's own words. one small `next` step, replaced as it changes.
+full guide: `agents/writing.md` in the work assistant repo, or
+https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
+
+<!-- made by tools/skills.py from agents/skills/wa-onboard.md in the work assistant repo. change that file, not this one. -->

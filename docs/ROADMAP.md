@@ -13,6 +13,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **lighter card editor.** the everyday fields up front. energy, done when, review and handoff fold into an "extra" box that says what's filled in.
 - **microsoft 365 links.** pasted word, excel, powerpoint, onenote, teams, outlook and sharepoint links show the app and the file name, like obsidian links.
 - **clickable people.** click a person on a card, or in the editor, to read or add notes about them.
+- **slash commands for AI.** `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today` in claude code and github copilot, and `/wa-onboard` to set up another project in one step. one source, made into both tools' files.
 - **ctrl/cmd + enter saves.** in every popup, from any box.
 - **cleaner button row.** delete and archive quiet on the left, copy, cancel and save on the right, the same in every editor. "copy handoff" is now just "copy".
 
@@ -37,6 +38,8 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **activity grid.** a little grid of days showing when work got done.
 - **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
 - **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
+- **more commands, only if they earn it.** like `/wa-week` (a short weekly review) or `/wa-inbox` (sort the quick inbox into cards).
+- **commands as a plugin.** install the `/wa-` commands from claude's or vs code's plugin list, no script needed.
 - **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
 - **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
 - **daily digest.** a plain page each morning: what's done, what's stuck, what needs you.

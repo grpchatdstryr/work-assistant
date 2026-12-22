@@ -17,6 +17,25 @@ start with [AGENTS.md](../AGENTS.md) at the top of the repo. it explains the car
 | [messages/teams.md](messages/teams.md) | how to write a microsoft teams message when asked |
 | [messages/outlook.md](messages/outlook.md) | how to write an outlook email when asked |
 | [track-your-work.md](track-your-work.md) | use the board from another project in vs code: the agent does the work and tracks it here |
+| [skills/](skills/) | the slash commands below, one file each |
+
+## slash commands (claude code and github copilot)
+
+six small commands, so you don't have to explain the board every time. type them in the AI chat:
+
+| command | what it does |
+| --- | --- |
+| `/wa-onboard` | teaches the agent how work assistant works, finds your board, and writes the task tracking block in the project's AGENTS.md |
+| `/wa-new renew the ssl cert, high` | makes a card |
+| `/wa-search mike` | finds cards by words, person, tag, column or due date |
+| `/wa-update switch card: ordered it` | moves a card, or adds a next step, blocker or note |
+| `/wa-done switch card` | writes the review notes and moves it to `review` for you to check |
+| `/wa-today` | what's on your plate: today list, due, in progress, blocked, waiting on you |
+
+they start with `wa-` so they never clash with the tools' own commands (vs code already has `/new` and `/search`).
+
+the text of each command lives in [skills/](skills/), one file each. `python3 tools/skills.py build` turns them into
+`.claude/skills/` (claude code) and `.github/prompts/` (copilot). to use them in another project, see [track-your-work.md](track-your-work.md).
 
 ## how to use a role
 

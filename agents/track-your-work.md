@@ -4,7 +4,24 @@ the idea: you open a code project in vs code (or any editor with an AI agent).
 the agent does the work in that project, and tracks it on your work assistant board while it goes.
 you watch the board, and nothing gets lost in a chat window.
 
-## set it up once (about 5 minutes)
+## the quick way (1 minute)
+
+from the work assistant repo, run:
+
+```sh
+python3 tools/skills.py install ~/code/my-project --board-folder ~/work-assistant/data --board work
+```
+
+that adds the `/wa-` commands to the project (for claude code and github copilot), writes the task tracking
+block into its `AGENTS.md`, and makes sure claude code reads it. leave out `--board-folder` and `--board`
+and the agent asks you when you run `/wa-onboard`.
+
+want the commands in every project at once? `python3 tools/skills.py install --user`, then run `/wa-onboard`
+once in each project.
+
+still do step 1 below, so the agent can see the board folder.
+
+## set it up by hand (about 5 minutes)
 
 **1. let the agent see your board folder.**
 the board is a folder of markdown files: `data/` next to `serve.py`, or the folder you picked in the mac app.

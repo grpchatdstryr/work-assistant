@@ -1,0 +1,87 @@
+---
+description: "finish a work assistant card. writes the review notes and moves it to review, for the person to check"
+argument-hint: "card, and what got done"
+agent: agent
+---
+
+# done: hand a card back for review
+
+you (or the person) finished the work on a card. it goes to `review`, not `done`:
+the person checks it and moves it to `done` themselves.
+
+## steps
+
+1. find the card (`INDEX.md`, then the file). ask if more than one matches.
+2. **fill in `## review`** with 2 to 5 short lines:
+   - what got done
+   - how it was checked (a test, a screenshot, someone said it works)
+   - links: commit, pull request, doc, message
+   - anything left, and where it went (a new card in backlog, if there's real work left)
+3. tick the `## done when` lines that are met. say which ones aren't.
+4. set `status: review`, delete the `rank:` line, clear `next` and `blockers`.
+5. **reply in one or two lines:** done or not quite, and what the person should look at.
+
+## a good review
+
+```markdown
+## review
+- swapped the switch and moved the 4 uplinks. config backup: https://contoso.sharepoint.com/...
+- speed test on floor 3: 940 mbps (was 120)
+- left: return the old switch to the vendor (new card in backlog)
+```
+
+the person said "mark it done" or "move it to done"? then you may set `status: done`.
+
+## work assistant basics (every command uses these)
+
+**where the board is.** look for a "task tracking" block in this project's `AGENTS.md` (or `CLAUDE.md`,
+or `.github/copilot-instructions.md`). it names the **board folder** and the **board**.
+inside the work assistant repo itself, the board folder is `data/`.
+no block and not sure? ask the person once, or run `/wa-onboard`.
+
+**the folder:**
+```
+<board folder>/INDEX.md                          one line per card. read this first. never edit it.
+<board folder>/boards/<board>/board.md            board name, settings, today list (`today: [card ids]`)
+<board folder>/boards/<board>/cards/<name>.md     one card
+<board folder>/boards/<board>/people/<id>.md      one person on this board
+```
+
+**a card** is markdown with frontmatter:
+```markdown
+---
+title: order the replacement switch
+status: backlog
+priority: high
+people: [mike-jones]
+due: 2026-12-30
+summary: old switch drops packets, floor 3 wifi is slow
+next: ask mike for the po number
+created: 2026-12-22T09:05:00-05:00
+---
+goal and context: why it matters, what you know, links.
+
+## done when
+- new switch racked and passing traffic
+
+## review
+what got done, how it was checked, links, what's left.
+```
+- `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
+- `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
+- keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
+
+**rules:**
+- stay on the one board you were given. never touch another board's cards
+- a new card has no `rank`, so it shows at the top. when you move a card, delete its `rank:` line
+- your finished work goes to `review`. only the person moves cards to `done`
+- never delete files. never edit `INDEX.md`. never write passwords, keys or tokens in a card
+- the app shows your change within a few seconds, if it's running
+
+**how to write:** like a helpful teammate. short sentences, everyday words, the point first.
+facts and next steps, not your thinking. link to sources instead of pasting them. no logs, no jargon dumps,
+no filler words. keep the person's own words. one small `next` step, replaced as it changes.
+full guide: `agents/writing.md` in the work assistant repo, or
+https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
+
+<!-- made by tools/skills.py from agents/skills/wa-done.md in the work assistant repo. change that file, not this one. -->

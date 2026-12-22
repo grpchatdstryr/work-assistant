@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""checks the slash commands made by tools/skills.py. standard library only.
+
+    python3 tools/test_skills.py
+
+prints ok when this repo's copies are current, every file has good frontmatter, and install works twice.
+"""
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOL = os.path.join(ROOT, "tools", "skills.py")
+fails = []
+
+
+def check(cond, what):
+    if not cond:
+        fails.append(what)
+
+
+def run(*a, **kw):
+    return subprocess.run([sys.executable, TOOL] + list(a), capture_output=True, text=True, **kw)
+
+
+r = run("check")
+check(r.returncode == 0, "this repo's command files are out of date: " + r.stdout)
+for d in sorted(os.listdir(os.path.join(ROOT, ".claude", "skills"))):
+    text = open(os.path.join(ROOT, ".claude", "skills", d, "SKILL.md"), encoding="utf-8").read()
+    m = re.match(r"---\nname: (.+)\ndescription: \"(.+)\"\n", text)
+    check(bool(m) and m.group(1) == d, "%s: name must match its folder" % d)
+    check(bool(re.fullmatch(r"[a-z0-9-]{1,64}", d)), "%s: name is lowercase letters, digits and -" % d)
+    check(m and len(m.group(2)) <= 1024, "%s: description too long" % d)
+    check(os.path.exists(os.path.join(ROOT, ".github", "prompts", d + ".prompt.md")), "%s: no copilot prompt file" % d)
+    check("stay on the one board" in text, "%s: missing the basics" % d)
+
+tmp = tempfile.mkdtemp()
+try:
+    proj = os.path.join(tmp, "proj")
+    os.makedirs(proj)
+    with open(os.path.join(proj, "AGENTS.md"), "w") as fh:
+        fh.write("# my project\n\nmy own rules\n")
+    with open(os.path.join(proj, "CLAUDE.md"), "w") as fh:
+        fh.write("be nice\n")
+    for _ in range(2):
+        r = run("install", proj, "--board-folder", tmp, "--board", "work")
+        check(r.returncode == 0, "install failed: " + r.stdout + r.stderr)
+    agents = open(os.path.join(proj, "AGENTS.md")).read()
+    check(agents.startswith("# my project\n\nmy own rules\n"), "install must keep the project's own AGENTS.md text")
+    check(agents.count("work-assistant:start") == 1 and "- board: work" in agents, "one tracking block, filled in")
+    check(open(os.path.join(proj, "CLAUDE.md")).read() == "be nice\n\n@AGENTS.md\n", "CLAUDE.md gets @AGENTS.md once")
+    check(os.path.exists(os.path.join(proj, ".claude", "skills", "wa-new", "SKILL.md")), "skills copied")
+    check(os.path.exists(os.path.join(proj, ".github", "prompts", "wa-new.prompt.md")), "prompts copied")
+    r = run("install", proj, "--board", "home")
+    agents = open(os.path.join(proj, "AGENTS.md")).read()
+    check("- board: home" in agents and "- board folder: %s\n" % tmp in agents, "a second install changes the board and keeps the folder: " + agents)
+finally:
+    shutil.rmtree(tmp)
+
+if fails:
+    print("FAILED:\n- " + "\n- ".join(fails))
+    sys.exit(1)
+print("ok")

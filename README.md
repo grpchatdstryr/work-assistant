@@ -61,6 +61,7 @@ the first time you open it, you get two small demo boards: a **demo board** with
 - copy: a card as plain text, to paste into any AI assistant, a chat or an email
 - microsoft 365 links (word, excel, powerpoint, teams, outlook, sharepoint) show the app and the file name, like obsidian links
 - AI helpers: an [agents/](agents/) folder with roles (assigner, worker, board updater), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
+- slash commands for claude code and github copilot: `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, and `/wa-onboard` to set up another project
 - dark mode first (four themes), light mode, works on phones
 
 ## keyboard shortcuts
@@ -113,6 +114,7 @@ serve.py          optional local server: serves app/, saves everything as markdo
 src-tauri/        the mac desktop app wrapper (docs/desktop-app.md)
 AGENTS.md         read-me-first for AI assistants: the data format and the code map
 agents/           for AI helpers: writing guide, roles, teams and outlook message guides
+.claude/, .github/prompts/   the slash commands, made from agents/skills/ by tools/skills.py
 tools/onefile.py  makes a one-file copy of the app, for places that want one file
 screenshots/      images for this readme (sample data only)
 docs/             philosophy, roadmap, hub design draft, github social preview
