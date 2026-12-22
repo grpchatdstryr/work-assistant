@@ -62,10 +62,15 @@ document.addEventListener('keydown',e=>{if(e.key!=='?'||e.metaKey||e.ctrlKey||e.
 const THEMES={"neutral": {"bg": "#18191a", "card": "#2e2f31", "acc": "#d4d7dc"}, "blue": {"bg": "#0a1628", "card": "#172c48", "acc": "#6aa6ff"}, "brown": {"bg": "#1d1915", "card": "#352f2a", "acc": "#d2bfa8"}, "purple": {"bg": "#16131f", "card": "#2b253a", "acc": "#b3a5e6"}},THN={neutral:'neutral',blue:'blue',brown:'brown',purple:'purple'};
 const thOf=b=>b&&b.theme&&Object.hasOwn(THEMES,b.theme)?b.theme:'blue';
 function accApply(k){if(k&&k!=='blue'&&Object.hasOwn(THEMES,k))document.documentElement.dataset.acc=k;else delete document.documentElement.dataset.acc}
-function themesDlg(){const b=cur();if(!b)return;const was=thOf(b);let picked=false;
+/* one theme popup: light or dark for the whole app on top, this board's dark colors under it */
+function themesDlg(){const b=cur(),was=thOf(b);let picked=false;const md=ls.get('wa-theme')||'';
  open(`<div class="thd"><div class="row"><h2>theme</h2><span class="sp"></span><button type="button" class="ib" id="thx" aria-label="close" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <p class="tlx">for dark mode. each board keeps its own, so boards look different at a glance. light mode stays the same. hover to preview, click to keep.</p>
- <div class="thg" role="radiogroup" aria-label="theme">${Object.keys(THEMES).map(k=>{const c=THEMES[k];return `<button type="button" class="tht${k===was?' on':''}" role="radio" aria-checked="${k===was}" data-th="${k}"><span class="thp" style="background:${c.bg}"><span class="thc" style="background:${c.card}"><i style="background:${c.acc}"></i><b style="background:${c.acc};opacity:.35"></b><b style="background:${c.acc};opacity:.2;width:40%"></b></span><span class="tha" style="background:${c.acc}"></span></span><span class="thn">${THN[k]}</span>${k==='blue'?'<small>default</small>':''}</button>`}).join('')}</div></div>`);
+ <div class="thsec"><span class="flb">whole app <small>every board, this device</small></span><span class="seg thm" role="group" aria-label="light or dark">${[['light','light'],['dark','dark'],['','match system']].map(([k,l])=>`<button type="button" data-md="${k}" aria-pressed="${md===k}">${l}</button>`).join('')}</span></div>
+ ${b?`<div class="thsec"><span class="flb">this board: ${esc(b.name||'board')} <small>${S.ro?'read only, colors can not change':'dark mode only, each board keeps its own'}</small></span>
+ <div class="thg" role="radiogroup" aria-label="board colors">${Object.keys(THEMES).map(k=>{const c=THEMES[k];return `<button type="button" class="tht${k===was?' on':''}" role="radio" aria-checked="${k===was}" data-th="${k}"${S.ro?' aria-disabled="true"':''}><span class="thp" style="background:${c.bg}"><span class="thc" style="background:${c.card}"><i style="background:${c.acc}"></i><b style="background:${c.acc};opacity:.35"></b><b style="background:${c.acc};opacity:.2;width:40%"></b></span><span class="tha" style="background:${c.acc}"></span></span><span class="thn">${THN[k]}</span>${k==='blue'?'<small>default</small>':''}</button>`}).join('')}</div></div>`:''}</div>`);
+ $('#dlg').querySelectorAll('[data-md]').forEach(x=>x.onclick=()=>{const k=x.dataset.md;ls.set('wa-theme',k);theme(k||null);$('#dlg').querySelectorAll('[data-md]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
+ $('#thx').onclick=close;
+ if(!b){$('#dlg .box').classList.add('thbox');$('#dlg [data-md][aria-pressed=true]')?.focus();return}
  $('#dlg .box').classList.add('thbox');
  const back=()=>accApply(thOf(S.boards.get(b.id)||b)),g=$('#dlg .thg');
  /* preview only on a real hover: after the pointer moves, resting on a tile a moment. leaving the tile goes back */
@@ -75,9 +80,8 @@ function themesDlg(){const b=cur();if(!b)return;const was=thOf(b);let picked=fal
  g.addEventListener('focusin',e=>{const t=e.target.closest('[data-th]');if(t&&t.matches(':focus-visible'))accApply(t.dataset.th)});
  g.addEventListener('focusout',e=>{if(!g.contains(e.relatedTarget))back()});
  g.addEventListener('click',e=>{const t=e.target.closest('[data-th]');if(!t)return;if(S.ro){toast('this board is read only');return}const k=t.dataset.th,bb=S.boards.get(b.id)||b,prev=bb.theme||'';picked=true;put('b',{...bb,theme:k});accApply(k);close();toast(`theme: ${THN[k]}`,()=>{const x=S.boards.get(b.id);if(x){put('b',{...x,theme:prev});accApply(thOf({theme:prev}))}})});
- $('#thx').onclick=close;
  const obs=new MutationObserver(()=>{if($('#dlg').hidden){obs.disconnect();if(!picked)back()}});obs.observe($('#dlg'),{attributes:true,attributeFilter:['hidden']});
- const f=g.querySelector('.on');f&&f.focus()}
+ const f=g.querySelector('.on')||$('#dlg [data-md]');f&&f.focus()}
 
 /* command palette: cmd/ctrl+k */
 const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
@@ -128,7 +132,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'weekly review',kw:'sweep friday monday clean archive stale overdue wins',grp:'open',meta:rvDue(b)?'due now':'',run:()=>()=>reviewDlg()},
   {label:F.e==='low'?'show all energy levels':'low energy view',kw:'tired easy filter energy',grp:'view',run:()=>()=>{F.e=F.e==='low'?'':'low';F.p='';render()}},
   {label:F.p==='high'?'show all priorities':'high only view',kw:'urgent important filter',grp:'view',run:()=>()=>{F.p=F.p==='high'?'':'high';F.e='';render()}},
-  {label:'themes',kw:'theme color colour accent look style dark',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
+  {label:'theme',kw:'theme color colour accent look style dark light mode',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
   {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:inboxOf(b).length?String(inboxOf(b).length):'',run:()=>()=>inboxDlg()},
@@ -142,7 +146,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'tag colors and icons',kw:'tags color icon',grp:'open',run:()=>()=>tagsOpen()},
   {label:'search tasks',kw:'find filter',key:'/',grp:'open',run:()=>()=>$('#q').focus()},
   ...(F.q||F.t||F.o||F.e||F.p||F.d?[{label:'clear filters',kw:'reset search tag',grp:'open',run:()=>()=>$('#fclr').click()}]:[]),
-  {label:dark?'switch to light mode':'switch to dark mode',kw:'theme dark light night',grp:'view',run:()=>()=>$('#dm').click()},
+  {label:dark?'switch to light mode':'switch to dark mode',kw:'theme dark light night',grp:'view',run:()=>()=>modeFlip()},
   {label:W.classList.contains('nosb')?'show overview panel':'hide overview panel',kw:'sidebar left',grp:'view',run:()=>()=>$('#sb').click()},
   {label:W.classList.contains('nort')?'show today list':'hide today list',kw:'right panel',grp:'view',run:()=>()=>$('#tdb').click()},
   {label:TL.open?'hide timeline':'show timeline',kw:'strip dates',grp:'view',key:'t',run:()=>()=>tlToggle()},
