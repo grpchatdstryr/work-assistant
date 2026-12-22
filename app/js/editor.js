@@ -17,6 +17,10 @@ function discardAsk(box){const w=document.createElement('div');w.className='dsc'
 const PROSE=new Set(['t-title','t-summary','t-why','t-next','t-blockers','blk-in','bdi','qa-in']);
 function fieldPrep(root){root.querySelectorAll('input:not([type]),input[type=text],input[type=search],textarea').forEach(i=>{i.setAttribute('autocomplete','off');i.setAttribute('data-1p-ignore','');i.setAttribute('data-lpignore','true');i.setAttribute('data-bwignore','true');i.setAttribute('data-form-type','other');
  const prose=i.tagName==='TEXTAREA'||PROSE.has(i.id);i.spellcheck=prose;i.setAttribute('autocorrect',prose&&i.id!=='qa-in'?'on':'off')})}
+/* every text box the app makes, now or later (search, park, rename, next step...), gets the same "no autofill" marks,
+   so password managers like bitwarden don't pop up over it */
+fieldPrep(document);
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nodeType===1){if(n.matches&&n.matches('input,textarea'))fieldPrep(n.parentElement||n);else if(n.querySelector&&n.querySelector('input,textarea'))fieldPrep(n)}}).observe(document.documentElement,{childList:true,subtree:true});
 /* phone: drag a popup down to close it, like a sheet. grab the top area any time, or anywhere once the popup is scrolled to the top.
    ios: claim the gesture on the first downward move and preventDefault (non-passive), or safari scrolls/rubber-bands the whole page instead.
    only the popup moves (transform); the backdrop fades with it; the page behind never moves (html.dlgo locks it). */

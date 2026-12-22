@@ -73,7 +73,7 @@ function qaParse(raw,o){o=o||{};const now=o.now||new Date(),known=new Set((o.tag
 /* console test table: waQATest() */
 function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['bug','money','work-assistant'];
  const C=[
-  ['fix login fri, bug, high',W,{title:'fix login',due:'2026-12-18',tags:['bug'],high:true}],
+  ['fix vpn fri, bug, high',W,{title:'fix vpn',due:'2026-12-18',tags:['bug'],high:true}],
   ['call mom tomorrow !',W,{title:'call mom',due:'2026-12-17',high:true}],
   ['fix friday bug',W,{title:'fix friday bug',due:''}],
   ['taxes 4/15 #money',W,{title:'taxes',due:'2027-04-15',tags:['money']}],
@@ -81,9 +81,9 @@ function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['b
   ['plan trip +tomorrow',W,{title:'plan trip',tmr:true,today:false,due:''}],
   ['call mom tomorrow',W,{title:'call mom',tmr:false,due:'2026-12-17'}],
   ['plan trip +tmr +today',W,{tmr:true,today:false}],
-  ['fix login, medium',W,{title:'fix login',med:true,high:false,low:false}],
-  ['fix login p2',W,{title:'fix login',med:true}],
-  ['fix login medium priority',W,{title:'fix login',med:true}],
+  ['fix vpn, medium',W,{title:'fix vpn',med:true,high:false,low:false}],
+  ['fix vpn p2',W,{title:'fix vpn',med:true}],
+  ['fix vpn medium priority',W,{title:'fix vpn',med:true}],
   ['write docs, med, fri',W,{title:'write docs',med:true,due:'2026-12-18'}],
   ['take med',W,{title:'take med',med:false}],
   ['clean desk, med ~low',W,{title:'clean desk',med:true,energy:'low'}],
@@ -123,8 +123,8 @@ function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['b
   ['bad date 2/30',W,{title:'bad date 2/30',due:''}],
   ['old 13/1',W,{title:'old 13/1',due:''}],
   ['wed thing today',W,{title:'wed thing',due:'2026-12-16'}],
-  ['fix login fri, bug, high',W,{title:'fix login, bug',tags:[],high:true},new Set(['tag:bug'])],
-  ['fix login fri',W,{title:'fix login fri',due:''},new Set(['due:fri'])],
+  ['fix vpn fri, bug, high',W,{title:'fix vpn, bug',tags:[],high:true},new Set(['tag:bug'])],
+  ['fix vpn fri',W,{title:'fix vpn fri',due:''},new Set(['due:fri'])],
   ['deploy, tmr, @done, !!',W,{title:'deploy',due:'2026-12-17',status:'done',high:true}],
   ['file taxes ~low',W,{title:'file taxes',energy:'low'}],
   ['big refactor ~high, @ready',W,{title:'big refactor',energy:'high',status:'ready'}],
@@ -148,7 +148,7 @@ let QAK=new Set();
 const fmtLong=s=>{const d=pd(s);if(!d)return '';const n=ddiff(d,today0());return `${['sun','mon','tue','wed','thu','fri','sat'][d.getDay()]} ${fmtDate(d).toLowerCase()}${n===0?' · today':n===1?' · tomorrow':n>1&&n<14?` · in ${n} days`:''}`};
 function qaDlg(){const b=cur();if(!b||S.ro)return;QAK=new Set();
  open(`<div class="qa"><div class="row qahd"><h2>quick add</h2><span class="sp"></span><button type="button" class="ib" id="qa-close" aria-label="close quick add" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
- <div class="qai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="qa-in" maxlength="300" autocomplete="off" spellcheck="false" placeholder="fix login fri, bug, high" aria-label="quick add a task" aria-describedby="qa-hint"></div>
+ <div class="qai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="qa-in" maxlength="300" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="fix vpn fri, bug, high" aria-label="quick add a task" aria-describedby="qa-hint"></div>
  <div id="qa-pv" class="qapv" aria-live="polite"></div>
  <div id="qa-tg" class="tgs"></div>
  <p class="qah qahs">try: <b>fri</b> <b>#tag</b> <b>high</b> <b>+today</b> <b>@ready</b> <button type="button" id="qa-tips" class="lnk" aria-expanded="false">all tricks</button></p>
