@@ -96,7 +96,8 @@ js/quickadd.js    quick add: one line parsed into a card
 js/views.js       weekly review, shortcuts, themes, command palette, philosophy page
 js/people.js      a board's people (b.people): list, popup, the people box in the card editor
 js/report.js      what i did report
-js/main.js        starts the app (loaded last)
+js/main.js        starts the app
+js/update.js      mac app only: the quiet "update now" note and the menu's check for updates (loaded last)
 
 the repo root:
 serve.py          the local server: serves app/, reads and writes data/ as markdown

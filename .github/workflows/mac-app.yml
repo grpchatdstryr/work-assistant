@@ -1,16 +1,28 @@
-# builds the mac desktop app and keeps the .dmg as a download on the run's page (Actions tab).
-# free for public repos. runs by hand (Actions -> mac app -> Run workflow) or when app files change on main.
+# builds the mac desktop app. free for public repos.
+# - on claude/daily: a test build. the .dmg is a download on the run's page (Actions tab). no release.
+# - on main: the same, plus a github release with the signed update and latest.json, so the app's "update now" finds it.
+# runs by hand too (Actions -> mac app -> Run workflow).
+# version: major.minor from src-tauri/tauri.conf.json, patch = this workflow's run number, so every build is newer than the last.
+# signing the update needs the repo secret TAURI_SIGNING_PRIVATE_KEY (docs/desktop-app.md, "updates"). without it the
+# build still works, it just makes no update.
 name: mac app
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/daily]
     paths: ["app/**", "src-tauri/**", ".github/workflows/mac-app.yml"]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: mac-app-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: macos-latest
+    env:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      # the key has no password
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -19,10 +31,37 @@ jobs:
           workspaces: src-tauri
       - name: check folder mode matches serve.py
         run: node tools/test_folder.js && python3 tools/test_serve.py
+      - name: pick the version
+        id: ver
+        run: |
+          base=$(node -p "require('./src-tauri/tauri.conf.json').version.split('.').slice(0,2).join('.')")
+          echo "v=$base.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
       - name: build
-        run: npx --yes @tauri-apps/cli@2 build
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then up=true; else up=false; echo "::warning::no TAURI_SIGNING_PRIVATE_KEY secret, so no signed update this time"; fi
+          npx --yes @tauri-apps/cli@2 build --config "{\"version\":\"${{ steps.ver.outputs.v }}\",\"bundle\":{\"createUpdaterArtifacts\":$up}}"
       - uses: actions/upload-artifact@v4
         with:
-          name: work-assistant-mac
+          name: work-assistant-mac-${{ steps.ver.outputs.v }}
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: publish the release (main only)
+        if: github.ref == 'refs/heads/main' && env.TAURI_SIGNING_PRIVATE_KEY != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.v }}
+        run: |
+          b=src-tauri/target/release/bundle
+          mkdir out
+          cp "$b/macos/Work Assistant.app.tar.gz" out/work-assistant.app.tar.gz
+          cp "$(ls "$b"/dmg/*.dmg | head -1)" out/work-assistant-mac.dmg
+          url="https://github.com/${{ github.repository }}/releases/download/v$V/work-assistant.app.tar.gz"
+          node -e '
+            const [v,sig,url]=process.argv.slice(1);
+            const j={version:v,notes:"daily build "+v,pub_date:new Date().toISOString(),
+              platforms:{"darwin-aarch64":{signature:require("fs").readFileSync(sig,"utf8").trim(),url}}};
+            require("fs").writeFileSync("out/latest.json",JSON.stringify(j,null,2)+"\n")' \
+            "$V" "$b/macos/Work Assistant.app.tar.gz.sig" "$url"
+          cat out/latest.json
+          gh release create "v$V" out/* --target "${{ github.sha }}" --title "work assistant $V" --latest \
+            --notes "daily build $V. new install: download work-assistant-mac.dmg. already have the app: use update now."

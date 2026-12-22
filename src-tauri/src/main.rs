@@ -2,7 +2,8 @@
 // it shows the same app as app/index.html, and saves your boards as markdown files in one folder you pick
 // (iCloud Drive, OneDrive, or the data/ folder serve.py uses). app/js/folder.js writes the files, through the
 // few small commands below. every path they get is checked to stay inside that folder.
-// no server, no network, no shell, no other files.
+// no server, no shell, no other files. the one network call: asking github for a newer signed version of the app
+// (update_check below). your boards never leave your folder.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use serde::Serialize;
@@ -11,9 +12,10 @@ use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::menu::{Menu, MenuItemBuilder, SubmenuBuilder};
+use tauri::menu::{Menu, MenuItemBuilder, MenuItemKind, SubmenuBuilder};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_updater::UpdaterExt;
 
 struct Folder(Mutex<Option<PathBuf>>);
 struct Windows(Mutex<u32>);
@@ -172,6 +174,33 @@ async fn choose_folder(app: AppHandle) -> Res<bool> {
 }
 
 // ---------- windows
+// ---------- updates. github keeps latest.json on the newest release (the "mac app" workflow makes it).
+// the update is only installed when its signature matches the public key in tauri.conf.json, so nobody can slip in a fake one.
+// your cards live in your folder, not in the app, so an update never touches them.
+#[derive(Serialize)]
+struct UpdateState {
+    current: String,
+    version: Option<String>,
+    notes: Option<String>,
+}
+
+#[tauri::command]
+async fn update_check(app: AppHandle) -> Res<UpdateState> {
+    let current = app.package_info().version.to_string();
+    let up = app.updater().map_err(err)?.check().await.map_err(err)?;
+    Ok(UpdateState { current, version: up.as_ref().map(|u| u.version.clone()), notes: up.and_then(|u| u.body) })
+}
+
+// downloads, checks the signature, swaps the app, then restarts it
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Res<()> {
+    let Some(up) = app.updater().map_err(err)?.check().await.map_err(err)? else {
+        return Err("you already have the newest version".into());
+    };
+    up.download_and_install(|_, _| {}, || {}).await.map_err(err)?;
+    app.restart();
+}
+
 fn pick_folder(app: &AppHandle) -> Res<bool> {
     let Some(picked) = app.dialog().file().set_title("Choose the folder for your boards").blocking_pick_folder() else {
         return Ok(false);
@@ -268,10 +297,12 @@ fn open_outside(what: &str) {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Folder(Mutex::new(None)))
         .manage(Windows(Mutex::new(0)))
         .invoke_handler(tauri::generate_handler![
-            fs_read, fs_write, fs_list, fs_exists, fs_remove, fs_move, fs_mkdir, choose_folder
+            fs_read, fs_write, fs_list, fs_exists, fs_remove, fs_move, fs_mkdir, choose_folder, update_check,
+            update_install
         ])
         .setup(|app| {
             let h = app.handle().clone();
@@ -281,6 +312,12 @@ fn main() {
                 .item(&MenuItemBuilder::with_id("show-folder", "Show Folder").build(&h)?)
                 .build()?;
             menu.append(&folder)?;
+            // "check for updates…" sits under "about" in the app menu, where mac apps keep it
+            let updates = MenuItemBuilder::with_id("check-updates", "Check for Updates…").build(&h)?;
+            match menu.items()?.into_iter().next() {
+                Some(MenuItemKind::Submenu(first)) => first.insert(&updates, 1)?,
+                _ => folder.append(&updates)?,
+            }
             app.set_menu(menu)?;
             app.on_menu_event(|app, e| {
                 let app = app.clone();
@@ -293,6 +330,14 @@ fn main() {
                     "show-folder" => {
                         if let Some(f) = app.state::<Folder>().0.lock().unwrap().clone() {
                             open_outside(&f.to_string_lossy());
+                        }
+                    }
+                    // js/update.js shows the answer in the window
+                    "check-updates" => {
+                        for (label, w) in app.webview_windows() {
+                            if label.starts_with("main-") {
+                                let _ = w.eval("window.WAUpdate&&WAUpdate.check(true)");
+                            }
                         }
                     }
                     _ => {}

@@ -2,7 +2,7 @@
 
 the same app, as a real mac app. you pick one folder (iCloud Drive, OneDrive, or the repo's `data/` folder)
 and every board and card is saved there as markdown files, exactly like `serve.py` writes them.
-no python, no server, nothing goes online.
+no python, no server. the only thing that goes online: the app asks github if a newer version exists.
 
 `serve.py` keeps working the same way. two ways, same files:
 
@@ -57,13 +57,40 @@ your mac may also ask if Work Assistant can use files in iCloud Drive or Documen
 
 ## update it later
 
+**the easy way: update now.** a few seconds after the app opens, it asks github for a newer version.
+if there is one, a quiet note shows at the bottom left: **new version 0.2.x ready**. click **update now**.
+the app downloads it, checks its signature, swaps itself and restarts. **later** hides the note until the next version.
+any time: app menu (**Work Assistant**) → **Check for Updates…**.
+
+your cards are safe: they live in your folder, not in the app. an update never touches them.
+
+one catch: an app from before the updater (0.1.0) can't update itself. install the newest one by hand once
+(see "or let github build it" below). after that, update now does it.
+
+**by hand, if you build it yourself:**
+
 ```sh
 cd ~/code/work-assistant
 git pull
 cargo tauri build
 ```
 
-then drag the new `Work Assistant.app` into Applications again (replace). your cards are safe: they live in your folder, not in the app.
+then drag the new `Work Assistant.app` into Applications again (replace).
+
+### how updates are made (repo owner)
+
+- merge to `main` → the **mac app** workflow builds, signs the update and makes a github release `v0.2.<run number>`
+  with `work-assistant-mac.dmg`, `work-assistant.app.tar.gz` and `latest.json`. the app reads
+  `releases/latest/download/latest.json`.
+- the patch number is the workflow's run number, so every build is newer. change major.minor in `src-tauri/tauri.conf.json` by hand.
+- pushes to `claude/daily` build a test `.dmg` too (Actions tab), but make no release.
+- the update is signed with a private key that lives only in a repo secret. the public half is in `tauri.conf.json`
+  (`plugins.updater.pubkey`). the app refuses any update the key didn't sign. this is separate from apple signing, and free.
+- **set the secret once:** repo on github → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+  name `TAURI_SIGNING_PRIVATE_KEY`, value: the whole text of the private key file (one long line). the key has no password.
+  never commit the key file. if it's lost, make a new pair (`cargo tauri signer generate`), put the new public key in
+  `tauri.conf.json` and the new private key in the secret, then everyone installs the next build by hand once.
+- no secret → the build still works and the `.dmg` is still a download, there's just no release and no update.
 
 ## using it
 
@@ -78,7 +105,8 @@ then drag the new `Work Assistant.app` into Applications again (replace). your c
 
 - `src-tauri/` is the wrapper. `src/main.rs` is about 300 lines: a folder picker, and 7 tiny file commands
   (read, write, list, exists, remove, move, make folder). every path is checked to stay inside your folder.
-- `capabilities/main.json` allows the window those 7 commands and the picker. nothing else: no shell, no web, no other files.
+- `capabilities/main.json` allows the window those 7 commands, the picker, and `update_check` / `update_install`. nothing else: no shell, no web, no other files.
+- updates use tauri's updater plugin, in rust. `app/js/update.js` shows the note; it does nothing in the browser (`serve.py`).
 - `app/js/folder.js` is a copy of `serve.py`'s file logic in javascript. the app talks to it the same way it talks to `serve.py`.
 - `tools/test_folder.js` runs `serve.py` and `app/js/folder.js` side by side and checks they write the exact same files.
   run it after changing either one: `node tools/test_folder.js`.
@@ -88,11 +116,12 @@ then drag the new `Work Assistant.app` into Applications again (replace). your c
 
 - iPhone app: needs an apple developer account. later.
 - windows: should work (`cargo tauri build` on a windows pc), not tried yet.
-- auto updates: none. you rebuild when you want the new version.
+- updates for intel macs: the github build is apple silicon (arm64) only.
 
 ## or let github build it
 
 every time app files change on `main`, github builds the mac app for you (free for public repos).
-open the repo on github → **Actions** → **mac app** → the newest run → download **work-assistant-mac** at the bottom.
-unzip it, open the `.dmg`, drag the app to Applications. it's a download, so use the right-click → Open trick above the first time.
+easiest: the repo's **Releases** page (right side on github) → the newest one → **work-assistant-mac.dmg**.
+or: **Actions** → **mac app** → the newest run → download **work-assistant-mac-0.2.x** at the bottom (test builds from `claude/daily` are here too, unzip first).
+open the `.dmg`, drag the app to Applications. it's a download, so use the right-click → Open trick above the first time.
 you can also start a build by hand there: **Run workflow**.

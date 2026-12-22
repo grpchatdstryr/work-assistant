@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "the app window: only the folder commands in src/main.rs. no web access, no shell, no other files.",
+  "description": "the app window: only the folder commands in src/main.rs, plus asking for and installing a signed update. no web access, no shell, no other files.",
   "windows": ["main-*", "setup"],
   "permissions": [
     "allow-fs-read",
@@ -11,6 +11,8 @@
     "allow-fs-remove",
     "allow-fs-move",
     "allow-fs-mkdir",
-    "allow-choose-folder"
+    "allow-choose-folder",
+    "allow-update-check",
+    "allow-update-install"
   ]
 }
