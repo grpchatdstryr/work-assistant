@@ -61,7 +61,7 @@ the first time you open it, you get two small demo boards: a **demo board** with
 - copy: a card as plain text, to paste into any AI assistant, a chat or an email
 - microsoft 365 links (word, excel, powerpoint, teams, outlook, sharepoint) show the app and the file name, like obsidian links
 - AI helpers: an [agents/](agents/) folder with roles (assigner, worker, board updater), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
-- slash commands for claude code and github copilot: `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, and `/wa-onboard` to set up another project
+- slash commands for claude code and github copilot: `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard` to set up another project, `/wa-draft` and `/wa-polish` for everyday writing, and `/wa-help` to list them
 - dark mode first (four themes), light mode, works on phones
 
 ## keyboard shortcuts

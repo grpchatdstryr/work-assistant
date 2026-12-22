@@ -45,10 +45,39 @@ def sources():
     return out
 
 
+def extras(meta):
+    """what goes under the command's own text: the board basics, unless include: names other agents/ files (or none)"""
+    inc = meta.get("include", "skills/_basics.md")
+    if inc == "none":
+        return ""
+    parts = []
+    for rel in [x.strip() for x in inc.split(",") if x.strip()]:
+        text = open(os.path.join(ROOT, "agents", rel), encoding="utf-8").read().strip()
+        # links between agents/ files don't work inside a copied command: keep the words, drop the target
+        text = re.sub(r"\[([^\]]+)\]\((?!https?:)[^)]*\)", r"\1", text)
+        parts.append(text)
+    return "\n\n---\n\n".join(parts)
+
+
+GROUPS = [("setup", "start here"), ("board", "your board"), ("writing", "writing, every day")]
+
+
+def help_table(srcs):
+    L = []
+    for g, title in GROUPS:
+        rows = [(n, m) for n, (m, _) in srcs.items() if m.get("group") == g]
+        if not rows:
+            continue
+        L += ["**%s**" % title, "", "| command | what it does | example |", "| --- | --- | --- |"]
+        L += ["| `/%s` | %s | `%s` |" % (n, m["description"], m.get("example", "/" + n)) for n, m in rows]
+        L.append("")
+    return "\n".join(L).strip()
+
+
 def files_for(name, meta, body, basics):
     """the two files for one command: {relative path: text}"""
     foot = "<!-- made by tools/skills.py from agents/skills/%s.md in the work assistant repo. change that file, not this one. -->" % name
-    text = "%s\n\n%s\n\n%s\n" % (body, basics, foot)
+    text = "\n\n".join(x for x in (body, basics, foot) if x) + "\n"
     q = json.dumps
     hint = ("argument-hint: %s\n" % q(meta["argument-hint"])) if meta.get("argument-hint") else ""
     return {
@@ -60,10 +89,11 @@ def files_for(name, meta, body, basics):
 
 
 def all_files():
-    basics = open(os.path.join(SRC, "_basics.md"), encoding="utf-8").read().strip()
+    srcs = sources()
     out = {}
-    for name, (meta, body) in sources().items():
-        out.update(files_for(name, meta, body, basics))
+    for name, (meta, body) in srcs.items():
+        body = body.replace("{{commands}}", help_table(srcs))
+        out.update(files_for(name, meta, body, extras(meta)))
     return out
 
 
@@ -88,7 +118,7 @@ def tracking_block(board_folder, board):
         "- board: %s   (only use this board)" % (board or "<board name>"),
         "- read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.",
         "- finished work goes to `review`. i move it to `done`.",
-        "- commands: /wa-onboard, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today",
+        "- commands: /wa-help lists them all (/wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)",
         END,
     ]) + "\n"
 

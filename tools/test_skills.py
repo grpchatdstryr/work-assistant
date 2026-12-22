@@ -35,7 +35,14 @@ for d in sorted(os.listdir(os.path.join(ROOT, ".claude", "skills"))):
     check(bool(re.fullmatch(r"[a-z0-9-]{1,64}", d)), "%s: name is lowercase letters, digits and -" % d)
     check(m and len(m.group(2)) <= 1024, "%s: description too long" % d)
     check(os.path.exists(os.path.join(ROOT, ".github", "prompts", d + ".prompt.md")), "%s: no copilot prompt file" % d)
-    check("stay on the one board" in text, "%s: missing the basics" % d)
+    check(d in ("wa-draft", "wa-polish", "wa-help") or "stay on the one board" in text, "%s: missing the basics" % d)
+
+helptext = open(os.path.join(ROOT, ".claude", "skills", "wa-help", "SKILL.md"), encoding="utf-8").read()
+for d in os.listdir(os.path.join(ROOT, ".claude", "skills")):
+    check("`/%s`" % d in helptext, "/wa-help doesn't list /%s (give it a group: in agents/skills/)" % d)
+draft = open(os.path.join(ROOT, ".github", "prompts", "wa-draft.prompt.md"), encoding="utf-8").read()
+check("writing a microsoft teams message" in draft and "writing an outlook email" in draft, "/wa-draft carries the teams and outlook guides")
+check("stay on the one board" not in draft, "/wa-draft doesn't need the board basics")
 
 tmp = tempfile.mkdtemp()
 try:

@@ -1,4 +1,6 @@
 ---
+example: "/wa-today"
+group: board
 description: show what's on the person's plate today on the work assistant board
 argument-hint: "(nothing, or a board name)"
 ---

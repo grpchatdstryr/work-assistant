@@ -1,4 +1,6 @@
 ---
+example: "/wa-update switch card: ordered it, next is install"
+group: board
 description: update a work assistant card, move it to another column, or add notes, blockers or a next step
 argument-hint: "card, then what changed"
 ---

@@ -14,6 +14,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **microsoft 365 links.** pasted word, excel, powerpoint, onenote, teams, outlook and sharepoint links show the app and the file name, like obsidian links.
 - **clickable people.** click a person on a card, or in the editor, to read or add notes about them.
 - **slash commands for AI.** `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today` in claude code and github copilot, and `/wa-onboard` to set up another project in one step. one source, made into both tools' files.
+- **everyday writing commands.** `/wa-draft` writes a teams message or outlook email in your voice, `/wa-polish` fixes grammar and tightens your text. `/wa-help` lists every command, like a cli help screen.
 - **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
 - **ctrl/cmd + enter saves.** in every popup, from any box.
 - **cleaner button row.** delete and archive quiet on the left, copy, cancel and save on the right, the same in every editor. "copy handoff" is now just "copy".

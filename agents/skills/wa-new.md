@@ -1,4 +1,6 @@
 ---
+example: "/wa-new renew the ssl cert before jan, high"
+group: board
 description: make a new card on the work assistant board from a short description
 argument-hint: "what needs doing"
 ---

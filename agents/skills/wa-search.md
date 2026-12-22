@@ -1,4 +1,6 @@
 ---
+example: "/wa-search @mike blocked"
+group: board
 description: find cards on the work assistant board by words, person, tag, column or due date
 argument-hint: "words, @person, #tag, column or due"
 ---

@@ -1,4 +1,6 @@
 ---
+example: "/wa-done switch card"
+group: board
 description: finish a work assistant card. writes the review notes and moves it to review, for the person to check
 argument-hint: "card, and what got done"
 ---

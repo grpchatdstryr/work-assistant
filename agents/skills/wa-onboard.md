@@ -1,4 +1,6 @@
 ---
+example: "/wa-onboard"
+group: setup
 description: set up work assistant in this project, so you track your work on the person's board
 argument-hint: "[board folder] [board name]"
 ---
@@ -29,7 +31,7 @@ the board is a folder of markdown files the person owns. you do the work here, a
    - board: <board name>   (only use this board)
    - read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.
    - finished work goes to `review`. i move it to `done`.
-   - commands: /wa-onboard, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today
+   - commands: /wa-help lists them all (/wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
    <!-- work-assistant:end -->
    ```
 5. **say what you'll do,** in 3 short lines: how you'll track work, which board, and that you'll ask before anything big.

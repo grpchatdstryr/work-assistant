@@ -21,7 +21,7 @@ start with [AGENTS.md](../AGENTS.md) at the top of the repo. it explains the car
 
 ## slash commands (claude code and github copilot)
 
-six small commands, so you don't have to explain the board every time. type them in the AI chat:
+small commands, so you don't have to explain the board every time. type them in the AI chat. `/wa-help` lists them all:
 
 | command | what it does |
 | --- | --- |
@@ -31,10 +31,13 @@ six small commands, so you don't have to explain the board every time. type them
 | `/wa-update switch card: ordered it` | moves a card, or adds a next step, blocker or note |
 | `/wa-done switch card` | writes the review notes and moves it to `review` for you to check |
 | `/wa-today` | what's on your plate: today list, due, in progress, blocked, waiting on you |
+| `/wa-draft email to mike: need the po by friday` | drafts a teams message or outlook email in your voice, for you to send |
+| `/wa-polish <your text>` | fixes grammar and tightens your text, keeping your meaning and voice |
+| `/wa-help` | lists every command with an example, like a cli help screen |
 
 they start with `wa-` so they never clash with the tools' own commands (vs code already has `/new` and `/search`).
 
-the text of each command lives in [skills/](skills/), one file each. `python3 tools/skills.py build` turns them into
+the text of each command lives in [skills/](skills/), one file each. `/wa-help`'s list is made from them, so it never gets out of date. `python3 tools/skills.py build` turns them into
 `.claude/skills/` (claude code) and `.github/prompts/` (copilot). to use them in another project, see [track-your-work.md](track-your-work.md).
 
 ## how to use a role

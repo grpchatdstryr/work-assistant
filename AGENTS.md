@@ -6,7 +6,7 @@ it's short on purpose, so you spend as few tokens as possible getting oriented.
 **before you write anything a person will read** (card text, a report, a message), read [agents/writing.md](agents/writing.md).
 if the person gave you a role (assigner, worker, board updater), read its file in [agents/roles/](agents/roles/).
 [agents/README.md](agents/README.md) lists them all, plus how to track work from another project in vs code.
-there are slash commands too (`/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard`): their text is in `agents/skills/`.
+there are slash commands too (`/wa-help` lists them: board ones like `/wa-new` and `/wa-today`, and writing ones, `/wa-draft` and `/wa-polish`): their text is in `agents/skills/`.
 
 ## 1. if your job is the user's work (cards, people, inbox)
 
