@@ -687,7 +687,8 @@ a.lk svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-w
 .pki svg,#pkb svg{width:18px;height:18px;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
 .pkq kbd{font-size:11px}
 #pkb .bdg{background:var(--blue);color:var(--on-blue)}
-.mdv{border:1px solid var(--ln);background:light-dark(var(--card),var(--d132744,#132744));border-radius:var(--r);padding:8px 12px;min-height:38px;cursor:text;font-size:14px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.mdv{border:1px solid var(--ln);background:light-dark(var(--card),var(--d132744,#132744));border-radius:var(--r);padding:8px 12px;min-height:38px;cursor:text;font-size:14px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+#dlg .mdv{max-height:max(160px,60vh);overflow-y:auto}
 .mdv:hover{border-color:color-mix(in srgb,var(--blue) 40%,var(--ln))}
 .mdv:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
 .mdv p{margin:0 0 4px}.mdv p:last-child{margin-bottom:0}

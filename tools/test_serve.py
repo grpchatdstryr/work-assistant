@@ -71,6 +71,18 @@ try:
     st.refresh_index(force=True)
     idx = open(os.path.join(tmp, "INDEX.md")).read()
     check("ann = Ann, pm" in idx and "1 unsorted note" in idx, "INDEX.md lists people and inbox per board")
+    # a card an AI writes with no rank shows at the top of its column, not in the middle
+    doc, v = st.load_board("b1")
+    st.save_board("b1", doc["board"], [{"id": "a", "title": "old a", "status": "backlog", "rank": -500},
+                                       {"id": "b", "title": "old b", "status": "backlog", "rank": 2000}], v)
+    cdir = os.path.join(tmp, "boards", "work-q1", "cards")
+    with open(os.path.join(cdir, "from-ai.md"), "w") as fh:
+        fh.write("---\ntitle: from ai\nstatus: backlog\ncreated: 2026-12-22T10:00:00Z\n---\n")
+    with open(os.path.join(cdir, "older-ai.md"), "w") as fh:
+        fh.write("---\ntitle: older ai\nstatus: backlog\ncreated: 2026-12-21T10:00:00Z\n---\n")
+    st.cache.clear()
+    order = [t["title"] for t in sorted(st.load_board("b1")[0]["tasks"], key=lambda t: t["rank"])]
+    check(order == ["from ai", "older ai", "old a", "old b"], "unranked cards go on top, newest first: %r" % order)
 finally:
     shutil.rmtree(tmp)
 

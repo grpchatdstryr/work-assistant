@@ -78,20 +78,41 @@ const MDCB=/^(\s*)[-*+] \[( |x|X)\] (.*)$/;
 function mdHtml(src){const L=String(src||'').split('\n'),o=[];let list='';const end=()=>{if(list){o.push(`</${list}>`);list=''}};
  L.forEach((l,i)=>{let m;
   if(!l.trim()){end();return}
-  if((m=/^(#{1,6})\s+(.*)$/.exec(l))){end();o.push(`<div class="mdh mdh${Math.min(3,m[1].length)}">${mdInline(m[2])}</div>`);return}
-  if((m=MDCB.exec(l))){if(list!=='ul'){end();o.push('<ul class="mdu">');list='ul'}const on=m[2]!==' ';o.push(`<li class="mdcb${on?' on':''}"><input type="checkbox" data-ln="${i}" ${on?'checked':''} aria-label="${esc(m[3].slice(0,80))}"><span>${mdInline(m[3])}</span></li>`);return}
-  if((m=/^\s*[-*+]\s+(.*)$/.exec(l))){if(list!=='ul'){end();o.push('<ul class="mdu">');list='ul'}o.push(`<li>${mdInline(m[1])}</li>`);return}
-  if((m=/^\s*\d+[.)]\s+(.*)$/.exec(l))){if(list!=='ol'){end();o.push('<ol class="mdo">');list='ol'}o.push(`<li>${mdInline(m[1])}</li>`);return}
-  end();if((m=/^>\s?(.*)$/.exec(l))){o.push(`<blockquote>${mdInline(m[1])}</blockquote>`);return}
-  o.push(`<p>${mdInline(l)}</p>`)});
+  if((m=/^(#{1,6})\s+(.*)$/.exec(l))){end();o.push(`<div class="mdh mdh${Math.min(3,m[1].length)}" data-sl="${i}">${mdInline(m[2])}</div>`);return}
+  if((m=MDCB.exec(l))){if(list!=='ul'){end();o.push('<ul class="mdu">');list='ul'}const on=m[2]!==' ';o.push(`<li class="mdcb${on?' on':''}" data-sl="${i}"><input type="checkbox" data-ln="${i}" ${on?'checked':''} aria-label="${esc(m[3].slice(0,80))}"><span>${mdInline(m[3])}</span></li>`);return}
+  if((m=/^\s*[-*+]\s+(.*)$/.exec(l))){if(list!=='ul'){end();o.push('<ul class="mdu">');list='ul'}o.push(`<li data-sl="${i}">${mdInline(m[1])}</li>`);return}
+  if((m=/^\s*\d+[.)]\s+(.*)$/.exec(l))){if(list!=='ol'){end();o.push('<ol class="mdo">');list='ol'}o.push(`<li data-sl="${i}">${mdInline(m[1])}</li>`);return}
+  end();if((m=/^>\s?(.*)$/.exec(l))){o.push(`<blockquote data-sl="${i}">${mdInline(m[1])}</blockquote>`);return}
+  o.push(`<p data-sl="${i}">${mdInline(l)}</p>`)});
  end();return o.join('')}
 const mdToggle=(src,ln)=>{const L=String(src||'').split('\n'),m=MDCB.exec(L[ln]||'');if(!m)return src;L[ln]=L[ln].replace(/\[( |x|X)\]/,m[2]===' '?'[x]':'[ ]');return L.join('\n')};
 const mdProg=t=>{let a=0,d=0;[t.goal,t.done].forEach(x=>String(x||'').split('\n').forEach(l=>{const m=MDCB.exec(l);if(m){a++;if(m[2]!==' ')d++}}));return a?{a,d}:null};
+/* clicking the formatted text: put the cursor where you clicked, and keep that line where it was on screen */
+function mdVisToSrc(src,vis){const hid=new Array(src.length).fill(false);
+ src.replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)<>"'`]+)\)/g,(m,t,u,o)=>{hid[o]=true;for(let k=o+1+t.length;k<o+m.length;k++)hid[k]=true;return m});
+ src.replace(/\*\*|`/g,(m,o)=>{for(let k=o;k<o+m.length;k++)hid[k]=true;return m});
+ let n=0;for(let k=0;k<src.length;k++){if(hid[k])continue;if(n===vis)return k;n++}return src.length}
+function mdCaret(ta,v,e){const val=ta.value;if(!e)return val.length;const blk=e.target.closest&&e.target.closest('[data-sl]');if(!blk||!v.contains(blk))return val.length;
+ const L=val.split('\n'),ln=Math.min(+blk.dataset.sl,L.length-1);let start=0;for(let i=0;i<ln;i++)start+=L[i].length+1;
+ const line=L[ln]||'',pre=(/^(\s*(#{1,6}\s+|[-*+] \[[ xX]\] |[-*+]\s+|\d+[.)]\s+|>\s?))?/.exec(line)[0]||'').length,body=line.slice(pre);let off=body.length;
+ let node=null,o=0;if(document.caretPositionFromPoint){const c=document.caretPositionFromPoint(e.clientX,e.clientY);if(c){node=c.offsetNode;o=c.offset}}else if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(e.clientX,e.clientY);if(r){node=r.startContainer;o=r.startOffset}}
+ if(node&&blk.contains(node)){try{const r=document.createRange();r.selectNodeContents(blk);r.setEnd(node,o);off=mdVisToSrc(body,r.toString().length)}catch(x){}}
+ return start+pre+Math.min(off,body.length)}
+function caretY(ta,pos){const cs=getComputedStyle(ta),m=document.createElement('div');
+ ['boxSizing','width','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','borderStyle','fontFamily','fontSize','fontWeight','lineHeight','letterSpacing','wordSpacing','tabSize'].forEach(k=>{m.style[k]=cs[k]});
+ m.style.width=ta.clientWidth+parseFloat(cs.borderLeftWidth)+parseFloat(cs.borderRightWidth)+'px';
+ Object.assign(m.style,{position:'absolute',visibility:'hidden',top:'0',left:'-9999px',whiteSpace:'pre-wrap',overflowWrap:'break-word',height:'auto'});
+ m.textContent=ta.value.slice(0,pos);const sp=document.createElement('span');sp.textContent='\u200b';m.appendChild(sp);document.body.appendChild(m);const y=sp.offsetTop;m.remove();return y}
+function mdEditAt(ta,v,e){const pos=mdCaret(ta,v,e),y0=e?e.clientY:null;v.hidden=true;ta.hidden=false;taGrow(ta);ta.focus({preventScroll:true});ta.setSelectionRange(pos,pos);
+ const lh=parseFloat(getComputedStyle(ta).lineHeight)||20,cy=caretY(ta,pos),tr=ta.getBoundingClientRect();
+ if(y0===null){if(ta.scrollHeight>ta.clientHeight)ta.scrollTop=Math.max(0,cy-ta.clientHeight+lh*2);ta.scrollIntoView({block:'nearest'});return}
+ if(ta.scrollHeight>ta.clientHeight)ta.scrollTop=Math.max(0,cy-(y0-lh/2-tr.top));
+ const box=ta.closest('.box'),now=ta.getBoundingClientRect().top+cy-ta.scrollTop,want=y0-lh/2;if(box&&Math.abs(now-want)>2)box.scrollTop+=now-want}
 /* in the editor: goal, done when and review show formatted until you click in */
 function mdWire(tid){['t-goal','t-done','t-review'].forEach(id=>{const ta=document.getElementById(id);if(!ta)return;const v=document.createElement('div');v.className='mdv';v.tabIndex=0;v.setAttribute('role','button');v.setAttribute('aria-label','formatted text, click to edit');ta.after(v);
   const show=()=>{if(!ta.value.trim()){v.hidden=true;ta.hidden=false;return}v.innerHTML=mdHtml(ta.value);v.hidden=false;ta.hidden=true};
-  const edit=()=>{v.hidden=true;ta.hidden=false;ta.focus();taGrow(ta)};
-  v.addEventListener('click',e=>{if(e.target.closest('a'))return;const cb=e.target.closest('input[data-ln]');if(cb){ta.value=mdToggle(ta.value,+cb.dataset.ln);show();const field={'t-goal':'goal','t-done':'done','t-review':'review'}[id],t=tid&&S.tasks.get(tid);if(t&&!S.ro)put('t',{...t,[field]:ta.value});RESNAP&&RESNAP();return}e.preventDefault();edit()});
+  const edit=e=>mdEditAt(ta,v,e);
+  v.addEventListener('click',e=>{if(e.target.closest('a'))return;const cb=e.target.closest('input[data-ln]');if(cb){ta.value=mdToggle(ta.value,+cb.dataset.ln);show();const field={'t-goal':'goal','t-done':'done','t-review':'review'}[id],t=tid&&S.tasks.get(tid);if(t&&!S.ro)put('t',{...t,[field]:ta.value});RESNAP&&RESNAP();return}e.preventDefault();edit(e)});
   v.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===v){e.preventDefault();edit()}});
   ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta&&document.contains(ta))show()},80));show()})}
 function taskDlg(id,pre){

@@ -323,6 +323,22 @@ def md_to_card(text, fallback_id):
     return t, warns
 
 
+def rank_new_on_top(tasks):
+    """a card with no rank (made by hand or by an AI) goes to the top of its column, newest first.
+    nothing is written here: the rank is saved the next time the app saves the board."""
+    num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+    for col in COLUMNS:
+        cards = [t for t in tasks if t["status"] == col]
+        new = [t for t in cards if not num(t.get("rank"))]
+        if not new:
+            continue
+        ranks = [t["rank"] for t in cards if num(t.get("rank"))]
+        top = min(ranks) if ranks else 0
+        new.sort(key=lambda t: (-(t["created"] if num(t.get("created")) else 0), t["file"]))
+        for i, t in enumerate(new):
+            t["rank"] = top - 1000 * (len(new) - i)
+
+
 def board_to_md(b):
     f = {k: v for k, v in b.items() if k not in ("desc", "folder") + tuple(KINDS) and v is not None}
     return build_md(f, BOARD_ORDER, (b.get("desc") or "").strip())
@@ -508,6 +524,7 @@ class Store:
             card["board"] = bid
             card["file"] = "%s/cards/%s" % (rel, name)
             tasks.append(card)
+        rank_new_on_top(tasks)
         doc = {"board": board, "tasks": tasks}
         if warnings:
             doc["warnings"] = warnings[:20]

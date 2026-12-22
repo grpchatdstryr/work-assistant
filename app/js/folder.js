@@ -116,6 +116,10 @@ function mdToCard(text,fallback){const [f,body,warns]=parseMd(text);const t=time
  Object.entries(CARD_DEFAULTS).forEach(([k,d])=>{if(t[k]===null||t[k]===undefined)t[k]=Array.isArray(d)?[...d]:d});
  ['tags','people'].forEach(k=>{let v=t[k];if(isStr(v))v=v.split(',').map(strip);t[k]=Array.isArray(v)?v.map(x=>strip(pyStr(x))).filter(Boolean):[]});
  t.tags=t.tags.map(x=>x.toLowerCase());return [t,warns]}
+/* a card with no rank (made by hand or by an AI) goes to the top of its column, newest first. same as serve.py rank_new_on_top */
+function rankNewOnTop(tasks){for(const col of COLUMNS){const cards=tasks.filter(t=>t.status===col),nw=cards.filter(t=>!isNum(t.rank));if(!nw.length)continue;
+ const rs=cards.filter(t=>isNum(t.rank)).map(t=>t.rank),top=rs.length?Math.min(...rs):0;
+ nw.sort((a,b)=>((isNum(b.created)?b.created:0)-(isNum(a.created)?a.created:0))||(a.file<b.file?-1:a.file>b.file?1:0));nw.forEach((t,i)=>{t.rank=top-1000*(nw.length-i)})}}
 function boardToMd(b){const f={};Object.keys(b).forEach(k=>{if(k!=='desc'&&k!=='folder'&&!(k in KINDS)&&b[k]!==null&&b[k]!==undefined)f[k]=b[k]});return buildMd(f,BOARD_ORDER,strip(txt(b.desc)))}
 function mdToBoard(text,fallback){const [f,body,warns]=parseMd(text);const b=timesIn({...f});
  b.id=b.id!==null&&b.id!==undefined&&b.id!==''?pyStr(b.id):fallback;b.name=truthy(b.name)?pyStr(b.name):fallback;b.desc=strip(body);
@@ -162,7 +166,7 @@ function makeStore(fs,dirLabel){
    if(card===null){warnings.push(`${rel}/cards/${name} was skipped until it is fixed`);continue}
    if(seen.has(card.id)){warnings.push(`${rel}/cards/${name} has the same id as another card, so it was skipped`);continue}
    seen.add(card.id);card.board=bid;card.file=`${rel}/cards/${name}`;tasks.push(card)}
-  const doc={board,tasks};if(warnings.length)doc.warnings=warnings.slice(0,20);return [doc,await this.folderVersion(folder)]},
+  rankNewOnTop(tasks);const doc={board,tasks};if(warnings.length)doc.warnings=warnings.slice(0,20);return [doc,await this.folderVersion(folder)]},
  async newFolder(board){const b=slug(board.name)||'board';let name=b,n=2;while(await fs.exists(join('boards',name))){name=`${b}-${n}`;n++}return join('boards',name)},
  async saveBoard(bid,board,tasks,ifMatch){const fo=await this.folders();let folder=fo[bid];const have=folder?await this.folderVersion(folder):'none';
   if(ifMatch&&ifMatch!==have)return [409,have];if(!folder)folder=await this.newFolder(board);
