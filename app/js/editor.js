@@ -176,14 +176,13 @@ const EDX=()=>ls.get('wa-edx')==='1';
 const SVGD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
 const SVGA='<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>';
 const SVGC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
-const saveKey=()=>`<kbd class="svk" aria-hidden="true">${typeof MAC!=='undefined'&&MAC?'⌘':'ctrl'} ↵</kbd>`;
 const SVGM='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>';
 /* the bottom of every editor: one "..." menu (copy, archive, delete) on the left, cancel and save on the right */
 function edFoot(o){const items=[o.copy?`<button type="button" id="tcopy" role="menuitem" title="copy this card as plain text, to paste in a chat, an email or an AI">${SVGC}<span>copy as text</span></button>`:'',
   o.arc?`<button type="button" id="tarc" role="menuitem" title="${o.arc==='archive'?'hide it from the board, keep it':'put it back on the board'}">${SVGA}<span>${o.arc}</span></button>`:'',
   o.del?`<button type="button" id="${o.delId||'tdel'}" role="menuitem" class="del" title="delete">${SVGD}<span>${o.delLabel||'delete'}</span></button>`:''].filter(Boolean);
- return `<div class="edf">${items.length?`<div class="edmore"><button type="button" class="qb edmb" aria-haspopup="menu" aria-expanded="false" aria-label="more actions" title="more: ${items.length>1?'copy, archive, delete':'delete'}">${SVGM}</button><div class="edmenu" role="menu" hidden>${items.join('')}</div></div>`:''}
- <div class="edp"><button type="button" id="${o.xId||'tx'}" class="qb quiet">cancel</button><button class="go"${o.ro?' disabled':''} title="save (${typeof MAC!=='undefined'&&MAC?'cmd':'ctrl'}+enter)">${o.save||'save'}${saveKey()}</button></div></div>`}
+ return `<div class="edf">${items.length?`<div class="edmore"><button type="button" class="fb edmb" aria-haspopup="menu" aria-expanded="false" aria-label="more actions" title="more: ${items.length>1?'copy, archive, delete':'delete'}">${SVGM}</button><div class="edmenu" role="menu" hidden>${items.join('')}</div></div>`:''}
+ <div class="edp"><button type="button" id="${o.xId||'tx'}" class="fb">cancel</button><button class="go fb" aria-keyshortcuts="${typeof MAC!=='undefined'&&MAC?'Meta+Enter':'Control+Enter'}"${o.ro?' disabled':''} title="save (${typeof MAC!=='undefined'&&MAC?'⌘':'ctrl'} + enter)">${o.save||'save'}</button></div></div>`}
 const edMenu=(m,on)=>{if(!m)return;m.hidden=!on;const b=m.previousElementSibling;b&&b.setAttribute('aria-expanded',String(on))};
 document.addEventListener('click',e=>{const b=e.target.closest('.edmb');document.querySelectorAll('.edmenu:not([hidden])').forEach(m=>{if(m!==(b&&b.nextElementSibling)&&!(e.target.closest('.edmenu')===m&&e.target.closest('.del')))edMenu(m,false)});
  if(b){const m=b.nextElementSibling;edMenu(m,m.hidden);if(!m.hidden){const f=m.querySelector('button');f&&f.focus()}}});

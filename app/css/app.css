@@ -400,14 +400,9 @@ body.dragging .board{scroll-snap-type:none}
 .qb:hover:not(:disabled){color:var(--ink);background-color:var(--card)}
 .qb.del{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.qb.del:hover:not(:disabled),.qb.del.sure{background-color:var(--red-bg);color:var(--red)}
 .qb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.edf .go{height:36px;min-height:36px;padding:0 18px}
 /* quiet buttons (delete, archive, cancel): no border until you point at them */
 .qb.quiet{border-color:transparent}.qb.quiet:hover:not(:disabled){border-color:var(--ln)}
 .qb.quiet.del{border-color:transparent;color:color-mix(in srgb,var(--red) 80%,var(--mut))}.qb.quiet.del:hover:not(:disabled),.qb.quiet.del.sure{border-color:color-mix(in srgb,var(--red) 35%,transparent)}
-.edf>.qb.quiet:first-child{margin-left:-6px}
-.edf .go kbd{margin-left:8px;font-size:10.5px;padding:1px 5px;background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.35);color:inherit}
-@media(pointer:coarse){.edf .go kbd{display:none}}
-@media(max-width:520px){.edf{gap:6px;flex-wrap:nowrap}.edp{flex:1;flex-wrap:nowrap}.edp .go{flex:1;height:44px}.edp .qb{flex:0 0 auto;height:44px}.edmb{height:44px!important;min-height:44px}}
 /* the card editor's "extra" box: fields you need now and then, folded away */
 .edx{border:1px solid var(--ln);border-radius:var(--r);background:color-mix(in srgb,var(--pane) 55%,transparent)}
 .edx>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:42px;font-size:13px;font-weight:600;color:var(--mut);border-radius:var(--r)}
@@ -765,7 +760,7 @@ form.edt{display:grid;gap:12px}
 .edck input{width:16px;height:16px;flex:none;accent-color:var(--blue)}
 .edck small{font-weight:400;opacity:.8}
 .edmore{position:relative}
-.edmb{width:40px;padding:0!important;justify-content:center}.edmb svg{width:18px;height:18px;fill:currentColor;stroke:none}
+
 .edmenu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:5;min-width:190px;padding:5px;display:grid;gap:2px;border:1px solid var(--ln);border-radius:var(--r2);background:light-dark(var(--card),var(--d132744,#132744));box-shadow:0 12px 30px var(--sh)}
 .edmenu[hidden]{display:none}
 .edmenu button{display:flex;align-items:center;gap:9px;width:100%;height:36px;min-height:36px;padding:0 10px;border:0;border-radius:calc(var(--r) - 2px);background:transparent;color:var(--ink);font-size:13px;font-weight:500;justify-content:flex-start;text-align:left}
@@ -773,3 +768,14 @@ form.edt{display:grid;gap:12px}
 .edmenu button svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .edmenu button.del{color:var(--red)}.edmenu button.del:hover,.edmenu button.del.sure{background:var(--red-bg)}
 @media(max-width:520px){.edmeta{grid-template-columns:1fr 1fr}.edtp{grid-template-columns:1fr!important}}
+
+/* footer buttons: one family. same height, corners, font and padding. save is the only filled one */
+.fb{height:38px;min-height:38px;padding:0 16px;border-radius:var(--r);font-size:13.5px;font-weight:600;border:1px solid var(--ln);background-color:transparent;color:var(--ink);gap:6px}
+.fb:hover:not(:disabled){background-color:light-dark(var(--card),rgba(255,255,255,.05));border-color:light-dark(#b6c6dd,var(--d33507a,#33507a))}
+.fb.go{background-color:var(--blue);border-color:var(--blue);color:var(--on-blue);min-width:92px}
+.fb.go:hover:not(:disabled){filter:brightness(1.08);background-color:var(--blue);border-color:var(--blue)}
+.fb:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.edmb{width:38px;padding:0}.edmb svg{width:18px;height:18px;fill:currentColor;stroke:none}
+.edmb[aria-expanded=true]{border-color:var(--blue);color:var(--blue)}
+.edp{gap:8px}
+@media(max-width:520px){.edf{flex-wrap:nowrap;gap:8px}.edp{flex:1;flex-wrap:nowrap}.fb{height:44px;min-height:44px}.edmb{width:44px}.edp .fb:not(.go){flex:0 0 auto}.edp .go{flex:1}}
