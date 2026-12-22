@@ -61,11 +61,16 @@ function boardDlg(b){
  ${edFoot({del:!!b,delId:'bdel',delLabel:'delete board',xId:'bx',save:b?'save':'create'})}</form>`);
  $('#bx').onclick=close;
  $('#bf').onsubmit=e=>{e.preventDefault();const name=$('#bn').value.trim();if(!name)return;
-  const desc=$('#bdesc').value.trim().slice(0,1500);if(b)put('b',{...(S.boards.get(b.id)||b),name,desc});else{const id=nid('b');S.cur=id;put('b',{id,name,desc,created:Date.now()})}close()};
+  const desc=$('#bdesc').value.trim().slice(0,1500);if(b)put('b',{...(S.boards.get(b.id)||b),name,desc});else{const id=nid('b');S.cur=id;put('b',{id,name,desc,created:Date.now()})}close();if(!b)philoToast()};
  if(b)$('#bdel').onclick=()=>{const btn=$('#bdel');const n=allTasksOf(b.id).length;
   if(!btn.dataset.sure){btn.dataset.sure=1;btn.lastChild.textContent=`tap again: delete board and its ${n} tasks`;btn.classList.add('sure');return}
   close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')};
 }
+/* after you make your first board: the app's one line, once, until you close it */
+function philoToast(){if(ls.get('wa-phtoast')||$('#phtoast'))return;ls.set('wa-phtoast','1');const e=document.createElement('div');e.id='phtoast';e.className='phtoast';e.setAttribute('role','status');
+ e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg><span><b>one folder is the truth. everything else is a window.</b><button type="button" class="lnk" data-philo>read the philosophy →</button></span><button type="button" class="ib phx" aria-label="close" title="close">${XSVG}</button>`;
+ document.body.append(e);const done=()=>{e.remove();document.body.classList.remove('phon')};e.querySelector('.phx').onclick=done;e.querySelector('[data-philo]').addEventListener('click',()=>setTimeout(done,0));
+ document.body.style.setProperty('--pht',e.offsetHeight+'px');document.body.classList.add('phon')}
 /* editor text boxes grow to fit their text, up to about 60% of the screen, then scroll */
 function taGrow(el){if(!el||!el.isConnected)return;el.style.height='auto';const mx=Math.max(160,innerHeight*.6),h=el.scrollHeight+2;el.style.height=Math.min(h,mx)+'px';el.style.overflowY=h>mx?'auto':'hidden'}
 document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('#dlg textarea[id]'))taGrow(e.target)});
