@@ -147,7 +147,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'search tasks',kw:'find filter',key:'/',grp:'open',run:()=>()=>$('#q').focus()},
   ...(F.q||F.t||F.o||F.e||F.p||F.d?[{label:'clear filters',kw:'reset search tag',grp:'open',run:()=>()=>$('#fclr').click()}]:[]),
   {label:dark?'switch to light mode':'switch to dark mode',kw:'theme dark light night',grp:'view',run:()=>()=>modeFlip()},
-  {label:W.classList.contains('nosb')?'show overview panel':'hide overview panel',kw:'sidebar left',grp:'view',run:()=>()=>$('#sb').click()},
+  {label:W.classList.contains('nosb')?'show left panel':'hide left panel',kw:'sidebar left overview panel',grp:'view',run:()=>()=>$('#sb').click()},
   {label:W.classList.contains('nort')?'show today list':'hide today list',kw:'right panel',grp:'view',run:()=>()=>$('#tdb').click()},
   {label:TL.open?'hide timeline':'show timeline',kw:'strip dates',grp:'view',key:'t',run:()=>()=>tlToggle()},
   ...ZM.map(([n,l])=>({label:`timeline: ${l}`,kw:'zoom range',grp:'view',meta:TL.z===n&&TL.open?'now':'',run:()=>()=>{TL.z=n;ls.set('wa-tz',String(n));tlSet(true)}})),
