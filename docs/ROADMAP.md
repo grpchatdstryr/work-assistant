@@ -21,6 +21,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
+- **memory for AI helpers (needs design first).** things every AI helper should know, kept as plain files in your data folder, never in the repo. ideas so far: a `memory/` folder with one `.md` per topic (about me, the tools I use, one per contract or client), a `/wa-memory` command that saves to the right file, notes about a person in that board's people file, and maybe a `memory/` per board.
 - **obsidian plugin.** use the board inside obsidian, on the same markdown files.
 - **AI-friendly cards.** a "done means" line, handoff notes and AI notes on each card, so an AI knows the rules. only you mark work done.
 - **"needs you" review lane.** a place for work an AI finished that waits on your ok.
