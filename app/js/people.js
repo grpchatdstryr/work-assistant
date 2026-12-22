@@ -54,15 +54,6 @@ function personDlg(id,bid,back){const b=bid?S.boards.get(bid):cur();if(!b)return
   close();const {file,...was}=p,linked=allTasksOf(b.id).filter(t=>pplOf(t).includes(id));pplDrop(b,id);linked.forEach(t=>put('t',{...t,people:pplOf(t).filter(k=>k!==id)}));
   toast('removed '+(was.name||id),()=>{pplPut(b.id,was);linked.forEach(t=>{const y=S.tasks.get(t.id);y&&put('t',{...y,people:[...new Set([...pplOf(y),id])]})})})}}
 
-/* the people box in the card editor: suggests this board's people as you type */
-function pplField(inp,box,b){const draw=()=>{const parts=inp.value.split(','),q=parts[parts.length-1].trim().toLowerCase(),have=parts.map(x=>x.trim().toLowerCase());
-  const l=pplAll(b).filter(p=>!have.includes(String(p.name).toLowerCase())&&(!q||String(p.name).toLowerCase().includes(q))).slice(0,8);
-  box.innerHTML=l.map(p=>`<button type="button" class="tgo" data-ppick="${esc(p.name)}" title="${esc(p.role||'')}">${esc(p.name)}</button>`).join('')+(q&&!pplGet(q,b)?`<span class="tgnew">new person: ${esc(parts[parts.length-1].trim())}</span>`:'')};
- inp.addEventListener('input',draw);inp.addEventListener('focus',draw);
- box.addEventListener('click',e=>{const x=e.target.closest('[data-ppick]');if(!x)return;const parts=inp.value.split(',').map(v=>v.trim()).filter(Boolean);
-  if(parts.length&&!/,\s*$/.test(inp.value)&&!pplGet(parts[parts.length-1],b))parts.pop();if(!parts.includes(x.dataset.ppick))parts.push(x.dataset.ppick);inp.value=parts.join(', ')+', ';draw();inp.focus()});
- box.innerHTML=''}
-
 /* people and inbox notes kept in this browser by an earlier version, when they were shared by every board.
  inbox notes go back to the board they came from; a person goes to each board whose cards link them,
  or to the first board. runs once, only for boards saved in this browser. */

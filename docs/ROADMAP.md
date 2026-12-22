@@ -17,7 +17,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **everyday writing commands.** `/wa-draft` writes a teams message or outlook email in your voice, `/wa-polish` fixes grammar and tightens your text. `/wa-help` lists every command, like a cli help screen.
 - **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
 - **ctrl/cmd + enter saves.** in every popup, from any box.
-- **cleaner card editor.** title on top, then status, priority, due date and plan (today or tomorrow) as one row of matching dropdowns. one label style everywhere. copy, archive and delete live in one "..." menu. cancel and save match, save is the only filled button.
+- **cleaner card editor.** title on top, then one line of pills: high, medium, low, today, tomorrow, stale. status and due date side by side, summary next to why it matters. tags and people are pills you add and remove (click a person to open them), energy is pills too. less used fields fold into "extra". copy, archive and delete live in one "..." menu, and cancel and save stay in view while you scroll.
 - **calmer top bar.** search, commands, inbox, today only and new task stay. today list, timeline, wins, dark mode and philosophy move into one "more" menu.
 - **side panel tidy-up.** "working with AI" replaces the old handoff steps, and it folds away with the hotkeys.
 - **fewer text sizes.** five shared sizes instead of about twenty, so everything lines up.

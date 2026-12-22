@@ -125,57 +125,80 @@ function taskDlg(id,pre){
  const t=id?S.tasks.get(id):{title:(pre&&pre.title)||'',status:'backlog',owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,...((pre&&pre.t)||{})};
  if(!t)return;
  const sel=(i,v,opts)=>`<select id="${i}">${opts.map(o=>{const[k,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
- const ta=(i,l,v,r=3)=>`<label>${l}<textarea id="${i}" rows="${r}">${esc(v)}</textarea></label>`;
+ const ta=(i,l,v,r=3,ph='')=>`<label>${l}<textarea id="${i}" rows="${r}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(v)}</textarea></label>`;
+ const en=({medium:'med','super easy':'easy','super-easy':'easy'})[t.energy]||t.energy||'';
+ const chipBox=(i,l,ph,v)=>`<div class="chw"><span class="flb" id="${i}-l">${l}</span><div class="chf" id="${i}-f"><input type="hidden" id="${i}" value="${esc(v)}"><input class="chq" id="${i}-q" maxlength="80" placeholder="${ph}" aria-labelledby="${i}-l"></div><div id="${i}-s" class="tgs" aria-label="suggestions"></div></div>`;
  open(`<h2>${id?'edit task':'new task'}</h2><form id="tf" class="edt">
  <label class="edtitle"><span class="flb">title</span><input id="t-title" required maxlength="160" placeholder="what needs doing" value="${esc(t.title)}"></label>
+ <div class="togs" role="group" aria-label="flags"><label class="tog tog-hi" title="high: red border on the card"><input type="checkbox" id="t-high" ${t.high?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>high</label><label class="tog tog-md" title="medium: orange border on the card"><input type="checkbox" id="t-med" ${isMed(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>medium</label><label class="tog tog-lo" title="low: a little grayer on the board"><input type="checkbox" id="t-low" ${isLow(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>low</label><span class="togd" aria-hidden="true"></span><label class="tog tog-td" title="show it on the today list on the right"><input type="checkbox" id="t-today" ${(id&&TDS.has(id))||(!id&&pre&&pre.today)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>today</label><label class="tog tog-tm" title="tomorrow: it moves to the today list tomorrow morning"><input type="checkbox" id="t-tmr" ${t&&isTmr(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg>tomorrow</label><label class="tog tog-st" title="mark stale: park it and come back later"><input type="checkbox" id="t-stale" ${t.staleMark?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M12 2v20m-8.5-15.5 17 11m0-11-17 11M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>stale</label></div>
  <div class="edmeta"><label><span class="flb">status</span>${sel('t-status',t.status,COLS)}</label>
-  <label><span class="flb">priority</span>${sel('t-pri',t.high?'high':isMed(t)?'med':isLow(t)?'low':'',[['','normal'],['high','high'],['med','medium'],['low','low']])}</label>
   <label><span class="flb">due</span><input id="t-due" type="date" value="${esc(validDue(t.due))}"></label>
-  <label><span class="flb">plan</span>${sel('t-plan',(id&&TDS.has(id))||(!id&&pre&&pre.today)?'today':t&&isTmr(t)?'tmr':'',[['','not planned'],['today','today'],['tmr','tomorrow']])}</label>
   <label class="own-f"><span class="flb">owner</span>${sel('t-owner',t.owner,OWNERS)}</label></div>
- <label><span class="flb">summary <small>shows on the card</small></span><input id="t-summary" maxlength="160" placeholder="one line: what and why" value="${esc(t.summary)}"></label>
- <label><span class="flb">why it matters <small>optional, shows in the what i did report</small></span><input id="t-why" maxlength="200" placeholder="the result you want, like: floor 3 works without dropouts" value="${esc(t.why||'')}"></label>
- ${ta('t-goal','<span class="flb">goal / context</span>',t.goal)}
+ <div class="g2 edtp"><label><span class="flb">summary <small>shows on the card</small></span><input id="t-summary" maxlength="160" placeholder="one line: what and why" value="${esc(t.summary)}"></label>
+  <label><span class="flb">why it matters <small>optional</small></span><input id="t-why" maxlength="200" placeholder="the result you want" title="shows in the what i did report" value="${esc(t.why||'')}"></label></div>
+ ${ta('t-goal','<span class="flb">goal / context</span>',t.goal,3,'notes, links, what you know so far')}
  <label><span class="flb">next step <small>one tiny first action</small></span><input id="t-next" maxlength="200" placeholder="like: open the file" value="${esc(t.next)}"></label>
  <label id="t-blk"${t.status==='blocked'||t.blockers?'':' hidden'}><span class="flb">blocked on <small>shows on the card</small></span><input id="t-blockers" placeholder="waiting on mike, need firewall access" maxlength="200" value="${esc(t.blockers)}"></label>
- <div class="g2 edtp"><div><label><span class="flb">tags <small>comma between</small></span><input id="t-tags" maxlength="200" value="${esc((t.tags||[]).join(', '))}"></label><div id="t-tgs" class="tgs" aria-label="your tags"></div></div>
-  <div><label><span class="flb">people <small>comma between</small></span><input id="t-ppl" maxlength="300" placeholder="who is involved" value="${esc(pplOf(t).map(k=>pplName(k,b)).join(', '))}"></label><div id="t-pps" class="tgs" aria-label="your people"></div>${pplLinks(t,b)}</div></div>
+ <div class="g2 edtp">${chipBox('t-tags','tags','add a tag',(t.tags||[]).join(', '))}${chipBox('t-ppl','people','add a person',pplOf(t).map(k=>pplName(k,b)).join(', '))}</div>
+ <div class="egw"><span class="flb">energy <small>what it takes</small></span><input type="hidden" id="t-energy" value="${esc(en)}"><span class="egs" role="radiogroup" aria-label="energy it takes">${[...ENGO,...(en&&!ENGO.includes(en)?[en]:[])].map(k=>`<button type="button" class="egc${en===k?' on':''}" role="radio" aria-checked="${en===k}" data-eg="${esc(k)}">${ENG[k]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ENG[k][1]}</svg>`:''}${esc(ENG[k]?ENG[k][0]:k)}</button>`).join('')}</span></div>
  <details class="edx" id="t-x"${EDX()?' open':''}><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>extra<span class="edxs" id="t-xs"></span></summary><div class="edxb">
- <div class="g2"><label><span class="flb">energy <small>what it takes</small></span>${(en=>sel('t-energy',en,[['','not set'],...ENGO.map(k=>[k,ENG[k][0]]),...(en&&!ENGO.includes(en)?[[en,en]]:[])]))(({medium:'med','super easy':'easy','super-easy':'easy'})[t.energy]||t.energy||'')}</label>
-  <label class="edck"><input type="checkbox" id="t-stale" ${t.staleMark?'checked':''}><span>mark stale <small>park it, come back later</small></span></label></div>
  ${ta('t-done','<span class="flb">done when <small>what finished looks like</small></span>',t.done,2)}
  ${ta('t-review','<span class="flb">review <small>results, links, what was checked</small></span>',t.review,3)}
  <div class="g2 own-f"><label><span class="flb">handoff from</span>${sel('t-from',t.from,OWNERS)}</label><label><span class="flb">handoff to</span>${sel('t-to',t.to,OWNERS)}</label></div>
  ${id?`<p class="dts"><span>created ${esc(crTxt(t)||'not known')}</span><span>updated ${esc(okUp(t)?fmtFull(t.updated):'not known')}</span><span>due ${esc(pd(t.due)?fmtD(t.due)+', '+pd(t.due).getFullYear():'none')}</span><span>done ${esc(hasDone(t)?fmtFull(t.doneAt)+(took(t)?' ('+took(t)+')':''):'not yet')}</span>${FILES.has(id)?`<span class="fpath" title="this card's file in the data folder. point an AI at it.">file: data/${esc(FILES.get(id))}</span>`:''}</p>`:''}</div></details><p id="terr" class="sm" role="alert"></p>
  ${edFoot({del:!!id,arc:id?(isArch(t)?'restore':'archive'):'',copy:true})}</form>`);
- {const pr=$('#t-pri'),mark=()=>pr.dataset.v=pr.value;pr.addEventListener('change',mark);mark()}
- const read=()=>({title:$('#t-title').value.trim(),status:$('#t-status').value,owner:$('#t-owner').value,due:validDue($('#t-due').value),summary:$('#t-summary').value.trim(),why:$('#t-why').value.trim(),goal:$('#t-goal').value.trim(),done:$('#t-done').value.trim(),next:$('#t-next').value.trim(),blockers:$('#t-blockers').value.trim(),review:$('#t-review').value.trim(),from:$('#t-from').value,to:$('#t-to').value,tags:[...new Set($('#t-tags').value.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean))],high:$('#t-pri').value==='high',med:$('#t-pri').value==='med',low:$('#t-pri').value==='low',staleMark:$('#t-stale').checked,tmr:$('#t-plan').value==='tmr'?(isTmr(t)?t.tmr:tmrDay()):'',energy:$('#t-energy').value,people:[...new Set($('#t-ppl').value.split(',').map(s=>s.trim()).filter(Boolean))]});
+ const TG=chipField({hid:$('#t-tags'),q:$('#t-tags-q'),field:$('#t-tags-f'),box:$('#t-tags-s'),norm:v=>v.toLowerCase(),name:'tag',
+   sugg:(q,have)=>tagSugg(b.id,q,have.map(x=>x.toLowerCase())),fresh:q=>q&&!tagCounts(b.id).has(q.toLowerCase())?'new tag: '+q.toLowerCase():''});
+ const PP=chipField({hid:$('#t-ppl'),q:$('#t-ppl-q'),field:$('#t-ppl-f'),box:$('#t-ppl-s'),norm:v=>v,name:'person',cls:v=>pplGet(v,b)?'ppl':'ppl new',icon:PSVG,
+   sugg:(q,have)=>pplAll(b).map(p=>String(p.name||p.id)).filter(n=>!have.some(h=>h.toLowerCase()===n.toLowerCase())&&(!q||n.toLowerCase().includes(q.toLowerCase()))).slice(0,8),
+   fresh:q=>q&&!pplGet(q,b)?'new person: '+q:'',
+   open:v=>{const p=pplGet(v,b);if(!p)return false;if(DIRTY&&DIRTY()){$('#terr').textContent='save the card first, then open the person.';return true}personDlg(p.id,b.id,id?()=>taskDlg(id):null);return true},
+   tip:v=>pplGet(v,b)?'open '+v:'new person, added when you save'});
+ const read=()=>({title:$('#t-title').value.trim(),status:$('#t-status').value,owner:$('#t-owner').value,due:validDue($('#t-due').value),summary:$('#t-summary').value.trim(),why:$('#t-why').value.trim(),goal:$('#t-goal').value.trim(),done:$('#t-done').value.trim(),next:$('#t-next').value.trim(),blockers:$('#t-blockers').value.trim(),review:$('#t-review').value.trim(),from:$('#t-from').value,to:$('#t-to').value,tags:[...new Set(TG.all().map(s=>s.toLowerCase()))],high:$('#t-high').checked,med:$('#t-med').checked&&!$('#t-high').checked,low:$('#t-low').checked&&!$('#t-high').checked&&!$('#t-med').checked,staleMark:$('#t-stale').checked,tmr:$('#t-tmr').checked?(isTmr(t)?t.tmr:tmrDay()):'',energy:$('#t-energy').value,people:[...new Set(PP.all())]});
+ {const P=['#t-high','#t-med','#t-low'];P.forEach(k=>$(k).addEventListener('change',()=>{if($(k).checked)P.forEach(o=>{if(o!==k)$(o).checked=false})}))}
+ $('#t-today').addEventListener('change',()=>{if($('#t-today').checked)$('#t-tmr').checked=false});
+ $('#t-tmr').addEventListener('change',()=>{if($('#t-tmr').checked)$('#t-today').checked=false});
+ document.querySelectorAll('#dlg [data-eg]').forEach(x=>x.onclick=()=>{const v=x.classList.contains('on')?'':x.dataset.eg;$('#t-energy').value=v;document.querySelectorAll('#dlg [data-eg]').forEach(y=>{const on=y.dataset.eg===v;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)})});
  $('#tx').onclick=()=>tryClose();
- {const ti=$('#t-tags'),box=$('#t-tgs'),bid=b.id;const draw=()=>{const parts=ti.value.split(','),cur0=parts[parts.length-1].trim().toLowerCase(),have=parts.slice(0,-1).map(x=>x.trim().toLowerCase()).filter(Boolean),l=tagSugg(bid,cur0,have);
-   box.innerHTML=l.map(g=>`<button type="button" class="tgo" data-tgpick="${esc(g)}">${esc(g)}</button>`).join('')+(cur0&&!tagCounts(bid).has(cur0)?`<span class="tgnew">new tag: ${esc(cur0)}</span>`:'')};
-  ti.addEventListener('input',draw);ti.addEventListener('focus',draw);
-  box.addEventListener('click',e=>{const x=e.target.closest('[data-tgpick]');if(!x)return;const parts=ti.value.split(',').map(v=>v.trim()).filter(Boolean);if(parts.length&&!tagCounts(bid).has(parts[parts.length-1].toLowerCase()))parts.pop();else if(ti.value.trim()&&!/,\s*$/.test(ti.value)&&parts.length&&!parts.slice(0,-1).includes(parts[parts.length-1])){const last=parts[parts.length-1].toLowerCase();if(x.dataset.tgpick.startsWith(last)&&last!==x.dataset.tgpick)parts.pop()}
-   if(!parts.includes(x.dataset.tgpick))parts.push(x.dataset.tgpick);ti.value=parts.join(', ')+', ';draw();ti.focus()});
-  draw()}{const snap=()=>JSON.stringify(read())+$('#t-plan').value;let s0=snap();DIRTY=()=>snap()!==s0;RESNAP=()=>{s0=snap()}}
+ {const snap=()=>JSON.stringify(read())+$('#t-today').checked;let s0=snap();DIRTY=()=>snap()!==s0;RESNAP=()=>{s0=snap()}}
  {const g=()=>document.querySelectorAll('#dlg textarea[id]').forEach(taGrow);g();requestAnimationFrame(g)}
  mdWire(id);
- {const x=$('#t-x'),xs=$('#t-xs'),sum=()=>{const f=[[$('#t-energy').value,'energy'],[$('#t-stale').checked,'stale'],[$('#t-done').value.trim(),'done when'],[$('#t-review').value.trim(),'review'],...(document.body.classList.contains('no-own')?[]:[[$('#t-from').value!=='Lead'||$('#t-to').value!=='Unassigned','handoff']])].filter(a=>a[0]).map(a=>a[1]);xs.textContent=f.length?f.join(' · '):''};
+ {const x=$('#t-x'),xs=$('#t-xs'),sum=()=>{const f=[[$('#t-done').value.trim(),'done when'],[$('#t-review').value.trim(),'review'],...(document.body.classList.contains('no-own')?[]:[[$('#t-from').value!=='Lead'||$('#t-to').value!=='Unassigned','handoff']])].filter(a=>a[0]).map(a=>a[1]);xs.textContent=f.length?f.join(' · '):''};
   sum();x.addEventListener('input',sum);x.addEventListener('change',sum);x.addEventListener('click',()=>setTimeout(sum,0));
   x.addEventListener('toggle',()=>{ls.set('wa-edx',x.open?'1':'');if(x.open)x.querySelectorAll('textarea[id]').forEach(taGrow)})}
  $('#t-status').addEventListener('change',()=>{const bl=$('#t-blk');if($('#t-status').value==='blocked'&&bl.hidden){bl.hidden=false;$('#t-blockers').focus()}});
  $('#tcopy').onclick=async()=>{const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}
   const txt=handoff({...t,...v},b);try{await navigator.clipboard.writeText(txt);toast(document.body.classList.contains('no-own')||v.to==='Unassigned'?'copied. paste it in a chat, an email or an AI':'copied. paste it to '+v.to.toLowerCase())}catch(e){$('#terr').textContent='copy was blocked. select and copy this:';const p=document.createElement('textarea');p.rows=8;p.value=txt;$('#terr').after(p);p.select()}};
- pplField($('#t-ppl'),$('#t-pps'),b);
- $('#dlg').querySelectorAll('[data-popen]').forEach(x=>x.onclick=()=>{if(DIRTY&&DIRTY()){$('#terr').textContent='save the card first, then open the person.';return}personDlg(x.dataset.popen,b.id,id?()=>taskDlg(id):null)});
  $('#tf').onsubmit=e=>{e.preventDefault();const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}v.people=pplIds(v.people,b);
   if(id){const moved=v.status!==t.status;NOBLK=true;put('t',{...t,...v,...(moved?{rank:rankAt(inCol(b.id,v.status),inCol(b.id,v.status).length)}:{})});NOBLK=false}
-  const want=$('#t-plan').value==='today';let tid=id;
+  const want=$('#t-today').checked;let tid=id;
   if(!id){tid=nid('t');const cs=inCol(b.id,v.status);put('t',{id:tid,board:b.id,...v,rank:rankAt(cs,0)});if(pre&&pre.inbox){const bb=S.boards.get(b.id)||b;inboxSet(bb,inboxOf(bb).filter(x=>x.id!==pre.inbox))}}
   const l=todayIds(S.boards.get(b.id)||b);if(want!==l.includes(tid))setToday(b,want?[...l,tid]:l.filter(x=>x!==tid));close()};
  if(id)$('#tarc').onclick=()=>{close();isArch(t)?restoreTask(t):archiveTask(t)};
  if(id)$('#tdel').onclick=()=>{const x=$('#tdel');if(!x.dataset.sure){x.dataset.sure=1;x.lastChild.textContent='tap again to delete';x.classList.add('sure');return}close();drop('t',id);toast('task deleted')};
 }
 /* the row of buttons at the bottom of an editor: quiet ones on the left, cancel and save on the right */
+/* tags and people in the card editor: pills you can remove, a box to add one, suggestions while you type.
+ the hidden input keeps "a, b, c" so saving works as before. o.open(v) returns true when it handled a pill click. */
+const PSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+function chipField(o){const h=o.hid,q=o.q,f=o.field,box=o.box;
+ const vals=()=>h.value.split(',').map(x=>x.trim()).filter(Boolean),has=(l,v)=>l.some(x=>x.toLowerCase()===v.toLowerCase());
+ const draw=()=>{f.querySelectorAll('.chip').forEach(x=>x.remove());vals().forEach(v=>{const c=document.createElement('span');c.className='chip'+(o.cls?' '+o.cls(v):'');
+   c.innerHTML=`<button type="button" class="chn" data-v="${esc(v)}"${o.tip?` title="${esc(o.tip(v))}"`:''}>${typeof o.icon==='function'?o.icon(v):o.icon||''}<span>${esc(v)}</span></button><button type="button" class="chx" data-x="${esc(v)}" aria-label="remove ${esc(v)}" title="remove">${XSVG}</button>`;f.insertBefore(c,q)})};
+ const add=v=>{v=o.norm(String(v).trim());if(!v)return;const l=vals();if(!has(l,v))h.value=[...l,v].join(', ');draw()};
+ const sug=()=>{if(document.activeElement!==q){box.innerHTML='';return}const k=q.value.trim(),l=o.sugg(k,vals()),n=o.fresh(k);
+   box.innerHTML=l.map(g=>`<button type="button" class="tgo" data-pick="${esc(g)}">${esc(g)}</button>`).join('')+(n?`<span class="tgnew">${esc(n)}, enter adds it</span>`:'')};
+ const commit=()=>{const v=q.value;q.value='';v.split(',').forEach(add)};
+ q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&q.value.trim()){e.preventDefault();commit();sug()}
+  else if(e.key===','){e.preventDefault();commit();sug()}
+  else if(e.key==='Backspace'&&!q.value){const l=vals();if(l.length){h.value=l.slice(0,-1).join(', ');draw();sug()}}});
+ q.addEventListener('input',()=>{if(q.value.includes(',')){const p=q.value.split(',');q.value=p.pop();p.forEach(add)}sug()});
+ q.addEventListener('focus',sug);q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&document.contains(q)){if(q.value.trim())commit();box.innerHTML=''}},150));
+ box.addEventListener('mousedown',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()});
+ box.addEventListener('click',e=>{const x=e.target.closest('[data-pick]');if(!x)return;q.value='';add(x.dataset.pick);q.focus();sug()});
+ f.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){h.value=vals().filter(v=>v!==x.dataset.x).join(', ');draw();q.focus();return}
+  const n=e.target.closest('.chn');if(n&&o.open&&o.open(n.dataset.v))return;if(!e.target.closest('button'))q.focus()});
+ draw();return{all:()=>[...vals(),...q.value.split(',').map(x=>o.norm(x.trim())).filter(Boolean)]}}
 const EDX=()=>ls.get('wa-edx')==='1';
 const SVGD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
 const SVGA='<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>';
@@ -193,7 +216,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('.edmb');document
 /* ctrl/cmd + enter saves the open popup, from any box in it */
 document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;const d=$('#dlg');if(!d||d.hidden)return;const f=d.querySelector('form');if(!f)return;const sb=f.querySelector('button.go:not([type=button])');if(sb&&sb.disabled)return;e.preventDefault();f.requestSubmit()});
 /* the people on a card, as buttons: open one to read or add notes about them */
-function pplLinks(t,b){const l=pplOf(t).map(k=>pplGet(k,b)).filter(Boolean);return l.length?`<div class="tgs ppls" aria-label="open a person">${l.map(p=>`<button type="button" class="pill ppl pplo" data-popen="${esc(p.id)}" title="${esc(p.role?p.role+' · ':'')}open ${esc(p.name||p.id)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>${esc(p.name||p.id)}</button>`).join('')}</div>`:''}
 function handoff(t,b){
  const own=!document.body.classList.contains('no-own');
  const L=[`card: ${t.title}`,...(own?[`from: ${t.from} → to: ${t.to}`]:[]),...(t.why?[`why: ${t.why}`]:[]),`board: ${b.name} · status: ${CN[t.status]}${t.high?' · HIGH PRIORITY':isMed(t)?' · medium priority':''}${own?' · owner: '+t.owner:''}${validDue(t.due)?' · due: '+t.due:''}`,''];
