@@ -799,6 +799,18 @@ read `INDEX.md` first: one line per card. the repo's `AGENTS.md` explains the fo
 - `backup/`: old json boards and old shared people and inbox folders, kept after they moved
 
 you, or an AI, can edit these files by hand. the app picks up changes within a few seconds.
+
+## for AI helpers
+
+the short version of the rules (the full ones: https://github.com/grpchatdstryr/work-assistant/blob/main/AGENTS.md):
+
+- read `INDEX.md`, then only the card files you need. stay on the board you were given.
+- new card: a new `.md` file in that board's `cards/` folder with `title:` and `status:`. leave out `rank`, it goes on top.
+- moving a card: change `status` and delete its `rank:` line.
+- your finished work goes to `review`, with a `## review` section. the person moves it to `done`.
+- never delete files, never write secrets, never edit `INDEX.md`.
+- write like a helpful teammate: short, plain, to the point.
+  https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
 """
 
 

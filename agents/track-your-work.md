@@ -1,0 +1,55 @@
+# track your work: use the board from another project
+
+the idea: you open a code project in vs code (or any editor with an AI agent).
+the agent does the work in that project, and tracks it on your work assistant board while it goes.
+you watch the board, and nothing gets lost in a chat window.
+
+## set it up once (about 5 minutes)
+
+**1. let the agent see your board folder.**
+the board is a folder of markdown files: `data/` next to `serve.py`, or the folder you picked in the mac app.
+
+in vs code: **file → add folder to workspace…** and pick that folder. now the agent can read and edit
+both your project and your board. (save it with **file → save workspace as…** so it stays.)
+
+**2. tell the agent about it.** paste this into your project's agent instructions file.
+most agents read `AGENTS.md` at the top of the project. claude code reads `CLAUDE.md`.
+github copilot also reads `.github/copilot-instructions.md`. one of them is enough.
+
+```markdown
+## task tracking
+
+my tasks for this project live on my work assistant board, not in this repo.
+
+- board folder: <your board folder>          (like ~/work-assistant/data)
+- board: <board name>                        (only use this board)
+- before you start: read `<board folder>/INDEX.md`, then the card for this work.
+  no card yet? make one. the format is in the work assistant AGENTS.md:
+  https://github.com/grpchatdstryr/work-assistant/blob/main/AGENTS.md
+- while you work, follow the worker role:
+  https://github.com/grpchatdstryr/work-assistant/blob/main/agents/roles/worker.md
+- write card text the way this guide says:
+  https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
+- when you finish, put your work in `review`. i move it to done.
+```
+
+fill in the two `<...>` lines. if your agent can't open web links, copy the `agents/` folder
+from this repo next to your board folder and point at those files instead.
+
+## what it looks like day to day
+
+you: "fix the login timeout bug"
+
+the agent:
+1. reads `INDEX.md`, finds the card "fix the login timeout", sets it to `progress`
+2. does the work in your project, keeping the card's `next` step current
+3. if it's stuck, sets the card to `blocked` with a one-line reason, and asks you
+4. when done, writes `## review` (what changed, how it was tested, the commit) and moves the card to `review`
+
+you see each step on the board within a few seconds, without asking.
+
+## good to know
+
+- **one board per project** keeps it simple. tell the agent the board name so it never wanders.
+- **the app must be running** (`serve.py` or the mac app) to see changes live. the files work either way.
+- **the agent never needs secrets in cards.** if it asks to write one there, say no.

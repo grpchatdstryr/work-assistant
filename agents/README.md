@@ -1,0 +1,36 @@
+# agents: how AI helpers work with your board
+
+this folder is for AI assistants (claude, copilot, codex, chatgpt, any of them) and for you.
+it says what each kind of helper does, how it writes, and how it keeps the board up to date.
+plain markdown, so a person can read it too, and change it.
+
+start with [AGENTS.md](../AGENTS.md) at the top of the repo. it explains the card files. this folder adds the rest.
+
+## what's here
+
+| file | what it's for |
+| --- | --- |
+| [writing.md](writing.md) | how to write anything a person reads: cards, reports, notes. read this first, always. |
+| [roles/assigner.md](roles/assigner.md) | turns notes, asks and meeting scraps into clear cards |
+| [roles/worker.md](roles/worker.md) | picks up one card, does the work, and tracks it on the card as it goes |
+| [roles/board-updater.md](roles/board-updater.md) | keeps the board true: moves cards, writes short review notes, spots stale work |
+| [messages/teams.md](messages/teams.md) | how to write a microsoft teams message when asked |
+| [messages/outlook.md](messages/outlook.md) | how to write an outlook email when asked |
+| [track-your-work.md](track-your-work.md) | use the board from another project in vs code: the agent does the work and tracks it here |
+
+## how to use a role
+
+a role is a job description, not a program. any AI tool can play any role. tell it which one:
+
+> read agents/writing.md and agents/roles/worker.md, then work on the card "upgrade the core switch".
+
+one helper can switch roles in one chat. you don't need three separate AIs.
+
+## the rules that never change
+
+1. **you decide what's done.** a helper moves its work to `review`. only you move it to `done`, unless you say so.
+2. **stay on one board.** cards, people, the inbox and reports belong to one board. a helper never mixes boards.
+3. **don't delete.** set a card to done, or ask. deleted things are hard to get back.
+4. **no secrets in cards.** no passwords, keys or tokens. name them ("the vpn key in the vault"), never paste them.
+5. **write for a person.** short, plain, to the point. [writing.md](writing.md) has the details.
+6. **when unsure, ask.** a one-line question beats a wrong guess.

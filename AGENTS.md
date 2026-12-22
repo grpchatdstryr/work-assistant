@@ -3,6 +3,10 @@
 you're an AI working in this repo. read this file first, then only the files your task needs.
 it's short on purpose, so you spend as few tokens as possible getting oriented.
 
+**before you write anything a person will read** (card text, a report, a message), read [agents/writing.md](agents/writing.md).
+if the person gave you a role (assigner, worker, board updater), read its file in [agents/roles/](agents/roles/).
+[agents/README.md](agents/README.md) lists them all, plus how to track work from another project in vs code.
+
 ## 1. if your job is the user's work (cards, people, inbox)
 
 the data lives in `data/` (made by `serve.py`, kept out of git). start here:
@@ -61,17 +65,17 @@ results, links, what was checked.
 - `priority`: `high`, `medium` or `low`. leave it out for normal.
 - `people` lists person ids: the file names in the same board's `people/` folder, without `.md`.
 - times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
-- fields left out get their empty default. keys you don't know (like `rank`, `energy`, `doneAt`) are the app's: keep them as they are.
+- fields left out get their empty default. keys you don't know (like `energy`, `doneAt`) are the app's: keep them as they are. `rank` is the card's place in its column (lower is higher up).
 - text before the first `## done when` or `## review` heading is the goal / context.
 
 ### rules for editing
 
 - **change a card:** edit its file. keep the frontmatter between the two `---` lines.
-- **move a card:** change `status`. to move it to another board, move the file into that board's `cards/` folder. people belong to one board, so add any people it links to that board's `people/` folder too.
+- **move a card:** change `status`, and delete its `rank:` line so it lands at the top of the new column. to move it to another board, move the file into that board's `cards/` folder. people belong to one board, so add any people it links to that board's `people/` folder too.
 - **everything is per board:** cards, people, the inbox and reports all live inside a board's folder. one person who works on two boards has a file in each.
 - **boards:** a folder with a `board.md` (at least `name:`) and a `cards/` folder. the folder name is set when the board is made and stays when the board is renamed.
-- **new card:** add a `.md` file in a board's `cards/` folder with at least `title:` and `status:`. no id needed: the file name becomes its id.
-- **finished:** set `status: done`. the user may want to check it first, so `review` is often the better column for your work.
+- **new card:** add a `.md` file in a board's `cards/` folder with at least `title:` and `status:`. no id needed: the file name becomes its id. leave out `rank`: a card with no rank shows at the top of its column (newest `created` first), and the app gives it one the next time it saves.
+- **finished:** set `status: review` and fill in `## review`. the user moves it to `done` unless they told you to.
 - **delete:** don't. set `status: done`, or ask the user. the app keeps deleted files in `data/trash/`.
 - **never edit `data/INDEX.md`**; it's rebuilt for you. never put passwords, keys or secrets in a card.
 - a file the app can't read is skipped (not deleted) and named in a "heads up" line in the app and in `INDEX.md`. fix the file and it comes back.
@@ -106,6 +110,8 @@ tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test
 tools/test_folder.js checks js/folder.js writes the same files as serve.py: node tools/test_folder.js
 src-tauri/        the mac desktop app wrapper (rust). docs/desktop-app.md explains it
 docs/             philosophy, roadmap, hub design, security notes
+agents/           for AI helpers: how to write, roles (assigner, worker, board updater), teams and outlook messages
+CLAUDE.md         points claude code at this file
 ```
 
 - the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
