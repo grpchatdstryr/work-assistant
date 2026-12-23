@@ -31,8 +31,8 @@ const clFresh=(s,bid)=>clParts(s,bid).map(p=>typeof p==='string'?p:p.t&&/\|/.tes
 function clOpen(id){const t=S.tasks.get(id);if(!t)return;const from=$('#tf')&&$('#tf').dataset.tid;
  if(!$('#dlg').hidden&&DIRTY&&DIRTY()){const e=$('#terr');if(e){e.textContent='save the card first, then open the other one.';e.scrollIntoView({block:'nearest'})}return}
  taskDlg(id,null,from&&from!==id?()=>taskDlg(from):null)}
-document.addEventListener('click',e=>{const a=e.target.closest('[data-cl]');if(!a)return;e.preventDefault();e.stopPropagation();if(Date.now()<noClickUntil)return;clOpen(a.dataset.cl)},true);
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.ctrlKey||e.metaKey||!e.target.matches||!e.target.matches('a[data-cl]'))return;e.preventDefault();e.stopPropagation();clOpen(e.target.dataset.cl)},true);
+document.addEventListener('click',e=>{const a=e.target.closest('[data-cl]');if(!a)return;e.preventDefault();e.stopImmediatePropagation();/* or the next step line would open for editing too */if(Date.now()<noClickUntil)return;clOpen(a.dataset.cl)},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.ctrlKey||e.metaKey||!e.target.matches||!e.target.matches('a[data-cl]'))return;e.preventDefault();e.stopImmediatePropagation();clOpen(e.target.dataset.cl)},true);
 
 /* one-line boxes show their links as links until you click in, like the big text boxes do */
 function clWire(ids){ids.forEach(id=>{const i=document.getElementById(id);if(!i)return;const v=document.createElement('div');v.className='mdv clv';v.tabIndex=0;v.setAttribute('role','button');v.setAttribute('aria-label','text with a card link, click to edit');v.hidden=true;i.after(v);
