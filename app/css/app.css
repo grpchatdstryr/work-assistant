@@ -231,9 +231,13 @@ span.tle{border:1px solid var(--ln);background:var(--card);line-height:20px}
 .pill.st{color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln)}
 .pill.st-progress,.pill.st-review{color:var(--blue)}.pill.st-blocked{color:var(--red)}
 .pill.tdp{color:var(--orn);background:var(--orn-bg);box-shadow:inset 0 0 0 1px var(--orn-ln)}
-.pill.stl{color:var(--mut);background:var(--pane)}
-.card.stale{opacity:.7;filter:grayscale(.7)}
-.card.stale:hover,.card.stale:focus-visible{opacity:1;filter:none}
+.pill.stl{color:light-dark(#7d4f2c,#d8b898);background:light-dark(#f0e2d6,#3a2d24)}
+/* stale = it got old: warm and dusty. later = you said not now: plain gray and quieter. point at either to see it normally */
+.card.stale{opacity:.85;filter:grayscale(.9) sepia(.55);border-style:dashed;border-color:color-mix(in srgb,var(--mut) 55%,transparent)}
+.card.later{opacity:.55;filter:grayscale(1)}
+.card:is(.stale,.later):hover,.card:is(.stale,.later):focus-visible,.card:is(.stale,.later):focus-within{opacity:1;filter:none}
+.pill.ltr{color:light-dark(#50565f,#b9bec6);background:light-dark(#e6e8eb,#33363b)}
+.dot.ltd:not(:hover){opacity:.4;filter:grayscale(1)}
 .dot.tdy{filter:drop-shadow(0 0 5px var(--orn)) drop-shadow(0 0 2px var(--orn))}
 .lg.t{background:var(--orn);box-shadow:0 0 5px 1px var(--orn)}
 .tlhl{position:absolute;top:0;bottom:16px;min-width:3px;background:color-mix(in srgb,var(--blue) 18%,transparent);border-left:1px solid var(--blue);border-right:1px solid var(--blue);border-radius:4px;pointer-events:none;z-index:4}
@@ -273,6 +277,14 @@ kbd{font:600 var(--fs-xs)/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:
 .tc-red{--tf:light-dark(#c0213a,#e8939c);--tb:light-dark(#fde2e6,#3b2026)}
 .tc-pink{--tf:light-dark(#b3246e,#e39ac0);--tb:light-dark(#fde0ef,#3a2030)}
 .tc-purple{--tf:light-dark(#6a3fc8,#b9a6ec);--tb:light-dark(#ebe2ff,#2a2444)}
+.tc-yellow{--tf:light-dark(#6f6200,#ebe27a);--tb:light-dark(#fbf6b8,#38350f)}
+.tc-lime{--tf:light-dark(#4d6b00,#bfd873);--tb:light-dark(#ebf6c4,#2b3512)}
+.tc-mint{--tf:light-dark(#0a7550,#80dcb4);--tb:light-dark(#d0f6e5,#123a2b)}
+.tc-sky{--tf:light-dark(#0a6c96,#7fcdf0);--tb:light-dark(#d6f0fc,#143647)}
+.tc-indigo{--tf:light-dark(#4348c9,#a0a8f5);--tb:light-dark(#e3e5ff,#232752)}
+.tc-plum{--tf:light-dark(#97309b,#dc9be0);--tb:light-dark(#f9e0fa,#3a1f3e)}
+.tc-brown{--tf:light-dark(#7d4f2c,#c9a486);--tb:light-dark(#f0e2d6,#352820)}
+.tc-gray{--tf:light-dark(#50565f,#b9bec6);--tb:light-dark(#e6e8eb,#33363b)}
 .pill.tg[class*="tc-"]{color:var(--tf);background:var(--tb);box-shadow:none}
 .pill.tg{display:inline-flex;align-items:center;gap:4px}
 .tic{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -421,7 +433,7 @@ button.pill.ppl.pplo:hover,.card .pill.ppl[data-pid]:hover{color:var(--blue);box
 @media(pointer:coarse){.sw .qk{display:none}}#q::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
 .tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tgs:empty{display:none}
 .tgo{height:30px;min-height:30px;padding:0 10px;font-size:var(--fs-sm);border-radius:99px;background:transparent;color:var(--ink)}.tgo:hover{border-color:var(--blue);color:var(--blue)}
-.tgnew{font-size:var(--fs-sm);color:var(--mut);align-self:center}
+.tgo.on{border-color:var(--blue);color:var(--blue);background:var(--blue-bg)}.tgo.tgn{border-style:dashed}.tgo kbd{margin-left:2px}
 .qahs{display:flex;align-items:center;flex-wrap:wrap;gap:4px}.qahs .lnk{min-height:28px;height:28px;font-size:var(--fs-sm)}
 @media(max-width:520px){.qaf{flex-wrap:wrap!important}.qaf .sp{display:none}.qaf #qa-x{order:3;flex:0 0 auto}.qaf #qa-go{order:4;flex:1 1 50%}.qaf .qak{flex:1 0 50%;justify-content:flex-end}}
 .qaf .qak{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);color:var(--mut);cursor:pointer}.qaf .qak input{width:16px;height:16px;min-height:16px;margin:0}
@@ -608,8 +620,8 @@ a.lk:hover{text-decoration:underline}
 a.lk svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 
 /* low priority: a little grayer than normal, less faded than stale */
-.card.lo:not(.stale){opacity:.9;filter:grayscale(.35)}
-.card.lo:not(.stale) .ct{color:light-dark(#3d4e66,var(--dc3cfe0,#c3cfe0))}
+.card.lo:not(.stale,.later){opacity:.9;filter:grayscale(.35)}
+.card.lo:not(.stale,.later) .ct{color:light-dark(#3d4e66,var(--dc3cfe0,#c3cfe0))}
 .card.lo:hover,.card.lo:focus-visible{opacity:1;filter:none}
 .lob{color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln);font-weight:600}
 
@@ -789,7 +801,8 @@ form.edt .edtitle input{font-weight:600}
 .tog:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
 .tog:has(input:checked){color:var(--blue);background:var(--blue-bg);border-color:transparent}
 .tog-hi:has(input:checked){color:var(--red);background:var(--red-bg)}
-.tog-st:has(input:checked){color:light-dark(#3f6d8a,var(--d9cc8e6,#9cc8e6));background:light-dark(#e6f1f8,var(--d1b3448,#1b3448))}
+.tog-st:has(input:checked){color:light-dark(#7d4f2c,#d8b898);background:light-dark(#f0e2d6,#3a2d24)}
+.tog-lt:has(input:checked){color:light-dark(#50565f,#c6cad1);background:light-dark(#e0e3e7,#3a3d43)}
 .tog-lo:has(input:checked){color:light-dark(#4d5f78,var(--db7c5da,#b7c5da));background:light-dark(#e8edf4,var(--d22344f,#22344f))}
 .tog-td:has(input:checked){color:var(--orn);background:var(--orn-bg)}
 .tog-tm:has(input:checked){color:var(--orn);background:transparent;border-color:var(--orn-ln)}
@@ -928,3 +941,28 @@ form.edt .edf{margin-top:0}
 .menu button:hover,.menu button:focus-visible{background-color:var(--hov)}
 /* text that gets cut with ... keeps room for letters that hang down (g, y, p, j) */
 button>span,button .lbl,.bmc b,.col h3.ph .edn,.ckl2,.pplb b,.pplb small{line-height:1.3}
+/* links to other cards */
+a.lk.cl{cursor:pointer;gap:5px;padding:0 6px 0 5px}a.lk.cl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+a.lk.cl.dn{color:var(--mut);background:light-dark(#eef2f8,rgba(255,255,255,.07))}
+.clno{color:var(--mut);text-decoration:underline dotted;text-underline-offset:3px}
+.clb{display:grid;gap:6px}.clb>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}form.edt .clb a.lk{font-size:var(--fs-md)}.clb small{font-size:var(--fs-xs);color:var(--mut);margin-right:6px}
+.clv{min-height:var(--h);display:flex;flex-wrap:wrap;align-items:center;white-space:pre-wrap}
+.clp{position:fixed;right:auto;min-width:0;z-index:45}
+.clp .qdi svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--mut)}
+.clq{padding:7px 8px;color:var(--mut);font-size:var(--fs-sm)}
+/* card id beside "edit task" */
+.edh{flex-wrap:nowrap}
+.cid{height:24px;min-height:24px;padding:0 8px;gap:5px;border-radius:99px;border-color:transparent;background:transparent;color:var(--mut);font:500 var(--fs-xs)/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;flex:0 1 auto}
+.cid span{overflow:hidden;text-overflow:ellipsis}.cid svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cid:hover:not(:disabled){color:var(--blue);background:var(--blue-bg);border-color:transparent}
+/* the editor's edge follows the priority pills. stale and later tint all of it, the same way they tint the card */
+#dlg .box[data-tone]{transition:border-color .2s,box-shadow .2s,filter .25s;--tone:transparent}
+#dlg .box[data-tone=hi]{--tone:var(--red)}
+#dlg .box[data-tone=md]{--tone:light-dark(#d9a400,#ecc94b)}
+#dlg .box[data-tone=md] .tog-md:has(input:checked){color:light-dark(#7a5c00,var(--tone));background:color-mix(in srgb,var(--tone) 18%,transparent)}
+#dlg .box[data-tone=lo]{--tone:light-dark(#9aa8bc,#6f8099)}
+#dlg .box:is([data-tone=hi],[data-tone=md],[data-tone=lo]){border-color:var(--tone);box-shadow:0 0 0 1px var(--tone),0 0 26px color-mix(in srgb,var(--tone) 22%,transparent),0 22px 56px var(--sh)}
+#dlg .box[data-tone=lo]{box-shadow:0 22px 56px var(--sh)}
+#dlg .box[data-tone=stale]{filter:grayscale(.9) sepia(.55)}
+#dlg .box[data-tone=later]{filter:grayscale(1)}
+@media(prefers-reduced-motion:reduce){#dlg .box[data-tone]{transition:none}}

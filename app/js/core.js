@@ -19,7 +19,9 @@ function msInfo(x){if(!x||!/^https?:$/.test(x.protocol))return null;const h=x.ho
  r.n=r.n.slice(0,60);return r}
 const msA=(x,cls='')=>{const m=msInfo(x);if(!m)return '';return `<a class="lk ms ms-${m.k}${cls}" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(MSA[m.k][1]+': '+x.href)}"><span class="msi" aria-hidden="true">${m.l}</span><span class="msn">${esc(m.n)}</span></a>`};
 /* text with links shown as short safe links: http and https only, everything else escaped. obsidian:// links get their own chip row (obChips) */
-const lnk=s=>{s=String(s??'');const re=/https?:\/\/[^\s<>"'`]+/gi,out=[];s=noOb(s);let last=0,m;
+/* links to other cards ([[card]], see text.js) show the card's name */
+const lnk=s=>clParts(noOb(s)).map(p=>typeof p==='string'?lnkUrl(p):clA(p)).join('');
+const lnkUrl=s=>{const re=/https?:\/\/[^\s<>"'`]+/gi,out=[];let last=0,m;
  while((m=re.exec(s))){const u=m[0].replace(/[.,;:!?)\]}]+$/,'');out.push(esc(s.slice(last,m.index)));let x=null;try{x=new URL(u)}catch(e){}
   if(x&&msInfo(x))out.push(msA(x));
   else if(x&&(x.protocol==='http:'||x.protocol==='https:'))out.push(`<a class="lk" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(x.href)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>${esc(x.hostname.replace(/^www\./,''))}</a>`);else out.push(esc(u));
@@ -82,17 +84,20 @@ const dtsTip=t=>[crTxt(t)&&'created '+crTxt(t),okUp(t)&&'updated '+ago(t.updated
 const donePill=t=>{const k=took(t);return `<span class="pill due dnp">done ${fmtDate(new Date(t.doneAt))}${k?' · '+k:''}</span>`};
 let TLR={start:today0(),N:30},TDS=new Set();
 const todayIds=b=>(Array.isArray(b&&b.today)?b.today:[]).filter(id=>{const t=S.tasks.get(id);return t&&t.board===b.id&&!isArch(t)});
-function setToday(b,l){if(S.ro||!b)return;const x=S.boards.get(b.id)||b;put('b',{...x,today:[...new Set(l)]});l.forEach(id=>{const t=S.tasks.get(id);if(t&&t.tmr)put('t',{...t,tmr:''})})}
+function setToday(b,l){if(S.ro||!b)return;const x=S.boards.get(b.id)||b;put('b',{...x,today:[...new Set(l)]});l.forEach(id=>{const t=S.tasks.get(id);if(t&&(t.tmr||t.later))put('t',{...t,tmr:'',later:false})})}
 /* tomorrow: t.tmr is the day it moves to today (yyyy-mm-dd). on that day or later it lands on the today list */
 const tmrDay=()=>isoD(addD(today0(),1)),isTmr=t=>typeof t.tmr==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.tmr)&&t.tmr>isoD(today0());
-function setTmr(t,on){if(S.ro||!t)return;const b=S.boards.get(t.board);if(on&&b&&todayIds(b).includes(t.id)){const x=S.boards.get(b.id);put('b',{...x,today:(x.today||[]).filter(i=>i!==t.id)})}put('t',{...(S.tasks.get(t.id)||t),tmr:on?tmrDay():''})}
+function setTmr(t,on){if(S.ro||!t)return;const b=S.boards.get(t.board);if(on&&b&&todayIds(b).includes(t.id)){const x=S.boards.get(b.id);put('b',{...x,today:(x.today||[]).filter(i=>i!==t.id)})}put('t',{...(S.tasks.get(t.id)||t),tmr:on?tmrDay():'',...(on?{later:false}:{})})}
+/* later: you chose "not now". the card fades, never counts as stale, and leaves today and tomorrow */
+const isLater=t=>t.later===true&&t.status!=='done';
+function setLater(t,on){if(S.ro||!t)return;const b=S.boards.get(t.board);if(on&&b&&todayIds(b).includes(t.id))put('b',{...b,today:(b.today||[]).filter(i=>i!==t.id)});put('t',{...(S.tasks.get(t.id)||t),later:!!on,...(on?{tmr:'',staleMark:false}:{})})}
 let ROLL=0;function tmrRoll(){if(ROLL||S.ro)return;const dk=isoD(today0()),due=[...S.tasks.values()].filter(t=>typeof t.tmr==='string'&&t.tmr&&t.tmr<=dk);if(!due.length)return;ROLL=1;try{due.forEach(t=>{const b=S.boards.get(t.board);if(b&&!isArch(t)){const x=S.boards.get(b.id);put('b',{...x,today:[...new Set([...(Array.isArray(x.today)?x.today:[]),t.id])]})}put('t',{...S.tasks.get(t.id),tmr:''})})}finally{ROLL=0}}
 {let dk=isoD(today0());const chk=()=>{if(isoD(today0())!==dk){dk=isoD(today0());render()}};setInterval(chk,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}
 const isMed=t=>!t.high&&t.med===true;
 const isLow=t=>!t.high&&!isMed(t)&&t.low===true;
 const prio=t=>t.high?'high':isMed(t)?'medium':isLow(t)?'low':'normal';
 const PRW={high:3,medium:2,normal:1,low:0};
-const isStale=t=>t.status!=='done'&&t.status!=='blocked'&&(!!t.staleMark||(typeof t.updated==='number'&&Date.now()-t.updated>7*864e5));
+const isStale=t=>t.status!=='done'&&t.status!=='blocked'&&!t.later&&(!!t.staleMark||(typeof t.updated==='number'&&Date.now()-t.updated>7*864e5));
 const isOD=t=>{const d=pd(t.due);return !!d&&t.status!=='done'&&d<today0()};
 
 function theme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;

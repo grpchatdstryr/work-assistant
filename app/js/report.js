@@ -11,9 +11,9 @@ function rpData(){const a=pd(RP.from),z=pd(RP.to);if(!a||!z)return null;const lo
   return {b,fin,wk}}).filter(g=>g.fin.length||g.wk.length)}
 const rpDay=s=>{const d=pd(s);return d?fmtDate(d)+', '+d.getFullYear():s};
 function rpText(){const g=rpData();if(!g)return '';const nf=g.reduce((n,x)=>n+x.fin.length,0),nw=g.reduce((n,x)=>n+x.wk.length,0);
- const one=s=>String(s||'').replace(/\s+/g,' ').trim();
+ let bid='';const one=s=>clTxt(s,bid).replace(/\s+/g,' ').trim();
  const L=[`# what i did: ${rpDay(RP.from)} to ${rpDay(RP.to)}`,'',g.length?`${nf} finished, ${nw} worked on${g.length>1?`, across ${g.length} boards`:''}.`:'nothing finished or worked on in these dates.'];
- g.forEach(({b,fin,wk})=>{L.push('',`## ${one(b.name)}`);
+ g.forEach(({b,fin,wk})=>{bid=b.id;L.push('',`## ${one(b.name)}`);
   if(fin.length){L.push('',`### finished (${fin.length})`);fin.forEach(t=>L.push(`- ${one(t.title)} (${fmtDate(new Date(t.doneAt))})${one(t.why)?'. why: '+one(t.why):one(t.summary)?': '+one(t.summary):''}`))}
   if(wk.length){L.push('',`### worked on (${wk.length})`);wk.forEach(t=>L.push(`- ${one(t.title)}: ${CN[t.status]||t.status}${one(t.why)?' (why: '+one(t.why)+')':''}${t.status==='blocked'&&one(t.blockers)?' ('+one(t.blockers)+')':''}${t.status!=='blocked'&&one(t.next)?'. next: '+one(t.next):''}`))}});
  return L.join('\n')+'\n'}

@@ -39,8 +39,9 @@ function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5
   ['backlog','read-only calendar',{summary:'see your meetings next to your tasks.',tags:['later']}],
   ['ready','AI-friendly cards',{summary:'"done means", handoff notes and a review lane, so agents know the rules.',tags:['next']}],
   ['ready','custom themes',{summary:'make your own colors, plus a few new presets.',tags:['next']}],
-  ['progress','tag autofill',{summary:'pick existing tags as you type.',tags:['now']}],
   ['progress','swipe to close on phones',{summary:'pull a popup down to close it.',tags:['now']}],
+  ['done','links between cards',{summary:'type [[ in a card, pick another card. its name shows, click to open it.',doneAt:now-day/4}],
+  ['done','tag and people autofill',{summary:'type a few letters, press enter to pick the match.',doneAt:now-day/4}],
   ['done','tasks as markdown files',{summary:'one plain .md file per card with serve.py, plus an index an ai reads first.',doneAt:now-day/4}],
   ['done','quick inbox',{summary:'dump a thought on any board, sort it later. press b.',doneAt:now-day/4}],
   ['done','people and what-i-did report',{summary:'who you work with on each board, linked to cards. a summary of your week for your boss.',doneAt:now-day/4}],
@@ -119,7 +120,7 @@ function timeline(b){
  inR.forEach(([i,t])=>{const p=(i+.5)/N*100;let L=lanes.findIndex(x=>x<p-gap);if(L<0)L=lanes.length<4?lanes.length:lanes.indexOf(Math.min(...lanes));lanes[L]=p;
   const o=isOD(t),dn=t.status==='done';
   const lbl=`${t.title}, due ${fmtD(t.due)}${o?', overdue':''}${t.high?', high priority':isMed(t)?', medium priority':''}${dn?', done':''}${TDS.has(t.id)?', on today':''}`;
-  items.push([L,`<button type="button" class="dot${t.high?' hi':isMed(t)?' md':''}${o?' od':''}${dn?' dn':''}${TDS.has(t.id)?' tdy':''}" data-tid="${esc(t.id)}" style="left:${p.toFixed(3)}%;top:${L*28+2}px;--s:STEMpx" title="${esc(lbl)}" aria-label="${esc(lbl)}"></button>`])});
+  items.push([L,`<button type="button" class="dot${t.high?' hi':isMed(t)?' md':''}${o?' od':''}${dn?' dn':''}${isLater(t)?' ltd':''}${TDS.has(t.id)?' tdy':''}" data-tid="${esc(t.id)}" style="left:${p.toFixed(3)}%;top:${L*28+2}px;--s:STEMpx" title="${esc(lbl)}" aria-label="${esc(lbl)}"></button>`])});
  const H=Math.max(1,lanes.length)*28+2;
  items.forEach(([L,h])=>dots+=h.replace('STEM',H-(L*28+2)-24+1));
  const zi=ZM.findIndex(z=>z[0]===N),nz=ZM[zi+1];
@@ -146,8 +147,8 @@ function tdItem(t){const od=isOD(t);
 }
 function card(t,cs){
  const od=isOD(t);
- return `<li class="card${t.high?' hi':''}${isMed(t)?' md':''}${isLow(t)?' lo':''}${isStale(t)?' stale':''}" tabindex="0" data-id="${esc(t.id)}"${dtsTip(t)?` data-tt="${esc(dtsTip(t))}"`:''} aria-label="${esc(t.title)}${t.high?', high priority':isMed(t)?', medium priority':isLow(t)?', low priority':''}">
- <div class="meta">${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}${isLow(t)?'<span class="pill lob" title="low priority">low</span>':''}${(p=>p?`<span class="pill ckp${p.d===p.a?' all':''}" title="checklist: ${p.d} of ${p.a} done">${p.d}/${p.a}</span>`:'')(mdProg(t))}<span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${hasDone(t)?donePill(t):pd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span>`:''}${TDS.has(t.id)?'<span class="pill tdp">today</span>':isTmr(t)?'<span class="pill tmp" title="moves to today tomorrow morning">tomorrow</span>':''}${isStale(t)?`<span class="pill stl" title="${t.staleMark?'you marked this stale':'not changed in 7+ days'}">stale</span>`:''}</div>${egRow(t)}
+ return `<li class="card${t.high?' hi':''}${isMed(t)?' md':''}${isLow(t)?' lo':''}${isLater(t)?' later':isStale(t)?' stale':''}" tabindex="0" data-id="${esc(t.id)}"${dtsTip(t)?` data-tt="${esc(dtsTip(t))}"`:''} aria-label="${esc(t.title)}${t.high?', high priority':isMed(t)?', medium priority':isLow(t)?', low priority':''}${isLater(t)?', later':''}">
+ <div class="meta">${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}${isLow(t)?'<span class="pill lob" title="low priority">low</span>':''}${(p=>p?`<span class="pill ckp${p.d===p.a?' all':''}" title="checklist: ${p.d} of ${p.a} done">${p.d}/${p.a}</span>`:'')(mdProg(t))}<span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${hasDone(t)?donePill(t):pd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span>`:''}${TDS.has(t.id)?'<span class="pill tdp">today</span>':isTmr(t)?'<span class="pill tmp" title="moves to today tomorrow morning">tomorrow</span>':''}${isLater(t)?'<span class="pill ltr" title="not now. you marked it later">later</span>':isStale(t)?`<span class="pill stl" title="${t.staleMark?'you marked this stale':'not changed in 7+ days'}">stale</span>`:''}</div>${egRow(t)}
  <div class="ct">${esc(noOb(t.title)||t.title)}</div>
  ${noOb(t.summary)?`<p class="sm">${lnk(t.summary)}</p>`:goalPv(t)?`<p class="sm gpv" title="from goal / context">${esc(goalPv(t))}</p>`:''}
  ${t.status==='done'?'':nxLine(t)}
@@ -383,8 +384,8 @@ function focusDraw(){const t=S.tasks.get(FO.id);if(!t){focusClose();return}
  $('#focus').innerHTML=`<div class="fbox" role="dialog" aria-modal="true" aria-label="focus: ${esc(t.title)}">
  <div class="row"><span class="pill tdp">focus</span><span class="pill st st-${esc(t.status)}">${CN[t.status]||esc(t.status)}</span><span class="pill own">${esc(t.owner||'Unassigned')}</span>${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}<span class="sp"></span><button type="button" class="ib" id="fx" aria-label="exit focus" title="exit focus (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <h2 class="ftt">${esc(noOb(t.title)||t.title)}</h2>${obChips(t)}
- ${t.next?`<div class="fsec fbig"><b>next step</b><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${esc(t.next)}</p></div>`:''}
- ${t.done?`<div class="fsec"><b>done when</b><p>${esc(t.done)}</p></div>`:''}
+ ${t.next?`<div class="fsec fbig"><b>next step</b><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${esc(clTxt(t.next))}</p></div>`:''}
+ ${t.done?`<div class="fsec"><b>done when</b><p>${esc(clTxt(t.done))}</p></div>`:''}
  ${!t.next&&!t.done?'<p class="sm">no next step yet. open the task and add one tiny first action.</p>':''}
  <div class="ftimer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="rbg"/><circle cx="60" cy="60" r="52" class="rfg" id="frg" stroke-dasharray="${RC.toFixed(1)}"/></svg><div class="ftime" id="ftime"></div></div>
  <div class="row fctl"><div class="seg" role="group" aria-label="timer length">${[15,25,50].map(m=>`<button type="button" data-fm="${m}" aria-pressed="${FO.dur===m*60e3}">${m} min</button>`).join('')}</div><span class="sp"></span><button type="button" id="freset">reset</button><button type="button" id="fstart" class="go">${FO.end?'pause':'start'}</button></div>

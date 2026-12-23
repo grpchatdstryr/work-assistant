@@ -13,7 +13,7 @@ const STATUS_ALIASES={'in progress':'progress','in-progress':'progress',doing:'p
  todo:'backlog','to do':'backlog','to-do':'backlog',complete:'done',completed:'done',finished:'done'};
 const TIME_KEYS=new Set(['created','updated','doneAt','archivedAt','at']);
 const CARD_DEFAULTS={summary:'',why:'',goal:'',done:'',next:'',blockers:'',review:'',due:'',energy:'',tmr:'',blockedWas:'',owner:'Unassigned',
- from:'Lead',to:'Unassigned',tags:[],people:[],staleMark:false};
+ from:'Lead',to:'Unassigned',tags:[],people:[],staleMark:false,later:false};
 const CARD_ORDER=['id','title','status','priority','tags','people','due','summary','why','next','blockers','energy','owner','from','to','created','updated','doneAt'];
 const BOARD_ORDER=['id','name','created','theme'];
 const SECTIONS=[['done','## done when'],['review','## review']];
@@ -69,6 +69,7 @@ function splitFlow(s){const out=[];let cur='',q=null;for(let i=0;i<s.length;i++)
  out.push(cur);return out}
 function dec(s){s=strip(s);if(!s)return null;
  if('"[{'.includes(s[0])){try{return JSON.parse(s)}catch(e){
+  if(s.startsWith('[[')&&s.endsWith(']]'))return s;/* a link to another card, written without quotes: text */
   if(s[0]==='['&&s.endsWith(']'))return splitFlow(s.slice(1,-1)).filter(x=>strip(x)).map(dec);
   if(s[0]==='"'&&s.endsWith('"')&&s.length>1)return s.slice(1,-1);return s}}
  if(s[0]==="'"&&s.endsWith("'")&&s.length>1)return s.slice(1,-1).split("''").join("'");
@@ -219,14 +220,14 @@ function makeStore(fs,dirLabel){
  async refreshIndex(force){const v=await this.versions(),key=JSON.stringify(sortKeys(v).map(k=>[k,v[k]]));
   if(!force&&key===this.indexKey)return;this.indexKey=key;await this.write('INDEX.md',await this.buildIndex(),true)},
  async buildIndex(){const now=Date.now(),L=['# work assistant index','',"made by serve.py, rebuilt after every change. don't edit it: edit the card files.",
-  'one line per card: [column] priority title (due) people -> file. archived cards are only counted.','file paths are relative to this folder. AGENTS.md at the repo root explains the format.',''];
+  'one line per card: [column] priority title (due) (later) people -> file. archived cards are only counted.','a card\'s id is the part after -- in its file name. (later) = the person said not now, leave it alone.','file paths are relative to this folder. AGENTS.md at the repo root explains the format.',''];
   const fo=Object.entries(await this.folders()).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:0);
   for(const [bid,folder] of fo){const [doc]=await this.loadBoard(bid,folder);if(!doc||doc.error){L.push(`## board: ${base(folder)} (can't be read, fix board.md)`,'');continue}
    const b=doc.board;L.push(`## board: ${pyStr(b.name)}  (${b.folder}/)`);let arch=0,doneOld=[];
    for(const col of COLUMNS){let live=[];doc.tasks.filter(t=>t.status===col).forEach(t=>{const a=t.archived===true||(t.archived!==false&&col==='done'&&isNum(t.doneAt)&&now-t.doneAt>7*864e5);if(a)arch++;else live.push(t)});
     live.sort((a,b)=>(isNum(a.rank)?a.rank:0)-(isNum(b.rank)?b.rank:0));if(col==='done'&&live.length>15){doneOld=live.slice(15);live=live.slice(0,15)}
     live.forEach(t=>{const pr=truthy(t.high)?' !high':truthy(t.med)?' !medium':truthy(t.low)?' !low':'',due=truthy(t.due)?` (due ${pyStr(t.due)})`:'',ppl=t.people.length?' @'+t.people.join(' @'):'';
-     L.push(`- [${COLUMN_NAMES[col]}]${pr} ${t.title}${due}${ppl} -> ${t.file.slice(b.folder.length+1)}`)})}
+     L.push(`- [${COLUMN_NAMES[col]}]${pr} ${t.title}${due}${t.later===true&&col!=='done'?' (later)':''}${ppl} -> ${t.file.slice(b.folder.length+1)}`)})}
    const extra=[];if(doneOld.length)extra.push(`${doneOld.length} more done cards`);if(arch)extra.push(`${arch} archived cards`);if(extra.length)L.push('- not listed: '+extra.join(', '));
    const ppl=[...(b.people||[])].sort((x,y)=>{const a=pyStr(truthy(x.name)?x.name:x.id).toLowerCase(),c=pyStr(truthy(y.name)?y.name:y.id).toLowerCase();return a<c?-1:a>c?1:0});
    if(ppl.length)L.push('- people (people/): '+ppl.map(p=>`${p.id} = ${truthy(p.name)?pyStr(p.name):p.id}${truthy(p.role)?', '+pyStr(p.role):''}`).join('; '));
@@ -257,6 +258,8 @@ you, or an AI, can edit these files by hand. the app picks up changes within a f
 the short version of the rules (the full ones: https://github.com/grpchatdstryr/work-assistant/blob/main/AGENTS.md):
 
 - read \`INDEX.md\`, then only the card files you need. stay on the board you were given.
+- \`[[card id|card name]]\` in a card is a link to another card on the same board.
+- \`later: true\` means "not now": leave that card alone unless the person asks.
 - new card: a new \`.md\` file in that board's \`cards/\` folder with \`title:\` and \`status:\`. leave out \`rank\`, it goes on top.
 - moving a card: change \`status\` and delete its \`rank:\` line.
 - your finished work goes to \`review\`, with a \`## review\` section. the person moves it to \`done\`.

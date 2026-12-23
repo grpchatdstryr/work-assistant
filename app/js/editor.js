@@ -51,7 +51,7 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nod
 function open(html){const d=$('#dlg'),fresh=d.hidden;DIRTY=null;RESNAP=null;d.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;d.hidden=false;const box=d.querySelector('.box');addX(box);document.documentElement.classList.add('dlgo');if(fresh){d.classList.remove('fin');void d.offsetWidth;d.classList.add('fin');box.classList.add('bin')}
  fieldPrep(box);
  if(TOUCH()){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();return}
- const f=d.querySelector('input,select,textarea,button:not(.dlgx)');f&&f.focus()}
+ const f=d.querySelector('input,select,textarea,button:not(.dlgx):not(.cid)');f&&f.focus()}
 let AFTER=null;/* runs once when the popup closes, like going back to the card you came from */
 function close(){DIRTY=null;RESNAP=null;const af=AFTER;AFTER=null;const d=$('#dlg');d.hidden=true;d.innerHTML='';d.classList.remove('fin');d.style.removeProperty('--sdf');document.documentElement.classList.remove('dlgo');af&&af()}
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')tryClose()});
@@ -97,13 +97,14 @@ document.addEventListener('input',e=>{if(e.target.matches&&e.target.matches('#dl
 /* markdown, simple: text stays plain; it shows formatted when you are not editing.
    everything is escaped first, only these come back: # headings, - lists, 1. lists, > quotes, - [ ] checkboxes, **bold**, *italic*, `code`, [text](https://link), bare links */
 const MDTOK=/(`[^`\n]+`)|\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)<>"'`]+)\)|(obsidian:\/\/[^\s<>"'`]+)|(https?:\/\/[^\s<>"'`]+)/gi;
-function mdInline(raw){let out='',last=0,m;MDTOK.lastIndex=0;const em=x=>esc(x).replace(/\*\*([^*\n]+?)\*\*/g,'<strong>$1</strong>').replace(/(^|[^\w*])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1<em>$2</em>').replace(/(^|[^\w])_(?!\s)([^_\n]+?)_(?![\w])/g,'$1<em>$2</em>');
- while((m=MDTOK.exec(raw))){out+=em(raw.slice(last,m.index));last=MDTOK.lastIndex;
-  if(m[1])out+=`<code>${esc(m[1].slice(1,-1))}</code>`;
-  else if(m[2])out+=`<a class="lk mdl" href="${esc(m[3])}" target="_blank" rel="noopener noreferrer">${esc(m[2])}</a>`;
-  else if(m[4])out+=`<a class="obc" href="${esc(m[4])}"><span>${esc(obName(m[4]))}</span></a>`;
-  else out+=lnk(m[5])}
- return out+em(raw.slice(last))}
+function mdInline(raw){raw=String(raw).replace(/[\ue000\ue001]/g,'');let out='',last=0,m;MDTOK.lastIndex=0;const T=[],hold=h=>'\ue000'+(T.push(h)-1)+'\ue001',txt=s=>clParts(s).map(p=>typeof p==='string'?p:hold(clA(p))).join('');
+ const em=x=>esc(x).replace(/\*\*(.+?)\*\*(?!\*)/g,'<strong>$1</strong>').replace(/(^|[^\w*])\*(?!\s)([^*\n]+?)\*(?!\w)/g,'$1<em>$2</em>').replace(/(^|[^\w])_(?!\s)([^_\n]+?)_(?![\w])/g,'$1<em>$2</em>');
+ while((m=MDTOK.exec(raw))){out+=txt(raw.slice(last,m.index));last=MDTOK.lastIndex;
+  if(m[1])out+=hold(`<code>${esc(m[1].slice(1,-1))}</code>`);
+  else if(m[2])out+=hold(`<a class="lk mdl" href="${esc(m[3])}" target="_blank" rel="noopener noreferrer">${esc(m[2])}</a>`);
+  else if(m[4])out+=hold(`<a class="obc" href="${esc(m[4])}"><span>${esc(obName(m[4]))}</span></a>`);
+  else out+=hold(lnkUrl(m[5]))}
+ return em(out+txt(raw.slice(last))).replace(/\ue000(\d+)\ue001/g,(x,i)=>T[+i]||'')}
 const MDCB=/^(\s*)[-*+] \[( |x|X)\] (.*)$/;
 function mdHtml(src){const L=String(src||'').split('\n'),o=[];let list='';const end=()=>{if(list){o.push(`</${list}>`);list=''}};
  L.forEach((l,i)=>{let m;
@@ -121,7 +122,9 @@ const mdProg=t=>{let a=0,d=0;[t.goal,t.done].forEach(x=>String(x||'').split('\n'
 function mdVisToSrc(src,vis){const hid=new Array(src.length).fill(false);
  src.replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)<>"'`]+)\)/g,(m,t,u,o)=>{hid[o]=true;for(let k=o+1+t.length;k<o+m.length;k++)hid[k]=true;return m});
  src.replace(/\*\*|`/g,(m,o)=>{for(let k=o;k<o+m.length;k++)hid[k]=true;return m});
- let n=0;for(let k=0;k<src.length;k++){if(hid[k])continue;if(n===vis)return k;n++}return src.length}
+ fmtSpans(src,false).forEach(s=>{hid[s.o]=hid[s.c]=true});
+ const tok={};clParts(src).forEach(p=>{if(typeof p!=='string')tok[p.at]={l:p.raw.length,v:(p.t?clName(p.t):p.name).length}});
+ let n=0;for(let k=0;k<src.length;k++){if(tok[k]){if(n===vis)return k;if(vis<n+tok[k].v)return k+tok[k].l;n+=tok[k].v;k+=tok[k].l-1;continue}if(hid[k])continue;if(n===vis)return k;n++}return src.length}
 function mdCaret(ta,v,e){const val=ta.value;if(!e)return val.length;const blk=e.target.closest&&e.target.closest('[data-sl]');if(!blk||!v.contains(blk))return val.length;
  const L=val.split('\n'),ln=Math.min(+blk.dataset.sl,L.length-1);let start=0;for(let i=0;i<ln;i++)start+=L[i].length+1;
  const line=L[ln]||'',pre=(/^(\s*(#{1,6}\s+|[-*+] \[[ xX]\] |[-*+]\s+|\d+[.)]\s+|>\s?))?/.exec(line)[0]||'').length,body=line.slice(pre);let off=body.length;
@@ -145,26 +148,28 @@ function mdWire(tid){['t-goal','t-done','t-review'].forEach(id=>{const ta=docume
   v.addEventListener('click',e=>{if(e.target.closest('a'))return;const cb=e.target.closest('input[data-ln]');if(cb){ta.value=mdToggle(ta.value,+cb.dataset.ln);show();const field={'t-goal':'goal','t-done':'done','t-review':'review'}[id],t=tid&&S.tasks.get(tid);if(t&&!S.ro)put('t',{...t,[field]:ta.value});RESNAP&&RESNAP();return}e.preventDefault();edit(e)});
   v.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===v){e.preventDefault();edit()}});
   ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta&&document.contains(ta))show()},80));show()})}
-function taskDlg(id,pre){
+function taskDlg(id,pre,back){
  const b=cur();if(!b)return;
- const t=id?S.tasks.get(id):{title:(pre&&pre.title)||'',status:'backlog',owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,...((pre&&pre.t)||{})};
- if(!t)return;
+ let t=id?S.tasks.get(id):{title:(pre&&pre.title)||'',status:'backlog',owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,...((pre&&pre.t)||{})};
+ if(!t)return;if(id)t={...t,...Object.fromEntries(CLKEYS.map(k=>[k,clFresh(t[k]||'',b.id)]))};
+ const lb=id?clBack(id,b.id):[];
  const sel=(i,v,opts)=>`<select id="${i}">${opts.map(o=>{const[k,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(k)}" ${k===v?'selected':''}>${esc(l)}</option>`}).join('')}</select>`;
  const ta=(i,l,v,r=3,ph='')=>`<label>${l}<textarea id="${i}" rows="${r}"${ph?` placeholder="${esc(ph)}"`:''}>${esc(v)}</textarea></label>`;
  const en=({medium:'med','super easy':'easy','super-easy':'easy'})[t.energy]||t.energy||'';
  const chipBox=(i,l,ph,v)=>`<div class="chw"><span class="flb" id="${i}-l">${l}</span><div class="chf" id="${i}-f"><input type="hidden" id="${i}" value="${esc(v)}"><input class="chq" id="${i}-q" maxlength="80" placeholder="${ph}" aria-labelledby="${i}-l"></div><div id="${i}-s" class="tgs" aria-label="suggestions"></div></div>`;
- open(`<h2>${id?'edit task':'new task'}</h2><form id="tf" class="edt">
+ open(`${id?`<div class="row edh"><h2>edit task</h2><button type="button" class="cid" id="t-id" title="copy this card's id, to point an AI at it" aria-label="copy card id ${esc(id)}"><span>${esc(id)}</span>${SVGC}</button><span class="sp"></span></div>`:'<h2>new task</h2>'}<form id="tf" class="edt" data-tid="${esc(id||'')}">
  <label class="edtitle"><span class="flb">title</span><input id="t-title" required maxlength="160" placeholder="what needs doing" value="${esc(t.title)}"></label>
- <div class="togs" role="group" aria-label="flags"><label class="tog tog-hi" title="high: red border on the card"><input type="checkbox" id="t-high" ${t.high?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>high</label><label class="tog tog-md" title="medium: orange border on the card"><input type="checkbox" id="t-med" ${isMed(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>medium</label><label class="tog tog-lo" title="low: a little grayer on the board"><input type="checkbox" id="t-low" ${isLow(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>low</label><span class="togd" aria-hidden="true"></span><label class="tog tog-td" title="show it on the today list on the right"><input type="checkbox" id="t-today" ${(id&&TDS.has(id))||(!id&&pre&&pre.today)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>today</label><label class="tog tog-tm" title="tomorrow: it moves to the today list tomorrow morning"><input type="checkbox" id="t-tmr" ${t&&isTmr(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg>tomorrow</label><label class="tog tog-st" title="mark stale: park it and come back later"><input type="checkbox" id="t-stale" ${t.staleMark?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M12 2v20m-8.5-15.5 17 11m0-11-17 11M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>stale</label></div>
+ <div class="togs" role="group" aria-label="flags"><label class="tog tog-hi" title="high: red border on the card"><input type="checkbox" id="t-high" ${t.high?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/></svg>high</label><label class="tog tog-md" title="medium: orange border on the card"><input type="checkbox" id="t-med" ${isMed(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>medium</label><label class="tog tog-lo" title="low: a little grayer on the board"><input type="checkbox" id="t-low" ${isLow(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>low</label><span class="togd" aria-hidden="true"></span><label class="tog tog-td" title="show it on the today list on the right"><input type="checkbox" id="t-today" ${(id&&TDS.has(id))||(!id&&pre&&pre.today)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>today</label><label class="tog tog-tm" title="tomorrow: it moves to the today list tomorrow morning"><input type="checkbox" id="t-tmr" ${t&&isTmr(t)?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/></svg>tomorrow</label><label class="tog tog-lt" title="later: not now. the card fades to gray and never counts as stale"><input type="checkbox" id="t-later" ${t.later===true?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></svg>later</label><label class="tog tog-st" title="stale: this one got old, look at it again"><input type="checkbox" id="t-stale" ${t.staleMark?'checked':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M12 2v20m-8.5-15.5 17 11m0-11-17 11M10 4l2 2 2-2M10 20l2-2 2 2"/></svg>stale</label></div>
  <div class="edmeta"><label><span class="flb">status</span>${sel('t-status',t.status,COLS)}</label>
   <label><span class="flb">due</span><input id="t-due" type="date" value="${esc(validDue(t.due))}"></label>
   <label class="own-f"><span class="flb">owner</span>${sel('t-owner',t.owner,OWNERS)}</label></div>
  <div class="g2 edtp"><label><span class="flb">summary <small>shows on the card</small></span><input id="t-summary" maxlength="160" placeholder="one line: what and why" value="${esc(t.summary)}"></label>
   <label><span class="flb">why it matters <small>optional</small></span><input id="t-why" maxlength="200" placeholder="the result you want" title="shows in the what i did report" value="${esc(t.why||'')}"></label></div>
- ${ta('t-goal','<span class="flb">goal / context</span>',t.goal,3,'notes, links, what you know so far')}
+ ${ta('t-goal','<span class="flb">goal / context</span>',t.goal,3,'notes, links, what you know so far. type [[ to link another card')}
  <label><span class="flb">next step <small>one tiny first action</small></span><input id="t-next" maxlength="200" placeholder="like: open the file" value="${esc(t.next)}"></label>
- <label id="t-blk"${t.status==='blocked'||t.blockers?'':' hidden'}><span class="flb">blocked on <small>shows on the card</small></span><input id="t-blockers" placeholder="waiting on mike, need firewall access" maxlength="200" value="${esc(t.blockers)}"></label>
+ <label id="t-blk"${t.status==='blocked'||t.blockers?'':' hidden'}><span class="flb">blocked on <small>shows on the card</small></span><input id="t-blockers" placeholder="waiting on mike, or start typing a card's name" maxlength="200" value="${esc(t.blockers)}"></label>
  <div class="g2 edtp">${chipBox('t-tags','tags','add a tag',(t.tags||[]).join(', '))}${chipBox('t-ppl','people','add a person',pplOf(t).map(k=>pplName(k,b)).join(', '))}</div>
+ ${lb.length?`<div class="clb"><span class="flb">linked from</span><div>${lb.map(x=>clA({t:x})+(x.status!=='done'&&clParts(x.blockers,b.id).some(p=>p.t&&p.t.id===id)?'<small>waits on this</small>':'')).join('')}</div></div>`:''}
  <div class="egw"><span class="flb">energy <small>what it takes</small></span><input type="hidden" id="t-energy" value="${esc(t.energy||'')}"><span class="egs" role="radiogroup" aria-label="energy it takes">${[...ENGO,...(en&&!ENGO.includes(en)?[en]:[])].map(k=>`<button type="button" class="egc${en===k?' on':''}" role="radio" aria-checked="${en===k}" data-eg="${esc(k)}">${ENG[k]?`<svg viewBox="0 0 24 24" aria-hidden="true">${ENG[k][1]}</svg>`:''}${esc(ENG[k]?({high:'high',med:'medium',low:'low',easy:'super easy'})[k]:k)}</button>`).join('')}</span></div>
  <details class="edx" id="t-x"${EDX()?' open':''}><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>extra<span class="edxs" id="t-xs"></span></summary><div class="edxb">
  ${ta('t-done','<span class="flb">done when <small>what finished looks like</small></span>',t.done,2)}
@@ -172,6 +177,8 @@ function taskDlg(id,pre){
  <div class="g2 own-f"><label><span class="flb">handoff from</span>${sel('t-from',t.from,OWNERS)}</label><label><span class="flb">handoff to</span>${sel('t-to',t.to,OWNERS)}</label></div>
  ${id?`<p class="dts"><span>created ${esc(crTxt(t)||'not known')}</span><span>updated ${esc(okUp(t)?fmtFull(t.updated):'not known')}</span><span>due ${esc(pd(t.due)?fmtD(t.due)+', '+pd(t.due).getFullYear():'none')}</span><span>done ${esc(hasDone(t)?fmtFull(t.doneAt)+(took(t)?' ('+took(t)+')':''):'not yet')}</span>${FILES.has(id)?`<span class="fpath" title="this card's file in the data folder. point an AI at it.">file: data/${esc(FILES.get(id))}</span>`:''}</p>`:''}</div></details><p id="terr" class="sm" role="alert"></p>
  ${edFoot({del:!!id,arc:id?(isArch(t)?'restore':'archive'):'',copy:true})}</form>`);
+ AFTER=back||null;
+ if(id)$('#t-id').onclick=async()=>{try{await navigator.clipboard.writeText(id);toast('card id copied: '+id)}catch(e){const r=document.createRange();r.selectNodeContents($('#t-id span'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('copy was blocked. the id is selected, copy it by hand')}};
  const TG=chipField({hid:$('#t-tags'),q:$('#t-tags-q'),field:$('#t-tags-f'),box:$('#t-tags-s'),norm:v=>v.toLowerCase(),name:'tag',
    sugg:(q,have)=>tagSugg(b.id,q,have.map(x=>x.toLowerCase())),fresh:q=>q&&!tagCounts(b.id).has(q.toLowerCase())?'new tag: '+q.toLowerCase():''});
  const PP=chipField({hid:$('#t-ppl'),q:$('#t-ppl-q'),field:$('#t-ppl-f'),box:$('#t-ppl-s'),norm:v=>v,name:'person',cls:v=>pplGet(v,b)?'ppl':'ppl new',icon:v=>{const p=pplGet(v,b);return p?pplAv(p,'av avs'):PSVG},
@@ -179,16 +186,18 @@ function taskDlg(id,pre){
    fresh:q=>q&&!pplGet(q,b)?'new person: '+q:'',
    open:v=>{const p=pplGet(v,b);if(!p)return false;if(DIRTY&&DIRTY()){$('#terr').textContent='save the card first, then open the person.';return true}personDlg(p.id,b.id,id?()=>taskDlg(id):null);return true},
    tip:v=>pplGet(v,b)?'open '+v:'new person, added when you save'});
- const read=()=>({title:$('#t-title').value.trim(),status:$('#t-status').value,owner:$('#t-owner').value,due:validDue($('#t-due').value),summary:$('#t-summary').value.trim(),why:$('#t-why').value.trim(),goal:$('#t-goal').value.trim(),done:$('#t-done').value.trim(),next:$('#t-next').value.trim(),blockers:$('#t-blockers').value.trim(),review:$('#t-review').value.trim(),from:$('#t-from').value,to:$('#t-to').value,tags:[...new Set(TG.all().map(s=>s.toLowerCase()))],high:$('#t-high').checked,med:$('#t-med').checked&&!$('#t-high').checked,low:$('#t-low').checked&&!$('#t-high').checked&&!$('#t-med').checked,staleMark:$('#t-stale').checked,tmr:$('#t-tmr').checked?(isTmr(t)?t.tmr:tmrDay()):'',energy:$('#t-energy').value,people:[...new Set(PP.all())]});
+ const read=()=>({title:$('#t-title').value.trim(),status:$('#t-status').value,owner:$('#t-owner').value,due:validDue($('#t-due').value),summary:$('#t-summary').value.trim(),why:$('#t-why').value.trim(),goal:$('#t-goal').value.trim(),done:$('#t-done').value.trim(),next:$('#t-next').value.trim(),blockers:$('#t-blockers').value.trim(),review:$('#t-review').value.trim(),from:$('#t-from').value,to:$('#t-to').value,tags:[...new Set(TG.all().map(s=>s.toLowerCase()))],high:$('#t-high').checked,med:$('#t-med').checked&&!$('#t-high').checked,low:$('#t-low').checked&&!$('#t-high').checked&&!$('#t-med').checked,staleMark:$('#t-stale').checked,later:$('#t-later').checked,tmr:$('#t-tmr').checked?(isTmr(t)?t.tmr:tmrDay()):'',energy:$('#t-energy').value,people:[...new Set(PP.all())]});
  {const d=$('#t-due'),em=()=>d.classList.toggle('noval',!d.value);d.addEventListener('input',em);d.addEventListener('change',em);em()}
  {const P=['#t-high','#t-med','#t-low'];P.forEach(k=>$(k).addEventListener('change',()=>{if($(k).checked)P.forEach(o=>{if(o!==k)$(o).checked=false})}))}
- $('#t-today').addEventListener('change',()=>{if($('#t-today').checked)$('#t-tmr').checked=false});
- $('#t-tmr').addEventListener('change',()=>{if($('#t-tmr').checked)$('#t-today').checked=false});
+ /* today, tomorrow and later are one choice. later and stale don't mix either */
+ {const off=(k,l)=>$(k).addEventListener('change',()=>{if($(k).checked)l.forEach(o=>{$(o).checked=false})});off('#t-today',['#t-tmr','#t-later']);off('#t-tmr',['#t-today','#t-later']);off('#t-later',['#t-today','#t-tmr','#t-stale']);off('#t-stale',['#t-later'])}
+ /* the editor's edge follows the pills as you click: high red, medium yellow, low quiet, stale and later change the whole thing */
+ {const bx=$('#dlg .box'),tone=()=>{const c=k=>$(k).checked,v=c('#t-later')?'later':c('#t-stale')?'stale':c('#t-high')?'hi':c('#t-med')?'md':c('#t-low')?'lo':'';bx.dataset.tone=v};document.querySelectorAll('#dlg .togs input').forEach(x=>x.addEventListener('change',tone));tone()}
  document.querySelectorAll('#dlg [data-eg]').forEach(x=>x.onclick=()=>{const v=x.classList.contains('on')?'':x.dataset.eg;$('#t-energy').value=v;document.querySelectorAll('#dlg [data-eg]').forEach(y=>{const on=y.dataset.eg===v;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)})});
  $('#tx').onclick=()=>tryClose();
  {const snap=()=>JSON.stringify(read())+$('#t-today').checked;let s0=snap();DIRTY=()=>snap()!==s0;RESNAP=()=>{s0=snap()}}
  {const g=()=>document.querySelectorAll('#dlg textarea[id]').forEach(taGrow);g();requestAnimationFrame(g)}
- mdWire(id);
+ mdWire(id);clWire(['t-summary','t-why','t-next','t-blockers']);
  {const x=$('#t-x'),xs=$('#t-xs'),sum=()=>{const f=[[$('#t-done').value.trim(),'done when'],[$('#t-review').value.trim(),'review'],...(document.body.classList.contains('no-own')?[]:[[$('#t-from').value!=='Lead'||$('#t-to').value!=='Unassigned','handoff']])].filter(a=>a[0]).map(a=>a[1]);xs.textContent=f.length?f.join(' · '):''};
   sum();x.addEventListener('input',sum);x.addEventListener('change',sum);x.addEventListener('click',()=>setTimeout(sum,0));
   x.addEventListener('toggle',()=>{ls.set('wa-edx',x.open?'1':'');if(x.open)x.querySelectorAll('textarea[id]').forEach(taGrow)})}
@@ -212,19 +221,27 @@ function chipField(o){const h=o.hid,q=o.q,f=o.field,box=o.box;
  const draw=()=>{f.querySelectorAll('.chip').forEach(x=>x.remove());vals().forEach(v=>{const c=document.createElement('span');c.className='chip'+(o.cls?' '+o.cls(v):'');
    c.innerHTML=`<button type="button" class="chn" data-v="${esc(v)}"${o.tip?` title="${esc(o.tip(v))}"`:''}>${typeof o.icon==='function'?o.icon(v):o.icon||''}<span>${esc(v)}</span></button><button type="button" class="chx" data-x="${esc(v)}" aria-label="remove ${esc(v)}" title="remove">${XSVG}</button>`;f.insertBefore(c,q)})};
  const add=v=>{v=o.norm(String(v).trim());if(!v)return;const l=vals();if(!has(l,v))h.value=[...l,v].join(', ');draw()};
- const sug=()=>{if(document.activeElement!==q){box.innerHTML='';return}const k=q.value.trim(),l=o.sugg(k,vals()),n=o.fresh(k);
-   box.innerHTML=l.map(g=>`<button type="button" class="tgo" data-pick="${esc(g)}">${esc(g)}</button>`).join('')+(n?`<span class="tgnew">${esc(n)}, enter adds it</span>`:'')};
- const commit=()=>{const v=q.value;q.value='';v.split(',').forEach(add)};
- q.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.ctrlKey&&!e.metaKey&&q.value.trim()){e.preventDefault();commit();sug()}
-  else if(e.key===','){e.preventDefault();commit();sug()}
+ /* the list under the box: what you typed picks its best match (enter or tab takes it, up and down move).
+    no match that starts like it? then it's a new one. a comma always takes exactly what you typed. */
+ let cur=-1,opts=[],seen=null;
+ const find=()=>{const k=q.value.trim(),l=o.sugg(k,vals()),n=o.fresh(k);opts=l.map(v=>({v}));if(n)opts.push({v:k,n});if(!k)return -1;const lk=k.toLowerCase(),j=l.findIndex(v=>v.toLowerCase()===lk);if(j>=0)return j;
+   const p=l.findIndex(v=>v.toLowerCase().startsWith(lk)),w=p>=0?p:l.findIndex(v=>v.toLowerCase().split(/[\s\-_\/]+/).some(x=>x.startsWith(lk)));return w>=0?w:n?opts.length-1:-1};
+ const sug=keep=>{if(document.activeElement!==q){box.innerHTML='';return}const d=find();if(keep!==true||cur>=opts.length)cur=d;seen=q.value;
+   box.innerHTML=opts.map((x,i)=>`<button type="button" class="tgo${x.n?' tgn':''}${i===cur?' on':''}" data-pick="${esc(x.v)}" tabindex="-1">${esc(x.n||x.v)}${i===cur?'<kbd>enter</kbd>':''}</button>`).join('')};
+ const best=()=>{const v=q.value.trim();if(!v)return '';if(seen!==q.value){cur=find();seen=q.value}return cur>=0&&opts[cur]?opts[cur].v:v};
+ const commit=()=>{const v=q.value.includes(',')?q.value.split(','):[best()];q.value='';cur=-1;v.forEach(add)};
+ q.addEventListener('keydown',e=>{if(e.isComposing)return;const mod=e.ctrlKey||e.metaKey;
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&opts.length&&!mod){e.preventDefault();cur=e.key==='ArrowDown'?(cur+1)%opts.length:(cur<=0?opts.length-1:cur-1);sug(true)}
+  else if((e.key==='Enter'||e.key==='Tab')&&!mod&&!e.shiftKey&&(q.value.trim()||(e.key==='Enter'&&cur>=0))){e.preventDefault();if(q.value.trim())commit();else{const x=opts[cur];cur=-1;add(x.v)}sug()}
+  else if(e.key===','){e.preventDefault();const v=q.value;q.value='';add(v);sug()}
   else if(e.key==='Backspace'&&!q.value){const l=vals();if(l.length){h.value=l.slice(0,-1).join(', ');draw();sug()}}});
  q.addEventListener('input',()=>{if(q.value.includes(',')){const p=q.value.split(',');q.value=p.pop();p.forEach(add)}sug()});
  q.addEventListener('focus',sug);q.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==q&&document.contains(q)){if(q.value.trim())commit();box.innerHTML=''}},150));
  box.addEventListener('mousedown',e=>{if(e.target.closest('[data-pick]'))e.preventDefault()});
- box.addEventListener('click',e=>{const x=e.target.closest('[data-pick]');if(!x)return;q.value='';add(x.dataset.pick);q.focus();sug()});
+ box.addEventListener('click',e=>{const x=e.target.closest('[data-pick]');if(!x)return;q.value='';cur=-1;add(x.dataset.pick);q.focus();sug()});
  f.addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){h.value=vals().filter(v=>v!==x.dataset.x).join(', ');draw();q.focus();return}
   const n=e.target.closest('.chn');if(n&&o.open&&o.open(n.dataset.v))return;if(!e.target.closest('button'))q.focus()});
- draw();return{all:()=>[...vals(),...q.value.split(',').map(x=>o.norm(x.trim())).filter(Boolean)]}}
+ draw();return{all:()=>[...vals(),...(q.value.includes(',')?q.value.split(','):[best()]).map(x=>o.norm(x.trim())).filter(Boolean)]}}
 const EDX=()=>ls.get('wa-edx')==='1';
 const SVGD='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>';
 const SVGA='<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>';
@@ -244,8 +261,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!(e.metaKey||e.ctrlK
 /* the people on a card, as buttons: open one to read or add notes about them */
 function handoff(t,b){
  const own=!document.body.classList.contains('no-own');
- const L=[`card: ${t.title}`,...(own?[`from: ${t.from} → to: ${t.to}`]:[]),...(t.why?[`why: ${t.why}`]:[]),`board: ${b.name} · status: ${CN[t.status]}${t.high?' · HIGH PRIORITY':isMed(t)?' · medium priority':''}${own?' · owner: '+t.owner:''}${validDue(t.due)?' · due: '+t.due:''}`,''];
- [['goal / context',t.goal],['done when',t.done],['next action',t.next],['blockers',t.blockers||'none'],['review details',t.review]].forEach(([k,v])=>{if(v){L.push(k+':',v,'')}});
+ const L=[`card: ${t.title}`,...(own?[`from: ${t.from} → to: ${t.to}`]:[]),...(t.why?[`why: ${clTxt(t.why,b.id,true)}`]:[]),`board: ${b.name} · status: ${CN[t.status]}${t.high?' · HIGH PRIORITY':isMed(t)?' · medium priority':''}${own?' · owner: '+t.owner:''}${validDue(t.due)?' · due: '+t.due:''}`,''];
+ [['goal / context',t.goal],['done when',t.done],['next action',t.next],['blockers',t.blockers||'none'],['review details',t.review]].forEach(([k,v])=>{if(v){L.push(k+':',clTxt(v,b.id,true),'')}});
  if((t.tags||[]).length)L.push('tags: '+t.tags.join(', '));
  if(pplOf(t).length)L.push('people: '+pplOf(t).map(k=>{const p=pplGet(k,b);return pplName(k,b)+(p&&p.role?' ('+p.role+')':'')}).join(', '));
  L.push('','please reply with what you did, what is left, and anything blocking.');
@@ -255,7 +272,7 @@ function handoff(t,b){
 /* export / import */
 $('#exp').onclick=async()=>{const b=cur();if(!b)return;
  const ord=COLS.flatMap(([c])=>allTasksOf(b.id).filter(t=>stOf(t)===c).sort((a,x)=>(a.rank||0)-(x.rank||0)));
- const data=JSON.stringify({app:'work-assistant',version:1,exported:new Date().toString(),board:{name:b.name,...(b.theme?{theme:b.theme}:{}),...(b.desc?{desc:b.desc}:{})},tasks:ord.map(({id,board,...t})=>t),today:todayIds(b).map(id=>ord.findIndex(x=>x.id===id)).filter(i=>i>=0),inbox:inboxOf(b).map(({text,at})=>({text,at})),people:pplAll(b).map(({id,name,role,notes})=>({id,name,role,notes})),park:parkOf(b).map(({text,at})=>({text,at})),tagStyle:b.tagStyle&&typeof b.tagStyle==='object'?b.tagStyle:{}},null,2);
+ const data=JSON.stringify({app:'work-assistant',version:1,exported:new Date().toString(),board:{name:b.name,...(b.theme?{theme:b.theme}:{}),...(b.desc?{desc:b.desc}:{})},tasks:ord.map(({board,...t})=>t),today:todayIds(b).map(id=>ord.findIndex(x=>x.id===id)).filter(i=>i>=0),inbox:inboxOf(b).map(({text,at})=>({text,at})),people:pplAll(b).map(({id,name,role,notes})=>({id,name,role,notes})),park:parkOf(b).map(({text,at})=>({text,at})),tagStyle:b.tagStyle&&typeof b.tagStyle==='object'?b.tagStyle:{}},null,2);
  const fn=b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
  if(dl){try{await dl.save({filename:fn,data});toast(DESK?'export saved in your folder: exports/'+fn:'export saved');return}catch(e){}}
  else{try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('export saved as '+fn);return}catch(e){}}
@@ -275,7 +292,10 @@ $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;
   /* people in the file: match by id or name, add the ones you don't have yet */
   const pmap={};(Array.isArray(d.people)?d.people.slice(0,500):[]).forEach(x=>{if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name.trim())return;const have=pplGet(x.id,b)||pplGet(x.name,b);if(have){pmap[x.id]=have.id;return}const np={id:pplNewId(x.name,b),name:x.name.trim().slice(0,80),role:typeof x.role==='string'?x.role.slice(0,160):'',notes:typeof x.notes==='string'?x.notes.slice(0,4000):''};pplPut(b,np);pmap[x.id]=np.id});
   list.forEach(t=>{t.people=pplIds(t.people.map(k=>pmap[k]||k),b)});
-  const byRaw={};for(const {_i,...t} of list){const cs=inCol(b.id,t.status),nidv=nid('t');byRaw[_i]=nidv;await put('t',{...t,_imp:1,id:nidv,board:b.id,rank:rankAt(cs,cs.length)})}
+  /* imported cards get new ids, so links between them are pointed at the new ones */
+  const byRaw={},idm={};list.forEach(t=>{byRaw[t._i]=nid('t')+t._i.toString(36);if(t._id)idm[t._id]=byRaw[t._i]});
+  const relink=s=>s.replace(/\[\[([^\[\]|\n]{1,120})(?=\||\]\])/g,(m,k)=>Object.hasOwn(idm,k)?'[['+idm[k]:m).replace(/t[a-z0-9]{9,15}/g,k=>Object.hasOwn(idm,k)?idm[k]:k);
+  for(const {_i,_id,...t} of list){const cs=inCol(b.id,t.status),nidv=byRaw[_i];CLKEYS.forEach(k=>{t[k]=relink(t[k]||'')});await put('t',{...t,_imp:1,id:nidv,board:b.id,rank:rankAt(cs,cs.length)})}
   const ti=Array.isArray(d.today)?d.today.filter(i=>Number.isInteger(i)&&byRaw[i]).map(i=>byRaw[i]):[];
   if(ti.length||rep){const bb=S.boards.get(b.id)||b;setToday(bb,[...(rep?[]:todayIds(bb)),...ti])}
   const inb=Array.isArray(d.inbox)?d.inbox.slice(0,500).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:nid('i'),text:x.text.slice(0,300),at:Number.isFinite(x.at)?x.at:Date.now()})):[];
@@ -299,5 +319,5 @@ function parseImport(d){
  if(Array.isArray(d?.tasks))raw=d.tasks;
  else if(Array.isArray(d?.cards))raw=d.cards.map(c=>({title:c.title,status:c.col,goal:c.note,tags:c.tag?[c.tag]:[]}));
  else if(Array.isArray(d?.boards))raw=d.boards.flatMap(b=>(b.cards||[]).map(c=>({title:c.title,status:c.col,goal:c.note,tags:[c.tag,b.name].filter(Boolean)})));
- return raw.slice(0,2000).map((t,i)=>[t,i]).filter(([t])=>t&&typeof t==='object'&&str(t.title)).map(([t,_i])=>({_i,title:str(t.title).slice(0,160),status:st(t.status),owner:ow(t.owner),due:validDue(str(t.due)),summary:str(t.summary).slice(0,160),why:str(t.why).slice(0,200),goal:str(t.goal),done:str(t.done),next:str(t.next).slice(0,200),blockers:str(t.blockers).slice(0,200),review:str(t.review),from:ow(t.from||'Lead'),to:ow(t.to),tags:Array.isArray(t.tags)?[...new Set(t.tags.filter(x=>typeof x==='string'&&!/^(__proto__|constructor|prototype)$/.test(x)).map(x=>x.trim().toLowerCase().slice(0,40)).filter(Boolean))].slice(0,20):[],high:!!t.high,med:!t.high&&t.med===true,low:!t.high&&t.med!==true&&t.low===true,energy:['easy','low','med','high'].includes(t.energy)?t.energy:'',staleMark:!!t.staleMark,archived:t.archived===true,people:Array.isArray(t.people)?t.people.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,80)).slice(0,20):[],...(typeof t.tmr==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.tmr)?{tmr:t.tmr}:{}),...(Number.isFinite(t.doneAt)?{doneAt:t.doneAt}:{}),...(okCr(t.created)?{created:t.created}:{})}));
+ return raw.slice(0,2000).map((t,i)=>[t,i]).filter(([t])=>t&&typeof t==='object'&&str(t.title)).map(([t,_i])=>({_i,_id:typeof t.id==='string'&&t.id.length<=120?t.id:'',title:str(t.title).slice(0,160),status:st(t.status),owner:ow(t.owner),due:validDue(str(t.due)),summary:str(t.summary).slice(0,160),why:str(t.why).slice(0,200),goal:str(t.goal),done:str(t.done),next:str(t.next).slice(0,200),blockers:str(t.blockers).slice(0,200),review:str(t.review),from:ow(t.from||'Lead'),to:ow(t.to),tags:Array.isArray(t.tags)?[...new Set(t.tags.filter(x=>typeof x==='string'&&!/^(__proto__|constructor|prototype)$/.test(x)).map(x=>x.trim().toLowerCase().slice(0,40)).filter(Boolean))].slice(0,20):[],high:!!t.high,med:!t.high&&t.med===true,low:!t.high&&t.med!==true&&t.low===true,energy:['easy','low','med','high'].includes(t.energy)?t.energy:'',staleMark:!!t.staleMark,later:t.later===true,archived:t.archived===true,people:Array.isArray(t.people)?t.people.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,80)).slice(0,20):[],...(typeof t.tmr==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.tmr)?{tmr:t.tmr}:{}),...(Number.isFinite(t.doneAt)?{doneAt:t.doneAt}:{}),...(okCr(t.created)?{created:t.created}:{})}));
 }

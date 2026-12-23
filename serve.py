@@ -57,7 +57,7 @@ TIME_KEYS = {"created", "updated", "doneAt", "archivedAt", "at"}
 # card fields left out of the file when they hold their default, and put back when read
 CARD_DEFAULTS = {"summary": "", "why": "", "goal": "", "done": "", "next": "", "blockers": "", "review": "",
                  "due": "", "energy": "", "tmr": "", "blockedWas": "", "owner": "Unassigned",
-                 "from": "Lead", "to": "Unassigned", "tags": [], "people": [], "staleMark": False}
+                 "from": "Lead", "to": "Unassigned", "tags": [], "people": [], "staleMark": False, "later": False}
 CARD_ORDER = ["id", "title", "status", "priority", "tags", "people", "due", "summary", "why", "next",
               "blockers", "energy", "owner", "from", "to", "created", "updated", "doneAt"]
 BOARD_ORDER = ["id", "name", "created", "theme"]
@@ -163,6 +163,8 @@ def dec(s):
         try:
             return json.loads(s)
         except ValueError:
+            if s.startswith("[[") and s.endswith("]]"):  # a link to another card, written without quotes: text
+                return s
             if s[0] == "[" and s.endswith("]"):  # [a, b, "c, d"] written by hand
                 return [dec(x) for x in split_flow(s[1:-1]) if x.strip()]
             if s[0] == '"' and s.endswith('"') and len(s) > 1:
@@ -734,7 +736,8 @@ class Store:
         now = int(time.time() * 1000)
         L = ["# work assistant index", "",
              "made by serve.py, rebuilt after every change. don't edit it: edit the card files.",
-             "one line per card: [column] priority title (due) people -> file. archived cards are only counted.",
+             "one line per card: [column] priority title (due) (later) people -> file. archived cards are only counted.",
+             "a card's id is the part after -- in its file name. (later) = the person said not now, leave it alone.",
              "file paths are relative to this folder. AGENTS.md at the repo root explains the format.", ""]
         for bid, folder in sorted(self.folders().items(), key=lambda x: x[1]):
             doc, _ = self.load_board(bid, folder)
@@ -761,8 +764,9 @@ class Store:
                 for t in live:
                     pr = " !high" if t.get("high") else " !medium" if t.get("med") else " !low" if t.get("low") else ""
                     due = " (due %s)" % t["due"] if t.get("due") else ""
+                    ltr = " (later)" if t.get("later") is True and col != "done" else ""
                     ppl = " @" + " @".join(t["people"]) if t.get("people") else ""
-                    L.append("- [%s]%s %s%s%s -> %s" % (COLUMN_NAMES[col], pr, t["title"], due, ppl,
+                    L.append("- [%s]%s %s%s%s%s -> %s" % (COLUMN_NAMES[col], pr, t["title"], due, ltr, ppl,
                                                          t["file"][len(b["folder"]) + 1:]))
             extra = []
             if done_old:
@@ -805,6 +809,8 @@ you, or an AI, can edit these files by hand. the app picks up changes within a f
 the short version of the rules (the full ones: https://github.com/grpchatdstryr/work-assistant/blob/main/AGENTS.md):
 
 - read `INDEX.md`, then only the card files you need. stay on the board you were given.
+- `[[card id|card name]]` in a card is a link to another card on the same board.
+- `later: true` means "not now": leave that card alone unless the person asks.
 - new card: a new `.md` file in that board's `cards/` folder with `title:` and `status:`. leave out `rank`, it goes on top.
 - moving a card: change `status` and delete its `rank:` line.
 - your finished work goes to `review`, with a `## review` section. the person moves it to `done`.

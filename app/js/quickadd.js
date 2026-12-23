@@ -21,16 +21,16 @@ function qaDate(s,now,strict){s=s.trim().replace(/\s+/g,' ');const t0=new Date(n
  if((m=/^([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?: (\d{4}))?$/.exec(s))&&m[1] in MOA)return roll(MOA[m[1]],+m[2],m[3]);
  if((m=/^(\d{1,2})(?:st|nd|rd|th)? ([a-z]+)(?: (\d{4}))?$/.exec(s))&&m[2] in MOA)return roll(MOA[m[2]],+m[1],m[3]);
  return null}
-function qaParse(raw,o){o=o||{};const now=o.now||new Date(),known=new Set((o.tags||[]).map(x=>String(x).toLowerCase())),keep=o.keep||new Set();
- const toks=[];let due=null,high=false,med=false,low=false,status='',today=false,tmr=false,energy='';const tags=[];
+function qaParse(raw,o){o=o||{};const now=o.now||new Date(),known=new Set((o.tags||[]).map(x=>String(x).toLowerCase())),ppl=new Map((o.people||[]).map(p=>[String(p.id).toLowerCase(),p])),keep=o.keep||new Set();
+ const toks=[];let due=null,high=false,med=false,low=false,status='',today=false,tmr=false,energy='';const tags=[],people=[];
  const Q=[];const s=String(raw||'').replace(/"([^"]*)"?/g,(_,x)=>{Q.push(x);return '\u0001'+(Q.length-1)+'\u0002'});
  const unq=x=>x.replace(/\u0001(\d+)\u0002/g,(_,i)=>Q[+i]);
  const kid=(k,r)=>k+':'+r.toLowerCase();
  /* a token is [kind,rawText,value]. ok() says whether it can be taken now; take() records it */
  const ok=(t,st)=>{if(keep.has(kid(t[0],t[1])))return false;if(t[0]==='due')return !st.due;if(t[0]==='col')return !st.status;if(t[0]==='energy')return !st.energy;if(t[0]==='high'||t[0]==='low'||t[0]==='med')return !st.pri||st.pri===t[0];return true};
- const take=t=>{const[k,r,v]=t;toks.push({k,raw:r,v,id:kid(k,r)});if(k==='due')due=v;else if(k==='col')status=v;else if(k==='high')high=true;else if(k==='med')med=true;else if(k==='low')low=true;else if(k==='today')today=true;else if(k==='tmr')tmr=true;else if(k==='energy')energy=v;else if(k==='tag'&&!tags.includes(v))tags.push(v)};
+ const take=t=>{const[k,r,v]=t;toks.push({k,raw:r,v,id:kid(k,r)});if(k==='due')due=v;else if(k==='col')status=v;else if(k==='high')high=true;else if(k==='med')med=true;else if(k==='low')low=true;else if(k==='today')today=true;else if(k==='tmr')tmr=true;else if(k==='energy')energy=v;else if(k==='ppl'){if(!people.includes(v))people.push(v)}else if(k==='tag'&&!tags.includes(v))tags.push(v)};
  const st=()=>({due,status,energy,pri:high?'high':med?'med':low?'low':''});
- const sigil=w=>{let m;if(m=/^#([a-z][\w\-\/.]*)$/i.exec(w))return['tag',w,m[1].toLowerCase().replace(/[.]+$/,'')];if((m=/^@([a-z]+)$/i.exec(w))&&QCOL[m[1].toLowerCase()])return['col',w,QCOL[m[1].toLowerCase()]];if(/^\+today$/i.test(w))return['today',w,true];if(/^\+(tomorrow|tmr|tmrw)$/i.test(w))return['tmr',w,true];if(/^!{1,3}$/.test(w))return['high',w,true];if(m=/^~(low|lo|med|medium|mid|high|hi|easy|ez)$/i.exec(w)){const e=m[1].toLowerCase();return['energy',w,e[0]==='l'?'low':e[0]==='h'?'high':e[0]==='e'?'easy':'med']}return null};
+ const sigil=w=>{let m;if(m=/^#([a-z][\w\-\/.]*)$/i.exec(w))return['tag',w,m[1].toLowerCase().replace(/[.]+$/,'')];if((m=/^@([a-z]+)$/i.exec(w))&&QCOL[m[1].toLowerCase()])return['col',w,QCOL[m[1].toLowerCase()]];if((m=/^@([a-z0-9][\w\-]*)$/i.exec(w))&&ppl.has(m[1].toLowerCase()))return['ppl',w,ppl.get(m[1].toLowerCase()).id];if(/^\+today$/i.test(w))return['today',w,true];if(/^\+(tomorrow|tmr|tmrw)$/i.test(w))return['tmr',w,true];if(/^!{1,3}$/.test(w))return['high',w,true];if(m=/^~(low|lo|med|medium|mid|high|hi|easy|ez)$/i.exec(w)){const e=m[1].toLowerCase();return['energy',w,e[0]==='l'?'low':e[0]==='h'?'high':e[0]==='e'?'easy':'med']}return null};
  /* longest date phrase at the end of words[], up to 4 words; strict for title ends */
  const tailDate=(ws,strict)=>{for(let n=Math.min(4,ws.length);n>=1;n--){const ph=ws.slice(-n).join(' '),d=qaDate(ph.toLowerCase(),now,strict);if(d)return{n,ph,d}}return null};
  const stripTail=ws=>{ws=ws.slice();let g=0;
@@ -62,13 +62,14 @@ function qaParse(raw,o){o=o||{};const now=o.now||new Date(),known=new Set((o.tag
   return plan};
  const segs=s.split(',').map(x=>x.trim()),parts=[];
  segs.forEach((seg,si)=>{let ws=seg.split(/\s+/).filter(Boolean);
-  ws=ws.filter(w=>{const t=sigil(w);if(t&&ok(t,st())){take(t);return false}return true});
+  /* a person at the end is only linked. in the middle of a sentence the name stays: "ask @mike-jones about it" */
+  ws=ws.flatMap((w,i)=>{const t=sigil(w);if(t&&ok(t,st())){take(t);return t[0]==='ppl'&&ws.slice(i+1).some(x=>!sigil(x))?[String(ppl.get(t[2].toLowerCase()).name||t[2])]:[]}return[w]});
   if(si===0){const before=ws.slice(),n0=toks.length,keepD=due,keepH=high;const out=stripTail(ws);
    if(!out.length&&before.length){toks.splice(n0);due=keepD;high=keepH;parts.push(before.join(' '))}else if(out.length)parts.push(out.join(' '));else parts.push('');return}
   if(!ws.length)return;const plan=planSeg(ws);if(plan){plan.forEach(take);return}
   const out=stripTail(ws);if(out.length)parts.push(out.join(' '))});
  let title=unq(parts.filter((p,i)=>i===0||p).join(', ')).replace(/\s+/g,' ').replace(/^[\s,;:\-]+|[\s,;:\-]+$/g,'');
- return{title,due:due||'',tags,high,med:!high&&med,low:!high&&!med&&low,status:status||'backlog',today:today&&!tmr,tmr,energy,toks,newTags:tags.filter(t=>!known.has(t))}}
+ return{title,due:due||'',tags,people,high,med:!high&&med,low:!high&&!med&&low,status:status||'backlog',today:today&&!tmr,tmr,energy,toks,newTags:tags.filter(t=>!known.has(t))}}
 
 /* console test table: waQATest() */
 function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['bug','money','work-assistant'];
@@ -115,7 +116,9 @@ function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['b
   ['fix it, Bug',W,{title:'fix it',tags:['bug']}],
   ['learn rust #learning @doing',W,{title:'learn rust',tags:['learning'],status:'progress'}],
   ['email bob@x.com about it',W,{title:'email bob@x.com about it'}],
-  ['ask @sam about it',W,{title:'ask @sam about it',status:'backlog'}],
+  ['ask @sam about it',W,{title:'ask @sam about it',status:'backlog',people:[]}],
+  ['ask @mike-jones about it',W,{title:'ask Mike Jones about it',people:['mike-jones']}],
+  ['order the switch fri @mike-jones #bug',W,{title:'order the switch',due:'2026-12-18',people:['mike-jones'],tags:['bug']}],
   ['#1 priority item',W,{title:'#1 priority item',tags:[]}],
   ['report due fri',W,{title:'report',due:'2026-12-18'}],
   ['report by thursday',W,{title:'report',due:'2026-12-17'}],
@@ -139,7 +142,7 @@ function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['b
   ['p3',W,{title:'p3',low:false}],
   ['tidy, low, ~low',W,{title:'tidy',low:true,energy:'low'}],
   ['water plants ~easy',W,{title:'water plants',energy:'easy'}]];
- const rows=C.map(([inp,now,exp,keep])=>{const r=qaParse(inp,{now,tags,keep});const bad=Object.keys(exp).filter(k=>JSON.stringify(r[k])!==JSON.stringify(exp[k]));
+ const rows=C.map(([inp,now,exp,keep])=>{const r=qaParse(inp,{now,tags,keep,people:[{id:'mike-jones',name:'Mike Jones'}]});const bad=Object.keys(exp).filter(k=>JSON.stringify(r[k])!==JSON.stringify(exp[k]));
   return{input:inp,today:isoD(now),title:r.title,due:r.due,tags:r.tags.join(' '),high:r.high,col:r.status,today_list:r.today,pass:!bad.length,wrong:bad.map(k=>k+'='+JSON.stringify(r[k])).join(' ')}});
  try{console.table(rows)}catch(e){}const p=rows.filter(r=>r.pass).length;console.log(`quick add tests: ${p}/${rows.length} pass`);return{pass:p,total:rows.length,rows}}
 window.waQATest=waQATest;
@@ -151,33 +154,37 @@ function qaDlg(){const b=cur();if(!b||S.ro)return;QAK=new Set();
  <div class="qai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="qa-in" maxlength="300" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="fix vpn fri, bug, high" aria-label="quick add a task" aria-describedby="qa-hint"></div>
  <div id="qa-pv" class="qapv" aria-live="polite"></div>
  <div id="qa-tg" class="tgs"></div>
- <p class="qah qahs">try: <b>fri</b> <b>#tag</b> <b>high</b> <b>+today</b> <b>@ready</b> <button type="button" id="qa-tips" class="lnk" aria-expanded="false">all tricks</button></p>
- <p id="qa-hint" class="qah" hidden>commas split it up. date: <b>fri</b> <b>tmr</b> <b>dec 24</b> <b>in 3d</b> · tag: <b>#tag</b> or a tag you have · <b>high</b> or <b>!</b> · <b>medium</b> · <b>low</b> · column: <b>@ready</b> · energy: <b>~high</b> <b>~med</b> <b>~low</b> <b>~easy</b> · <b>+today</b> <b>+tomorrow</b> · "quotes" stay as typed</p>
+ <p class="qah qahs">try: <b>fri</b> <b>#tag</b> <b>@person</b> <b>high</b> <b>+today</b> <b>@ready</b> <button type="button" id="qa-tips" class="lnk" aria-expanded="false">all tricks</button></p>
+ <p id="qa-hint" class="qah" hidden>commas split it up. date: <b>fri</b> <b>tmr</b> <b>dec 24</b> <b>in 3d</b> · tag: <b>#tag</b> or a tag you have · person: <b>@name</b> · <b>high</b> or <b>!</b> · <b>medium</b> · <b>low</b> · column: <b>@ready</b> · energy: <b>~high</b> <b>~med</b> <b>~low</b> <b>~easy</b> · <b>+today</b> <b>+tomorrow</b> · "quotes" stay as typed</p>
  <div class="row qaf"><button type="button" id="qa-more" class="lnk">more fields</button><label class="qak"><input type="checkbox" id="qa-keep">add another</label><span class="sp"></span><button type="button" id="qa-x" class="qb">cancel</button><button type="button" id="qa-go" class="go">add task<kbd>enter</kbd></button></div></div>`);
  $('#dlg .box').classList.add('qbox');
  const inp=$('#qa-in'),tags=()=>[...new Set(allTasksOf(b.id).flatMap(t=>t.tags||[]))];
- const parse=()=>qaParse(inp.value,{tags:tags(),keep:QAK});
+ const parse=()=>qaParse(inp.value,{tags:tags(),people:pplAll(b),keep:QAK});
  const draw=()=>{const r=parse(),seen=new Set();let h=`<span class="qc qt${r.title?'':' qe'}"><small>title</small>${r.title?esc(r.title):'type a title'}</span>`;
-  r.toks.forEach(t=>{const key=t.k+(t.k==='tag'?t.v:'');if(seen.has(key))return;seen.add(key);const ids=r.toks.filter(x=>x.k+(x.k==='tag'?x.v:'')===key).map(x=>x.id).join('|');
-   const lab=t.k==='due'?`<small>due</small>${esc(fmtLong(t.v))}`:t.k==='tag'?`<small>tag</small>#${esc(t.v)}${r.newTags.includes(t.v)?' <i>new</i>':''}`:t.k==='high'?'<small>priority</small>high':t.k==='med'?'<small>priority</small>medium':t.k==='low'?'<small>priority</small>low':t.k==='col'?`<small>column</small>${esc(COLS.find(c=>c[0]===t.v)[1])}`:t.k==='energy'?`<small>energy</small>${esc(t.v==='med'?'medium':t.v==='easy'?'super easy':t.v)}`:t.k==='tmr'?'<small>list</small>tomorrow':'<small>list</small>on today';
+  r.toks.forEach(t=>{const key=t.k+(t.k==='tag'||t.k==='ppl'?t.v:'');if(seen.has(key))return;seen.add(key);const ids=r.toks.filter(x=>x.k+(x.k==='tag'||x.k==='ppl'?x.v:'')===key).map(x=>x.id).join('|');
+   const lab=t.k==='due'?`<small>due</small>${esc(fmtLong(t.v))}`:t.k==='tag'?`<small>tag</small>#${esc(t.v)}${r.newTags.includes(t.v)?' <i>new</i>':''}`:t.k==='ppl'?`<small>person</small>${esc(pplName(t.v,b))}`:t.k==='high'?'<small>priority</small>high':t.k==='med'?'<small>priority</small>medium':t.k==='low'?'<small>priority</small>low':t.k==='col'?`<small>column</small>${esc(COLS.find(c=>c[0]===t.v)[1])}`:t.k==='energy'?`<small>energy</small>${esc(t.v==='med'?'medium':t.v==='easy'?'super easy':t.v)}`:t.k==='tmr'?'<small>list</small>tomorrow':'<small>list</small>on today';
    h+=`<span class="qc q-${t.k}">${lab}<button type="button" class="qcx" data-keep="${esc(ids)}" aria-label="keep &quot;${esc(t.raw)}&quot; in the title instead" title="keep &quot;${esc(t.raw)}&quot; as text"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`});
   if(!r.toks.some(t=>t.k==='col'))h+=`<span class="qc qd"><small>column</small>${esc(COLS.find(c=>c[0]===r.status)[1])}</span>`;
   $('#qa-pv').innerHTML=h;$('#qa-go').disabled=!r.title;
-  {const m=/#([^\s,#]*)$/.exec(inp.value),tb=$('#qa-tg');tb.innerHTML=m?tagSugg(b.id,m[1],r.tags).map(g=>`<button type="button" class="tgo" data-qtg="${esc(g)}">#${esc(g)}</button>`).join(''):''}};
+  {const m=/(^|[\s,])([#@])([^\s,#@]*)$/.exec(inp.value),k=m?m[3].toLowerCase():'',l=!m?[]:m[2]==='#'?tagSugg(b.id,k,r.tags).filter(g=>g!==k).map(g=>['#'+g,'#'+g]):pplAll(b).filter(p=>!r.people.includes(p.id)&&(p.id.includes(k)||String(p.name||'').toLowerCase().includes(k))).slice(0,8).map(p=>['@'+p.id,'@'+(p.name||p.id)]);
+   if(QTG.at!==inp.value){QTG.at=inp.value;QTG.i=0}QTG.l=l.map(x=>x[0]);if(QTG.i>=l.length)QTG.i=0;
+   $('#qa-tg').innerHTML=l.map(([v,n],i)=>`<button type="button" class="tgo${i===QTG.i?' on':''}" data-qtg="${esc(v)}" tabindex="-1">${esc(n)}${i===QTG.i?'<kbd>tab</kbd>':''}</button>`).join('')}};
+ const QTG={l:[],i:0,at:null},qtPick=v=>{inp.value=inp.value.replace(/[#@][^\s,#@]*$/,()=>v+' ');draw();inp.focus()};
  const go=()=>{const r=parse();if(!r.title){inp.focus();return}const cs=inCol(b.id,r.status),id=nid('t');
-  put('t',{id,board:b.id,title:r.title.slice(0,160),status:r.status,owner:'Unassigned',due:r.due,summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:r.tags,high:r.high,med:r.med,low:r.low,energy:r.energy,staleMark:false,...(r.tmr?{tmr:tmrDay()}:{}),rank:rankAt(cs,0)});
+  put('t',{id,board:b.id,title:r.title.slice(0,160),status:r.status,owner:'Unassigned',due:r.due,summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:r.tags,people:r.people,high:r.high,med:r.med,low:r.low,energy:r.energy,staleMark:false,...(r.tmr?{tmr:tmrDay()}:{}),rank:rankAt(cs,0)});
   if(r.today){const bb=S.boards.get(b.id)||b;setToday(bb,[...todayIds(bb),id])}
   const keep=$('#qa-keep').checked;if(keep){inp.value='';QAK=new Set();draw();if(!TOUCH())inp.focus()}else close();toast(`added: ${r.title}`,()=>{drop('t',id);const bb=S.boards.get(b.id);if(bb&&(bb.today||[]).includes(id))setToday(bb,todayIds(bb).filter(x=>x!==id))})};
  inp.addEventListener('input',draw);
- inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}
+  else if(QTG.l.length&&!e.isComposing){if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();qtPick(QTG.l[QTG.i])}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();QTG.i=(QTG.i+(e.key==='ArrowDown'?1:-1)+QTG.l.length)%QTG.l.length;draw()}}});
  $('#qa-pv').addEventListener('click',e=>{const x=e.target.closest('[data-keep]');if(!x)return;x.dataset.keep.split('|').forEach(i=>QAK.add(i));draw();inp.focus()});
  $('#qa-go').onclick=go;
  $('#qa-keep').checked=ls.get('wa-qkeep')==='1';$('#qa-keep').onchange=e=>ls.set('wa-qkeep',e.target.checked?'1':'0');
  $('#qa-tips').onclick=()=>{const h=$('#qa-hint'),on=h.hidden;h.hidden=!on;$('#qa-tips').setAttribute('aria-expanded',on);$('#qa-tips').textContent=on?'fewer tricks':'all tricks';ls.set('wa-qtips',on?'1':'0')};if(ls.get('wa-qtips')==='1')$('#qa-tips').click();
- $('#qa-tg').addEventListener('click',e=>{const x=e.target.closest('[data-qtg]');if(!x)return;inp.value=inp.value.replace(/#([^\s,#]*)$/,'#'+x.dataset.qtg+' ');draw();inp.focus()});$('#qa-x').onclick=()=>tryClose();$('#qa-close').onclick=()=>tryClose();DIRTY=()=>inp.value.trim()!=='';
+ $('#qa-tg').addEventListener('click',e=>{const x=e.target.closest('[data-qtg]');if(x)qtPick(x.dataset.qtg)});$('#qa-x').onclick=()=>tryClose();$('#qa-close').onclick=()=>tryClose();DIRTY=()=>inp.value.trim()!=='';
  /* phones: no keyboard until you tap the box */
  if(matchMedia('(hover: none) and (pointer: coarse)').matches)document.activeElement&&document.activeElement.blur();else inp.focus();
- $('#qa-more').onclick=()=>{const r=parse();close();taskDlg(null,{title:r.title,t:{due:r.due,tags:r.tags,high:r.high,med:r.med,low:r.low,status:r.status,energy:r.energy},today:r.today})};
+ $('#qa-more').onclick=()=>{const r=parse();close();taskDlg(null,{title:r.title,t:{due:r.due,tags:r.tags,people:r.people,high:r.high,med:r.med,low:r.low,status:r.status,energy:r.energy},today:r.today})};
  draw()}
 /* energy: low, med, high per card. lucide battery-low, battery-medium, zap */
 const ENG={easy:['super easy','<path d="M12.67 19a2 2 0 0 0 1.416-.588l6.154-6.172a6 6 0 0 0-8.49-8.49L5.586 9.914A2 2 0 0 0 5 11.328V18a1 1 0 0 0 1 1z"/><path d="M16 8 2 22M17.5 15H9"/>'],low:['low energy','<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2M6 11v2"/>'],med:['medium energy','<rect width="16" height="10" x="2" y="7" rx="2"/><path d="M22 11v2M6 11v2M10 11v2"/>'],high:['high energy','<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>']};
@@ -191,9 +198,9 @@ const obLinks=t=>{const seen=new Set(),out=[];['title','summary','goal','done','
 const msLinks=t=>{const seen=new Set(),out=[];['goal','done','review','next'].forEach(k=>{String(t[k]||'').replace(/https?:\/\/[^\s<>"'`)\]]+/gi,m=>{const u=m.replace(/[.,;:!?)\]}]+$/,'');let x=null;try{x=new URL(u)}catch(e){}if(x&&msInfo(x)&&!seen.has(x.href)){seen.add(x.href);out.push(x)}return m})});return out.slice(0,4)};
 const obChips=t=>{const l=obLinks(t),ms=msLinks(t);return l.length||ms.length?`<div class="obs">${ms.map(x=>msA(x,' msc')).join('')}${l.map(u=>`<a class="obc" href="${esc(u)}" title="open in obsidian: ${esc(obName(u))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg><span>${esc(obName(u))}</span></a>`).join('')}</div>`:''};
 /* card preview when there is no summary: the first lines of goal / context, markdown marks dropped */
-const goalPv=t=>String(t.goal||'').replace(OBRE,'').split(/\n+/).map(l=>l.replace(/^\s*(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/,'').replace(/\*\*|__|`/g,'').trim()).filter(Boolean).slice(0,4).join(' · ').slice(0,240);
+const goalPv=t=>clTxt(t.goal,t.board).replace(OBRE,'').split(/\n+/).map(l=>l.replace(/^\s*(#{1,6}\s+|[-*+]\s+\[[ xX]\]\s+|[-*+]\s+|\d+[.)]\s+|>\s*)/,'').replace(/\*\*|__|`/g,'').replace(/(^|[^\w*])\*(?!\s)([^*]+?)\*(?!\w)/g,'$1$2').trim()).filter(Boolean).slice(0,4).join(' · ').slice(0,240);
 const noOb=s=>String(s||'').replace(OBRE,'').replace(/\s{2,}/g,' ').trim();
-const nxLine=t=>t.next?`<p class="nx" data-nx title="next step. click to change it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>${esc(noOb(t.next)||t.next)}</span></p>`:`<p class="nx nxe" data-nx title="add one tiny first step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>add a next step</span></p>`;
+const nxLine=t=>t.next?`<p class="nx" data-nx title="next step. click to change it"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>${lnk(noOb(t.next)||t.next)}</span></p>`:`<p class="nx nxe" data-nx title="add one tiny first step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span>add a next step</span></p>`;
 function nxEdit(el,id){const t=S.tasks.get(id);if(!t||S.ro)return;
  el.outerHTML=`<p class="nx nxed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><input class="nxi" maxlength="200" placeholder="first tiny step, like 'open the file'" aria-label="next step for ${esc(t.title)}" value="${esc(t.next||'')}"></p>`;
  const i=document.querySelector('.nxi');if(!i)return;i.focus();i.select();let done=false;
@@ -202,5 +209,5 @@ function nxEdit(el,id){const t=S.tasks.get(id);if(!t||S.ro)return;
  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();save(true)}else if(e.key==='Escape'){e.preventDefault();save(false)}});
  i.addEventListener('blur',()=>save(true))}
 document.addEventListener('click',e=>{const g=e.target.closest('.pill.tg[data-tag]');if(!g||Date.now()<noClickUntil||!g.closest('.card,.tdlist,#today,main'))return;if(g.closest('#dlg'))return;e.stopPropagation();e.preventDefault();if(S.ro){toast('this board is read only');return}tagsOpen(g.dataset.tag)},true);
-document.addEventListener('click',e=>{if(e.target.closest('a.lk,a.obc'))e.stopPropagation()},true);
+document.addEventListener('click',e=>{if(e.target.closest('a.lk:not(.cl),a.obc'))e.stopPropagation()},true);
 document.addEventListener('click',e=>{const n=e.target.closest('[data-nx]');if(!n||Date.now()<noClickUntil)return;const c=n.closest('.card');if(!c)return;e.stopPropagation();e.preventDefault();nxEdit(n,c.dataset.id||c.dataset.tdid)},true);

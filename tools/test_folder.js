@@ -40,7 +40,7 @@ const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
   const tasks=[{id:'t1',title:'fix: the vpn #2',status:'progress',high:false,med:true,low:false,tags:['work','a,b'],people:['mike-jones'],summary:'123',why:'so: the team #1 stays online',goal:'notes\n\n- [ ] one',done:'it works',review:'',next:'call isp',due:'2026-12-24',created:t0,updated:t0+5000,rank:0.5,archived:false,extra:{b:[1,2],a:'x'}},
    {id:'t2',title:'Ünïcode — “quotes” and: colons',status:'done',doneAt:t0-30*864e5,owner:'Agent 1',goal:'a\n## done when\nb'},
    {id:'t3',title:'',status:'blocked',blockers:'waiting on mike',staleMark:false,tags:[],people:[]},
-   {id:'t4',title:'yes this is a very long card title that goes on and on past fifty letters for sure',status:'ready',summary:'true',next:'- dash',energy:'low',high:true}];
+   {id:'t4',title:'yes this is a very long card title that goes on and on past fifty letters for sure',status:'ready',summary:'true',next:'- dash',energy:'low',high:true,later:true,blockers:'[[t1|fix: the vpn #2]]',goal:'part of [[t1|fix]] and t1'}];
   let r=await call('PUT','/api/board/b1',{board,tasks},{'If-Match':'none'});
   r=await call('PUT','/api/board/b1',{board:{...board,inbox:undefined},tasks:[{...tasks[0],title:'renamed card'},tasks[1],tasks[3]],people:[board.people[0]]},{'If-Match':r.version});
   await call('PUT','/api/board/b1',{board,tasks},{'If-Match':'stale'});
@@ -49,6 +49,7 @@ const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
   await call('PUT','/api/report',{name:'board week',text:'# one board\n',board:'b1'});
   /* files written by hand, the way an AI or a person would */
   const hand={'boards/work-stuff/cards/by-hand.md':'---\ntitle: by hand\nstatus: In Progress\npriority: High\ntags:\n  - Work\n  - urgent\ncreated: 2026-12-01T09:30:00Z\n---\nbody\n\n## Done when\nx\n',
+   'boards/work-stuff/cards/links.md':'---\ntitle: links\nlater: true\nblockers: [[t1|fix, the vpn]]\nnext: [[t1]] and [[t3|x]]\n---\n[[t1|fix]]',
    'boards/work-stuff/cards/no-front--h2.md':'# just a title\n\nsome notes','boards/work-stuff/cards/broken.md':'---\ntitle: x\nno end',
    'boards/work-stuff/cards/odd.md':"---\ntitle: 'it''s odd'\nstatus: someday\ntags: [a, \"b, c\", D]\nnote: |\n  line one\n  line two\nweird line\n---\n",
    'boards/work-stuff/people/sam-lee.md':'# Sam Lee\n\nfrom finance','boards/work-stuff/inbox/x.md':'---\nat: 2026-12-20 08:00\n---\nbuy milk'};
