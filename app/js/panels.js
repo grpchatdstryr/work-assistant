@@ -9,8 +9,8 @@ function inboxDlg(){const b=cur();if(!b)return;const items=inboxOf(b);
  <p class="tlx">the inbox for ${esc(b.name)}. press b anywhere, type, enter. sort it later.</p>
  <h3 class="ph" style="margin:4px 0 0">unsorted <span class="n">${items.length}</span></h3>
  ${items.length?`<ul class="ibl">${items.map(x=>`<li data-iid="${esc(x.id)}"><div><div class="ibt">${lnk(String(x.text||''))}</div><div class="tlx">${ago(x.at||0)}</div></div><button type="button" data-mk${S.ro?' disabled':''}>make card</button><button type="button" class="ib rm" data-del aria-label="delete note" title="delete note"${S.ro?' disabled':''}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join('')}</ul>`:'<p class="tdempty">nothing here. thoughts you dump land here.</p>'}
- <div class="row"><span class="sp"></span><button type="button" id="bdx">close</button></div>`);
- $('#bdx').onclick=close;
+ ${bar('',xBtn('bdx'))}`);
+ $('#bdx').onclick=()=>tryClose();DIRTY=()=>$('#bdi').value.trim()!=='';
  $('#bdf').onsubmit=e=>{e.preventDefault();const v=$('#bdi').value.trim();if(!v||S.ro)return;
   inboxSet(b,[...inboxOf(S.boards.get(b.id)),{id:nid('i'),text:v.slice(0,2000),at:Date.now()}]);close();toast('saved to inbox')};
  $('#dlg').querySelectorAll('[data-iid]').forEach(li=>{const iid=li.dataset.iid,x=items.find(y=>y.id===iid);if(!x)return;
@@ -32,10 +32,9 @@ function parkQuick(){if(!cur()||S.ro){S.ro&&toast('this board is read only');ret
  i.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();done()}};
  i.onblur=()=>setTimeout(()=>{if(!el.hidden&&!el.contains(document.activeElement)){el.hidden=true}},120)}
 function parkDlg(){const b=cur();if(!b)return;const l=parkOf(b);
- open(`<div class="row"><h2>parking lot <span class="n">${l.length}</span></h2><span class="sp"></span><button type="button" class="ib" id="pkx" aria-label="close" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ open(`<div class="row"><h2>parking lot</h2><span class="n">${l.length}</span></div>
  <p class="tlx">shiny ideas parked with p, so your focus stayed put. make the good ones into cards, toss the rest. the weekly review walks this list too.</p>
  ${l.length?`<ul class="ibl">${l.slice().reverse().map(x=>`<li data-pk="${esc(x.id)}"><div><div class="ibt">${esc(x.text)}</div><div class="tlx">${ago(x.at||0)}</div></div><button type="button" data-pkc>make card</button><button type="button" class="ib rm" data-pkt aria-label="toss idea" title="toss it"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join('')}</ul>`:'<p class="tdempty">nothing parked. press p any time to park an idea.</p>'}`);
- $('#pkx').onclick=close;
  $('#dlg').querySelectorAll('[data-pk]').forEach(li=>{const id=li.dataset.pk;li.querySelector('[data-pkc]').onclick=()=>{parkCard(id);parkDlg()};li.querySelector('[data-pkt]').onclick=()=>{parkToss(id);parkDlg()}})}
 document.addEventListener('keydown',e=>{if((e.key!=='p'&&e.key!=='P')||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.repeat||D||!$('#dlg').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();parkQuick()});
 /* wins pile */
@@ -56,7 +55,7 @@ function winsDlg(){const b=cur();if(!b)return;
  else body=n?`<ul class="wl">${list.map(wItem).join('')}</ul>`:'';
  open(`<div class="row wnhd"><h2>wins</h2><span class="sp"></span><div class="seg" role="group" aria-label="which week">${[['this','this week'],['last','last week'],['earlier','earlier']].map(([k,l])=>`<button type="button" data-wv="${k}" aria-pressed="${WV===k}">${l}</button>`).join('')}</div></div>
  <div class="wbig"><b>${n}</b><span>${line}</span></div>${chart}${body}
- <div class="row"><button type="button" id="wrep">what i did report</button><span class="sp"></span><button type="button" id="wx">close</button></div>`);
+ ${bar(xBtn('wrep','what i did report'),xBtn('wx'))}`);
  $('#wx').onclick=close;$('#wrep').onclick=()=>reportDlg();
  $('#dlg').querySelectorAll('[data-wv]').forEach(x=>x.onclick=()=>{WV=x.dataset.wv;winsDlg();const f=$(`[data-wv="${WV}"]`);f&&f.focus()});
  $('#dlg').querySelectorAll('[data-wid]').forEach(x=>x.onclick=()=>{close();taskDlg(x.dataset.wid)});
@@ -65,7 +64,7 @@ function wItem(t){return `<li><button type="button" class="wli" data-wid="${esc(
 /* timeline dot popup: hover with a mouse, tap on touch */
 let popT=null,popId=null;
 function showPop(dot,pin){const t=S.tasks.get(dot.dataset.tid);if(!t)return;clearTimeout(popT);popId=t.id;const p=$('#pop'),od=isOD(t);
- p.innerHTML=`<div class="ptt">${esc(t.title)}</div><div class="meta"><span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span><span class="pill st st-${esc(t.status)}">${CN[t.status]||esc(t.status)}</span><span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}${(t.tags||[]).map(g=>tagPill(g)).join('')}</div>${t.next?`<p class="sm"><b>next:</b> ${esc(clTxt(t.next))}</p>`:''}<div class="row"><button type="button" data-pact="open" class="go">open</button><button type="button" data-pact="clear">remove from timeline</button></div><p class="tlx">tip: drag a dot up or down off the strip to clear its date.</p>`;
+ p.innerHTML=`<div class="ptt">${esc(t.title)}</div><div class="meta"><span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span><span class="pill st st-${esc(t.status)}">${CN[t.status]||esc(t.status)}</span><span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}${(t.tags||[]).map(g=>tagPill(g)).join('')}</div>${t.next?`<p class="sm"><b>next:</b> ${esc(clTxt(t.next))}</p>`:''}<div class="row"><button type="button" data-pact="clear">remove from timeline</button><span class="sp"></span><button type="button" data-pact="open" class="go">open</button></div><p class="tlx">tip: drag a dot up or down off the strip to clear its date.</p>`;
  p.hidden=false;const r=dot.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight;
  let x=Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)),y=r.bottom+10;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-10);
  p.style.left=x+'px';p.style.top=y+'px';p.dataset.pin=pin?'1':'';if(pin){const f=p.querySelector('[data-pact=open]');f&&f.focus()}}
@@ -106,21 +105,25 @@ function archiveDlg(){const b=cur();if(!b)return;const q=AQ.trim().toLowerCase()
  <div class="sw arcs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="aq" type="search" placeholder="search the archive" aria-label="search the archive" value="${esc(AQ)}"></div>
  <p class="tlx">nothing here is deleted. done cards move here 7 days after they are done. hover a card and press a to archive it by hand.</p>
  ${list.length?`<ul class="ibl">${list.map(t=>`<li><div><div class="ibt">${esc(t.title)}</div><div class="tlx">${CN[t.status]||esc(t.status)} · ${when(t)}</div></div><button type="button" data-rs="${esc(t.id)}">restore</button></li>`).join('')}</ul>`:`<p class="tdempty">${all.length?'no archived cards match.':'the archive is empty.'}</p>`}
- <div class="row"><span class="sp"></span><button type="button" id="ax">close</button></div>`);
+ ${bar('',xBtn('ax'))}`);
  $('#ax').onclick=close;
  const qi=$('#aq');qi.oninput=()=>{AQ=qi.value;const pos=qi.selectionStart;archiveDlg();const n=$('#aq');n.focus();n.setSelectionRange(pos,pos)};
  $('#dlg').querySelectorAll('[data-rs]').forEach(x=>x.onclick=()=>{restoreTask(S.tasks.get(x.dataset.rs));archiveDlg()});
 }
-let hovId=null;
-$('#wrap').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const c=e.target.closest('.card');hovId=c?(c.dataset.id||c.dataset.tdid):null});
+let hovId=null,hovAt=0,focAt=0;
+/* the card a key acts on: the one under the mouse, or the one you reached with the keyboard, whichever came last.
+   a card that only has focus from a mouse click (like after closing its popup) doesn't count */
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.card'))focAt=Date.now()});
+function actCard(){const a=document.activeElement,f=a&&a.closest&&a.closest('.card'),k=f&&a.matches(':focus-visible')?(f.dataset.id||f.dataset.tdid):null;return hovId&&(!k||hovAt>=focAt)?hovId:k}
+$('#wrap').addEventListener('pointerover',e=>{if(e.pointerType!=='mouse')return;const c=e.target.closest('.card');const id=c?(c.dataset.id||c.dataset.tdid):null;if(id!==hovId){hovId=id;hovAt=Date.now()}});
 $('#wrap').addEventListener('pointerleave',()=>{hovId=null});
 document.addEventListener('keydown',e=>{if(e.key!=='D'||!e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]'))return;
- const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.card'),id=f?(f.dataset.id||f.dataset.tdid):hovId,t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();hovId=null;deleteTask(t)});
+ const id=actCard(),t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();hovId=null;deleteTask(t)});
 /* d on a hovered or focused card: move it to done, with undo */
 document.addEventListener('keydown',e=>{if(e.key!=='d'||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]'))return;
- const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.card'),id=f?(f.dataset.id||f.dataset.tdid):hovId,t=id&&S.tasks.get(id);if(!t||t.status==='done')return;if(S.ro){toast('this board is read only');return}e.preventDefault();moveTo(t,'done')});
+ const id=actCard(),t=id&&S.tasks.get(id);if(!t||t.status==='done')return;if(S.ro){toast('this board is read only');return}e.preventDefault();moveTo(t,'done')});
 document.addEventListener('keydown',e=>{if((e.key!=='a'&&e.key!=='A')||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]'))return;
- const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.card'),id=f?(f.dataset.id||f.dataset.tdid):hovId,t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();hovId=null;archiveTask(t)});
+ const id=actCard(),t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();hovId=null;archiveTask(t)});
 /* tag colors and icons. icons: Lucide (lucide.dev), ISC license, a curated set bundled inline */
 const TCOL=['red','orange','amber','yellow','lime','green','mint','teal','sky','blue','indigo','purple','plum','pink','brown','gray'];
 const tagSt=(g,b)=>{b=b||cur();const m=b&&b.tagStyle&&typeof b.tagStyle==='object'&&Object.hasOwn(b.tagStyle,g)?b.tagStyle[g]:null;return m&&typeof m==='object'?m:{}};
@@ -142,7 +145,7 @@ function allDlg(keepFocus){const b=cur();if(!b)return;TDS=new Set(todayIds(b));c
  <div class="alsw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="alq" type="search" placeholder="search all tasks" aria-label="search all tasks" value="${esc(ALQ)}"></div>
  <div class="alf" role="group" aria-label="show">${F2.map(([k,n])=>`<button type="button" data-alf="${k}" aria-pressed="${ALF===k}">${n}</button>`).join('')}</div>
  ${l.length?`<ol class="all">${l.slice(0,300).map(t=>{const od=isOD(t);return `<li><button type="button" class="alt" data-alo="${esc(t.id)}"><b>${esc(noOb(t.title)||t.title)}</b><span class="meta">${t.high?'<span class="pill hb">high</span>':isMed(t)?'<span class="pill mdb">medium</span>':''}${isLater(t)?'<span class="pill ltr">later</span>':''}<span class="pill st st-${esc(t.status)}">${CN[t.status]||esc(t.status)}</span>${pd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span>`:''}</span></button><button type="button" class="qb altd${TDS.has(t.id)?' on':''}" data-altd="${esc(t.id)}" aria-pressed="${TDS.has(t.id)}">${TDS.has(t.id)?'on today':'+ today'}</button></li>`}).join('')}</ol>`:`<p class="tdempty">${q||ALF!=='all'?'nothing matches.':'no open tasks. nice.'}</p>`}
- <div class="row"><span class="sp"></span><button type="button" id="alx" class="qb">close</button></div>`);
+ ${bar('',xBtn('alx'))}`);
  $('#alx').onclick=close;const qi=$('#alq');qi.oninput=()=>{ALQ=qi.value;const p=qi.selectionStart;allDlg(true);const n=$('#alq');n.focus();n.setSelectionRange(p,p)};if(keepFocus)qi.focus();
  $('#dlg').querySelectorAll('[data-alf]').forEach(x=>x.onclick=()=>{ALF=x.dataset.alf;allDlg()});
  $('#dlg').querySelectorAll('[data-alo]').forEach(x=>x.onclick=()=>{close();taskDlg(x.dataset.alo)});
@@ -160,7 +163,7 @@ function tagsDlg(){const b=cur();if(!b)return;const all=[...new Set(allTasksOf(b
   <input class="tgd" data-tgd="${esc(g)}" maxlength="120" placeholder="what ${esc(g)} means, like: servers, networking" aria-label="note for ${esc(g)}" value="${esc(m.d||'')}">
   <div class="sws" role="group" aria-label="color for ${esc(g)}"><button type="button" class="sw0${!m.c?' on':''}" data-col="" aria-label="no color" title="no color"></button>${TCOL.map(c=>`<button type="button" class="swc tc-${c}${m.c===c?' on':''}" data-col="${c}" aria-label="${c}" title="${c}"></button>`).join('')}</div>
   ${TGP===g?`<div class="ipk"><input type="search" id="tgq" placeholder="search ${Object.keys(LUCIDE).length} icons, like money or music" aria-label="search icons" value="${esc(TGQ)}"><div class="igr"><button type="button" data-ic="" class="${!m.i?'on':''}" title="no icon" aria-label="no icon">none</button>${names.map(n=>`<button type="button" data-ic="${n}" class="${m.i===n?'on':''}" aria-label="${n}" title="${n.replace(/-/g,' ')}">${ico(n)}</button>`).join('')}${q&&!names.length?'<p class="tlx">no icon for that. try another word.</p>':''}</div></div>`:''}</li>`}).join('')}</ul>`:'<p class="tdempty">no tags yet. add tags in a task, then style them here.</p>'}
- <div class="row"><span class="sp"></span><button type="button" id="tgx">close</button></div>`);
+ ${bar('',xBtn('tgx'))}`);
  $('#tgx').onclick=()=>{TGP=null;TGONLY=null;close()};{const a=$('#tgall');if(a)a.onclick=()=>{TGONLY=null;TGP=null;tagsDlg()}}
  $('#dlg').querySelectorAll('[data-tg]').forEach(li=>{const g=li.dataset.tg;
   {const di=li.querySelector('[data-tgd]');di.onchange=()=>setTagSt(g,{d:di.value.trim().slice(0,120)})}

@@ -4,7 +4,7 @@ const rvAnchor=()=>{const n=new Date(),fri=addD(today0(),-((today0().getDay()+2)
 const rvDue=b=>{if(!b)return false;const a=rvAnchor(),n=Date.now();return n-a<3.5*864e5&&(b.lastReview||0)<+a&&ls.get('wa-rvdis')!==String(+a)};
 let RVD=null;
 function reviewDlg(){const b=cur();if(!b)return;RVD={};
- open(`<div id="rv"></div>`);$('#dlg .box').classList.add('rvbox');rvDraw(true)}
+ open(`<h2>weekly review</h2><div id="rv"></div>`,'wide');rvDraw(true)}
 function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el)return;const sy=$('#dlg .box').scrollTop;
  const ts=tasksOf(b.id),ws=+weekStart(today0());
  const wins=ts.filter(t=>t.status==='done'&&typeof t.doneAt==='number'&&t.doneAt>=ws);
@@ -18,7 +18,7 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
  const sec=(n,title,list,body,extra,hint)=>`<section class="rvs${list.length?'':' rv0'}"><h3><span class="rvn">${n}</span>${title}<span class="n">${list.length}</span><span class="sp"></span>${list.length&&extra?extra:''}</h3>${hint?`<p class="rvh">${hint}</p>`:''}${list.length?body:'<p class="rve">nothing here. good.</p>'}</section>`;
  const last=b.lastReview?fmtDate(new Date(b.lastReview)).toLowerCase()+' ('+ago(b.lastReview)+')':'never';
  const pkl=parkOf(b),total=oldDone.length+od.length+stl.length+pkl.length;
- el.innerHTML=`<div class="rvhd"><div><h2>weekly review</h2><p class="tlx">sweep the week in five minutes, start monday clean. last review: ${esc(last)}</p></div><span class="sp"></span><button type="button" class="ib" id="rvx" aria-label="close review" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ el.innerHTML=`<p class="tlx rvhd">sweep the week in five minutes, start monday clean. last review: ${esc(last)}</p>
  <div class="rvsum"><span><b>${wins.length}</b> won</span><span><b>${oldDone.length}</b> to archive</span><span><b>${od.length}</b> overdue</span><span><b>${stl.length}</b> stale</span><span${wip>3?' class="rvw"':''}><b>${wip}</b> in progress</span></div>
  ${sec(1,'wins this week',wins,`<div class="rvwins">${wins.slice(0,40).map(t=>`<span class="rvwin"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>${esc(t.title)}</span>`).join('')}${wins.length>40?`<span class="rvwin">+${wins.length-40} more</span>`:''}</div>`,`<button type="button" class="rb" data-rw>all wins</button>`+B('arcwins','','archive all'),'nice work. archive them now, or they tidy away on their own after 7 days.')}
  ${sec(2,'done, not archived yet',oldDone,cap(oldDone).map(t=>row(t,B('arc',t.id,'archive'),t.doneAt?'done '+ago(t.doneAt):'done')).join('')+more(oldDone),B('arcold','','archive all'))}
@@ -27,9 +27,9 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
  ${sec(5,'blocked and in progress',act,cap(act).map(t=>row(t,B('still',t.id,'still on it')+B('tordy',t.id,'back to ready'),colName(t.status)+(t.blockers?' · '+esc(clTxt(t.blockers)):''))).join('')+more(act),'',wip>3?`<b class="rvwt">${wip} cards in progress. more than 3 means too many at once. move some back to ready.</b>`:'')}
  ${sec(6,'parking lot',pkl,pkl.slice(0,12).map(x=>`<div class="rvr" data-row="pk"><div class="rvt"><span>${esc(x.text)}</span></div><div class="rvm">parked ${ago(x.at||0)}</div><div class="rva">${B('pkc',x.id,'make card')}${B('pkt',x.id,'toss','q')}</div></div>`).join('')+more(pkl),'','ideas you parked with p. make the good ones into cards, toss the rest.')}
  ${sec(7,"next week: pick up to 3 for monday's today list",pick,`<div class="rvpk">${pick.map(t=>`<label class="rvp"><input type="checkbox" data-pk="${esc(t.id)}" ${RVD[t.id]?'checked':''}><span>${t.high?'<i class="ckhi"></i>':isMed(t)?'<i class="ckmd"></i>':''}${esc(t.title)}</span><small>${colName(t.status)}${pd(t.due)?' · due '+fmtD(t.due).toLowerCase():''}</small></label>`).join('')}</div>`,'',`${Object.keys(RVD).filter(k=>RVD[k]).length}/3 picked${tdy.length?` · ${tdy.length} already on today`:''}`)}
- <div class="row rvft"><span class="tlx">${total?`${total} cards still need a look. you can finish anyway.`:'all swept.'}</span><span class="sp"></span><button type="button" id="rvlater">later</button><button type="button" class="go" id="rvdone">finish review</button></div>`;
+ <div class="edf"><span class="tlx">${total?`${total} cards still need a look. you can finish anyway.`:'all swept.'}</span><div class="edp">${xBtn('rvlater','finish later')}<button type="button" class="go fb" id="rvdone">finish review</button></div></div>`;
  if(!first)$('#dlg .box').scrollTop=sy;
- $('#rvx').onclick=close;$('#rvlater').onclick=close;
+ $('#rvlater').onclick=close;
  $('#rvdone').onclick=()=>{const bb=S.boards.get(b.id)||b,ids=Object.keys(RVD).filter(k=>RVD[k]&&S.tasks.get(k));if(ids.length)setToday(bb,[...todayIds(bb),...ids]);const x=S.boards.get(b.id)||bb;put('b',{...x,lastReview:Date.now()});close();toast(ids.length?`review done. ${ids.length} on today for monday.`:'review done. clean start.')};
  el.querySelectorAll('[data-pk]').forEach(c=>c.onchange=()=>{const n=Object.keys(RVD).filter(k=>RVD[k]).length;if(c.checked&&n>=3){c.checked=false;toast('3 is enough for one day');return}RVD[c.dataset.pk]=c.checked;rvDraw()});
  el.querySelectorAll('input[data-ra=dpick]').forEach(i=>i.onchange=()=>{const t=S.tasks.get(i.dataset.id),d=pd(i.value);if(t&&d){setDueTo(t,d);rvDraw()}});
@@ -60,11 +60,11 @@ function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(
   ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
   ['while you write in a card',[[(MAC?'⌘':'ctrl')+'+b','bold what you highlighted, again to undo'],[(MAC?'⌘':'ctrl')+'+i','italic, same way'],['[[','link another card on this board'],['@','name a person, they join the card'],[(MAC?'⌘':'ctrl')+'+enter','save']]],
   ['in the palette',[['↑ ↓','pick a command'],['enter','run it'],['backspace','go back a step, or drop the card'],['esc','close']]],
-  ['everywhere else',[['esc','close the open window'],['enter','save in quick add and dialogs']]]];
- open(`<div class="hkd"><div class="row"><h2>keyboard shortcuts</h2><span class="sp"></span><button type="button" class="ib" id="hkx" aria-label="close" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  ['everywhere else',[['esc','close the open window'],['enter','save in quick add and small questions'],[(MAC?'⌘':'ctrl')+'+enter','press the blue button in any popup']]]];
+ open(`<div class="hkd"><h2>keyboard shortcuts</h2>
  <div class="hkg">${G.map(([h,l])=>`<section><h3>${esc(h)}</h3><dl>${l.map(([k,d])=>`<div><dt>${K(k)}</dt><dd>${esc(d)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
  <p class="tlx">single-letter keys don't fire while you type in a box.</p></div>`);
- $('#dlg .box').classList.add('hkbox');$('#hkx').onclick=close}
+ $('#dlg .box').classList.add('hkbox')}
 document.addEventListener('keydown',e=>{if(e.key!=='?'||e.metaKey||e.ctrlKey||e.altKey||D||CP.on||!$('#focus').hidden||!$('#philo').hidden||e.target.closest('input,textarea,select,[contenteditable]'))return;
  if(!$('#dlg').hidden){if($('#dlg .hkbox')){e.preventDefault();close()}return}e.preventDefault();hkDlg()});
 
@@ -74,12 +74,11 @@ const thOf=b=>b&&b.theme&&Object.hasOwn(THEMES,b.theme)?b.theme:'blue';
 function accApply(k){if(k&&k!=='blue'&&Object.hasOwn(THEMES,k))document.documentElement.dataset.acc=k;else delete document.documentElement.dataset.acc}
 /* one theme popup: light or dark for the whole app on top, this board's dark colors under it */
 function themesDlg(){const b=cur(),was=thOf(b);let picked=false;const md=ls.get('wa-theme')||'';
- open(`<div class="thd"><div class="row"><h2>theme</h2><span class="sp"></span><button type="button" class="ib" id="thx" aria-label="close" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ open(`<div class="thd"><h2>theme</h2>
  <div class="thsec"><span class="flb">whole app <small>every board, this device</small></span><span class="seg thm" role="group" aria-label="light or dark">${[['light','light'],['dark','dark'],['','match system']].map(([k,l])=>`<button type="button" data-md="${k}" aria-pressed="${md===k}">${l}</button>`).join('')}</span></div>
  ${b?`<div class="thsec"><span class="flb">this board: ${esc(b.name||'board')} <small>${S.ro?'read only, colors can not change':'dark mode only, each board keeps its own'}</small></span>
  <div class="thg" role="radiogroup" aria-label="board colors">${Object.keys(THEMES).map(k=>{const c=THEMES[k];return `<button type="button" class="tht${k===was?' on':''}" role="radio" aria-checked="${k===was}" data-th="${k}"${S.ro?' aria-disabled="true"':''}><span class="thp" style="background:${c.bg}"><span class="thc" style="background:${c.card}"><i style="background:${c.acc}"></i><b style="background:${c.acc};opacity:.35"></b><b style="background:${c.acc};opacity:.2;width:40%"></b></span><span class="tha" style="background:${c.acc}"></span></span><span class="thn">${THN[k]}</span>${k==='blue'?'<small>default</small>':''}</button>`}).join('')}</div></div>`:''}</div>`);
  $('#dlg').querySelectorAll('[data-md]').forEach(x=>x.onclick=()=>{const k=x.dataset.md;ls.set('wa-theme',k);theme(k||null);$('#dlg').querySelectorAll('[data-md]').forEach(y=>y.setAttribute('aria-pressed',y===x))});
- $('#thx').onclick=close;
  if(!b){$('#dlg .box').classList.add('thbox');$('#dlg [data-md][aria-pressed=true]')?.focus();return}
  $('#dlg .box').classList.add('thbox');
  const back=()=>accApply(thOf(S.boards.get(b.id)||b)),g=$('#dlg .thg');
@@ -214,10 +213,10 @@ function palFit(){const L=$('#ckl');L.style.maxHeight='';if(innerWidth<641)retur
  for(const r of L.querySelectorAll('.cki')){const bt=r.offsetTop+r.offsetHeight;if(bt<=lim-4)best=bt;else break}if(best)L.style.maxHeight=best+'px'}
 function palRun(i){const x=CP.list[i];if(!x)return;const r=x.run();
  if(r&&r.items){CP.steps.push(r);$('#cki').value='';palDraw();if(!r.date)$('#cki').focus();return}
- palClose(true);typeof r==='function'&&r()}
+ palClose();typeof r==='function'&&r()}
 function palBack(){if(CP.steps.length){CP.steps.pop();$('#cki').value='';palDraw();$('#cki').focus()}else palClose()}
 function palOpen(){if(CP.on){palClose();return}if(D||!$('#dlg').hidden||!$('#focus').hidden)return;hidePop&&!$('#pop').hidden&&hidePop();boardMenu(false);ttHide();
- const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.card');CP.ctx=f?(f.dataset.id||f.dataset.tdid):hovId;CP.prev=document.activeElement;
+ CP.ctx=actCard();CP.prev=document.activeElement;
  CP.on=true;CP.steps=[];$('#cki').value='';$('#cmdk').hidden=false;document.body.classList.add('palon');palDraw();$('#cki').focus();
  if(!ls.get('wa-ckhint')){ls.set('wa-ckhint','1');const h=$('#ckhint');h&&(h.hidden=true)}}
 function palClose(noFocus){if(!CP.on)return;CP.on=false;$('#cmdk').hidden=true;document.body.classList.remove('palon');$('#ckl').innerHTML='';
@@ -324,8 +323,8 @@ each work repo:  .work-assistant  →  "hub: ~/work-assistant, project: infra"</
   <div class="ph-nowc"><b>built today</b><p>this board: cards, columns, due dates and timeline, today list, focus mode, quick add, a quick inbox and people on each board, a what-i-did report, command palette, weekly review, energy, next steps, archive, export to json, and with serve.py, one markdown file per card plus an index for ai.</p></div>
   <div class="ph-planc"><b>the plan</b><p>the shared hub folder, the pointer file in each repo, agents claiming cards, receipts, a daily digest, obsidian notes in the loop. the card for it is first in ready.</p></div></div></section>
  <p class="phfoot">${PH_PRINCIPLE}</p></div>`}
-function philoOpen(){palClose&&CP.on&&palClose(true);const el=$('#philo');el.innerHTML=philoHtml();el.hidden=false;document.body.classList.add('philon');el.scrollTop=0;$('#phx').onclick=philoClose;$('#phx').focus()}
-function philoClose(){const el=$('#philo');el.hidden=true;el.innerHTML='';document.body.classList.remove('philon');const b=$('#phbtn');b&&b.focus()}
+function philoOpen(){palClose&&CP.on&&palClose(true);fromSave();const el=$('#philo');el.innerHTML=philoHtml();el.hidden=false;document.body.classList.add('philon');el.scrollTop=0;$('#phx').onclick=philoClose;$('#phx').focus()}
+function philoClose(){const el=$('#philo');el.hidden=true;el.innerHTML='';document.body.classList.remove('philon');fromBack()}
 document.addEventListener('keydown',e=>{if($('#philo').hidden||CP.on)return;if(e.key==='Escape'){e.stopImmediatePropagation();philoClose()}else if(!e.metaKey&&!e.ctrlKey&&/^[a-z/]$/i.test(e.key))e.stopImmediatePropagation()},true);
 $('#phbtn').onclick=philoOpen;
 document.addEventListener('click',e=>{if(e.target.closest('[data-philo]'))philoOpen();else if(e.target.closest('[data-hk]'))hkDlg()});

@@ -15,6 +15,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **tag and people autofill.** type a few letters, press enter or tab to take the match. in quick add too: `#tag` and `@person`.
 - **bold and italic keys.** highlight text, press ctrl/cmd + b or i. the same keys take it off.
 - **more tag colors and icons.** 16 colors, 300 icons, and icon search by meaning (type "money" or "music").
+- **one look everywhere.** every popup and menu now looks and works the same: X top right, buttons along the bottom with the blue one last, esc or a click outside closes, ctrl/cmd + enter presses the blue button, and you land back where you were. learn one, know them all.
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
@@ -25,7 +26,6 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **board and tag descriptions.** a line or two that says what a board or tag is for (helps people and AIs).
 - **swipe to close on phones.** pull a popup down to close it.
 - **theming editor.** make your own colors, plus a few new presets.
-- **one look everywhere.** keep going through every popup, menu and button so they look and work the same. learn one, know them all.
 - **how it works page.** one picture that shows you and your AI side by side, working from the same folder, and what each one sees.
 - **project website (workassistant.org).** a live demo, the philosophy, a download, and this roadmap.
 

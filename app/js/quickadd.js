@@ -150,13 +150,13 @@ window.waQATest=waQATest;
 let QAK=new Set();
 const fmtLong=s=>{const d=pd(s);if(!d)return '';const n=ddiff(d,today0());return `${['sun','mon','tue','wed','thu','fri','sat'][d.getDay()]} ${fmtDate(d).toLowerCase()}${n===0?' · today':n===1?' · tomorrow':n>1&&n<14?` · in ${n} days`:''}`};
 function qaDlg(){const b=cur();if(!b||S.ro)return;QAK=new Set();
- open(`<div class="qa"><div class="row qahd"><h2>quick add</h2><span class="sp"></span><button type="button" class="ib" id="qa-close" aria-label="close quick add" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ open(`<div class="qa"><h2>quick add</h2>
  <div class="qai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="qa-in" maxlength="300" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="fix vpn fri, bug, high" aria-label="quick add a task" aria-describedby="qa-hint"></div>
  <div id="qa-pv" class="qapv" aria-live="polite"></div>
  <div id="qa-tg" class="tgs"></div>
  <p class="qah qahs">try: <b>fri</b> <b>#tag</b> <b>@person</b> <b>high</b> <b>+today</b> <b>@ready</b> <button type="button" id="qa-tips" class="lnk" aria-expanded="false">all tricks</button></p>
  <p id="qa-hint" class="qah" hidden>commas split it up. date: <b>fri</b> <b>tmr</b> <b>dec 24</b> <b>in 3d</b> · tag: <b>#tag</b> or a tag you have · person: <b>@name</b> · <b>high</b> or <b>!</b> · <b>medium</b> · <b>low</b> · column: <b>@ready</b> · energy: <b>~high</b> <b>~med</b> <b>~low</b> <b>~easy</b> · <b>+today</b> <b>+tomorrow</b> · "quotes" stay as typed</p>
- <div class="row qaf"><button type="button" id="qa-more" class="lnk">more fields</button><label class="qak"><input type="checkbox" id="qa-keep">add another</label><span class="sp"></span><button type="button" id="qa-x" class="qb">cancel</button><button type="button" id="qa-go" class="go">add task<kbd>enter</kbd></button></div></div>`);
+ <div class="edf qaf"><button type="button" id="qa-more" class="lnk">more fields</button><label class="qak"><input type="checkbox" id="qa-keep">add another</label><div class="edp">${xBtn('qa-x','cancel')}<button type="button" id="qa-go" class="go fb">add task<kbd>enter</kbd></button></div></div></div>`);
  $('#dlg .box').classList.add('qbox');
  const inp=$('#qa-in'),tags=()=>[...new Set(allTasksOf(b.id).flatMap(t=>t.tags||[]))];
  const parse=()=>qaParse(inp.value,{tags:tags(),people:pplAll(b),keep:QAK});
@@ -181,7 +181,7 @@ function qaDlg(){const b=cur();if(!b||S.ro)return;QAK=new Set();
  $('#qa-go').onclick=go;
  $('#qa-keep').checked=ls.get('wa-qkeep')==='1';$('#qa-keep').onchange=e=>ls.set('wa-qkeep',e.target.checked?'1':'0');
  $('#qa-tips').onclick=()=>{const h=$('#qa-hint'),on=h.hidden;h.hidden=!on;$('#qa-tips').setAttribute('aria-expanded',on);$('#qa-tips').textContent=on?'fewer tricks':'all tricks';ls.set('wa-qtips',on?'1':'0')};if(ls.get('wa-qtips')==='1')$('#qa-tips').click();
- $('#qa-tg').addEventListener('click',e=>{const x=e.target.closest('[data-qtg]');if(x)qtPick(x.dataset.qtg)});$('#qa-x').onclick=()=>tryClose();$('#qa-close').onclick=()=>tryClose();DIRTY=()=>inp.value.trim()!=='';
+ $('#qa-tg').addEventListener('click',e=>{const x=e.target.closest('[data-qtg]');if(x)qtPick(x.dataset.qtg)});$('#qa-x').onclick=()=>tryClose();DIRTY=()=>inp.value.trim()!=='';
  /* phones: no keyboard until you tap the box */
  if(matchMedia('(hover: none) and (pointer: coarse)').matches)document.activeElement&&document.activeElement.blur();else inp.focus();
  $('#qa-more').onclick=()=>{const r=parse();close();taskDlg(null,{title:r.title,t:{due:r.due,tags:r.tags,people:r.people,high:r.high,med:r.med,low:r.low,status:r.status,energy:r.energy},today:r.today})};

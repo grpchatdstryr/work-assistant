@@ -25,7 +25,7 @@ function reportDlg(){if(!RP.from){[RP.from,RP.to]=rpRange('this')}
  ${bs.length>1?`<label>boards<select id="rp-b"><option value="">this board: ${esc(b?b.name:'')}</option><option value="all"${RP.scope==='all'?' selected':''}>all boards</option></select></label>`:''}</div>
  <div class="mdv rpv">${txt?mdHtml(txt):'<p class="tdempty">pick a from and a to date.</p>'}</div>
  <p class="tlx">finished = moved to done in these dates. worked on = changed or added in these dates, not done yet.</p>
- <div class="row"><span class="sp"></span><button type="button" id="rpx">close</button><button type="button" id="rpsave"${txt?'':' disabled'}>save as file</button><button type="button" class="go" id="rpcopy"${txt?'':' disabled'}>copy text</button></div>`);
+ ${bar('',`${xBtn('rpx')}${xBtn('rpsave','save as file',txt?'':' disabled')}<button type="button" class="go fb" id="rpcopy"${txt?'':' disabled'}>copy text</button>`)}`);
  $('#rpx').onclick=close;
  $('#dlg').querySelectorAll('[data-rpr]').forEach(x=>x.onclick=()=>{[RP.from,RP.to]=rpRange(x.dataset.rpr);reportDlg()});
  const upd=()=>{const a=$('#rp-from').value,z=$('#rp-to').value;if(pd(a))RP.from=a;if(pd(z))RP.to=z;if(RP.from>RP.to)[RP.from,RP.to]=[RP.to,RP.from];reportDlg()};

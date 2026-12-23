@@ -125,6 +125,7 @@ CLAUDE.md         points claude code at this file
 ```
 
 - the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
+- a new popup: `open(html, size)` with an `h2`, and its buttons in `bar(left, right)`. the X, esc, focus and phone layout come with it (see the top of `js/editor.js`).
 - the screen code never talks to storage directly: it calls `put()` and `drop()`. a board's people and inbox are lists on the board (`b.people`, `b.inbox`), saved with it.
 - open only the file you need. `grep` for a function name before reading a whole file.
 - changed `agents/skills/`? run `python3 tools/skills.py build`, then `python3 tools/test_skills.py`.

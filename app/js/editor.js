@@ -1,17 +1,28 @@
 /* work assistant: dialogs, markdown, the card editor, export and import */
 /* dialogs */
 const TOUCH=()=>matchMedia('(hover: none) and (pointer: coarse)').matches;
-/* every popup gets the same X, top right, in its title row */
+/* one look for every popup. open(html, size) makes the box: '' normal, 'sm' for a question, 'wide' for the weekly review.
+   - the first h2 becomes the title row, with the same X at its right end. don't write your own X.
+   - buttons go in bar(left, right): one line across the bottom that stays in view. extra things left, cancel then the blue one right.
+   - esc, the X and a click outside all close it (and ask first when something isn't saved). ctrl/cmd + enter presses the blue button.
+   - on a computer the first text box has the cursor. data-safe marks the harmless button of a question. phones wait for a tap.
+   - closing puts you back where you were. */
+const bar=(left,right)=>`<div class="edf">${left}<div class="edp">${right}</div></div>`,xBtn=(id,label='close',more='')=>`<button type="button" id="${id}" class="fb"${more}>${label}</button>`;
 const XSVG='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
-function addX(box){if([...box.querySelectorAll('button')].some(b=>b.innerHTML.includes('M6 6l12 12')))return;const h=box.querySelector('h2');if(!h)return;
- const x=document.createElement('button');x.type='button';x.className='ib dlgx';x.setAttribute('aria-label','close');x.title='close (esc)';x.innerHTML=XSVG;x.onclick=()=>tryClose();
- const pr=h.parentElement;if(pr!==box&&pr.classList.contains('row')){pr.appendChild(x);return}
- const r=document.createElement('div');r.className='row';h.replaceWith(r);const sp=document.createElement('span');sp.className='sp';r.append(h,sp,x)}
+function addX(box){const h=box.querySelector('h2');if(!h)return;let r=h.closest('.row');if(!r){r=document.createElement('div');r.className='row';h.replaceWith(r);r.append(h)}
+ r.classList.add('dlgh');if(!r.querySelector('.sp')){const sp=document.createElement('span');sp.className='sp';r.append(sp)}
+ const x=document.createElement('button');x.type='button';x.className='ib dlgx';x.setAttribute('aria-label','close');x.title='close (esc)';x.innerHTML=XSVG;x.onclick=()=>tryClose();r.append(x)}
+/* where you were before a popup opened: a card, a menu's button, a box. after the last one closes you're back there.
+   cards are looked up again, since the board may have been redrawn. */
+let FROM=null;
+function fromSave(){const a=document.activeElement;if(!a||a===document.body||a.closest('#dlg,#focus,#philo,#cmdk'))return;const m=a.closest('.tmenu'),c=a.closest('.card'),id=c&&(c.dataset.id||c.dataset.tdid);
+ FROM=m?()=>m.previousElementSibling:id?()=>document.querySelector(`.card[data-${c.dataset.id?'id':'tdid'}="${CSS.escape(id)}"]`):()=>a}
+function fromBack(){setTimeout(()=>{if(!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on)return;const f=FROM,a=document.activeElement;FROM=null;if(!f||TOUCH()||(a&&a!==document.body&&a.offsetParent))return;const e=f();e&&e.isConnected&&e.offsetParent&&e.focus({preventScroll:true})},0)}
 /* unsaved changes: X, esc and tapping outside ask first. save and other buttons call close() directly. */
 let DIRTY=null,RESNAP=null;
 function tryClose(){const box=$('#dlg .box');const om=box&&box.querySelector('.edmenu:not([hidden])');if(om){edMenu(om,false);om.previousElementSibling.focus();return}if(box&&box.querySelector('.dsc')){const d=box.querySelector('.dsc');d._keep?d._keep():d.remove();return}if(DIRTY&&box&&DIRTY()){discardAsk(box);return}close()}
 function discardAsk(box){const w=document.createElement('div');w.className='dsc';w.setAttribute('role','alertdialog');w.setAttribute('aria-label','discard changes?');
- w.innerHTML='<b>discard changes?</b><span class="sp"></span><div class="edp"><button type="button" class="fb" data-dsc="keep">keep editing</button><button type="button" class="fb dscgo" data-dsc="go">discard</button></div>';
+ w.innerHTML='<b>discard changes?</b><span class="sp"></span><div class="edp"><button type="button" class="fb" data-dsc="keep">keep editing</button><button type="button" class="fb del" data-dsc="go">discard</button></div>';
  /* the question takes the footer's place, in the same bar, so it never covers the buttons */
  const f=box.querySelector('.edf');if(f){f.classList.add('asking');f.appendChild(w)}else box.appendChild(w);
  const keep=()=>{w.remove();f&&f.classList.remove('asking');const c=f&&f.querySelector('.go');c&&c.focus()};w._keep=keep;
@@ -48,26 +59,28 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes)if(n.nod
    setTimeout(()=>{if(box.isConnected)close()},ms)}
   else reset(box)};
  dl.addEventListener('touchend',end,{passive:true});dl.addEventListener('touchcancel',()=>{tg=null;if(sd&&sd.on)reset(sd.box);sd=null},{passive:true})}
-function open(html){const d=$('#dlg'),fresh=d.hidden;DIRTY=null;RESNAP=null;d.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}</div>`;d.hidden=false;const box=d.querySelector('.box');addX(box);document.documentElement.classList.add('dlgo');if(fresh){d.classList.remove('fin');void d.offsetWidth;d.classList.add('fin');box.classList.add('bin')}
+function open(html,size=''){const d=$('#dlg'),fresh=d.hidden;if(fresh)fromSave();DIRTY=null;RESNAP=null;d.innerHTML=`<div class="box${size?' '+size:''}" role="dialog" aria-modal="true" tabindex="-1">${html}</div>`;d.hidden=false;const box=d.querySelector('.box');addX(box);document.documentElement.classList.add('dlgo');if(fresh){d.classList.remove('fin');void d.offsetWidth;d.classList.add('fin');box.classList.add('bin')}
+ {const h=box.querySelector('h2');if(h)box.setAttribute('aria-label',h.textContent)}
  fieldPrep(box);
- if(TOUCH()){document.activeElement&&document.activeElement.blur&&document.activeElement.blur();return}
- const f=d.querySelector('input,select,textarea,button:not(.dlgx):not(.cid)');f&&f.focus()}
+ const f=TOUCH()?null:d.querySelector('[data-safe]')||d.querySelector('input:not([type=hidden],[type=date],[type=checkbox],.tgd,.chq),textarea');(f||box).focus({preventScroll:!f})}
 let AFTER=null;/* runs once when the popup closes, like going back to the card you came from */
-function close(){DIRTY=null;RESNAP=null;const af=AFTER;AFTER=null;const d=$('#dlg');d.hidden=true;d.innerHTML='';d.classList.remove('fin');d.style.removeProperty('--sdf');document.documentElement.classList.remove('dlgo');af&&af()}
+function close(){DIRTY=null;RESNAP=null;const af=AFTER;AFTER=null;const d=$('#dlg');d.hidden=true;d.innerHTML='';d.classList.remove('fin');d.style.removeProperty('--sdf');document.documentElement.classList.remove('dlgo');af&&af();fromBack()}
+/* tab stays inside the open popup */
+$('#dlg').addEventListener('keydown',e=>{if(e.key!=='Tab'||e.defaultPrevented)return;const l=[...$('#dlg').querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]')].filter(x=>!x.disabled&&x.tabIndex>=0&&x.offsetParent);if(!l.length)return;const i=l.indexOf(document.activeElement);
+ if(e.shiftKey&&i<=0){e.preventDefault();l[l.length-1].focus()}else if(!e.shiftKey&&i===l.length-1){e.preventDefault();l[0].focus()}});
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')tryClose()});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(D&&D.on){dragEnd(false);return}if(!$('#pop').hidden){hidePop();return}if(!$('#dlg').hidden){tryClose();return}if(!$('#focus').hidden)focusClose()});
 
 function boardDlg(b){
- open(`<h2>${b?'rename board':'new board'}</h2><form id="bf" class="g2" style="grid-template-columns:1fr">
- <label>board name<input id="bn" required maxlength="80" value="${esc(b?b.name:'')}"></label>
- <label>description, shows at the top of the board (goal, key decisions, where things stand)<textarea id="bdesc" rows="4" maxlength="1500" placeholder="what this board is for, so you or an ai can pick it up fast">${esc(b&&b.desc||'')}</textarea></label>
+ open(`<h2>${b?'rename board':'new board'}</h2><form id="bf" class="edt">
+ <label><span class="flb">name</span><input id="bn" required maxlength="80" value="${esc(b?b.name:'')}"></label>
+ <label><span class="flb">description <small>shows at the top of the board: goal, key decisions, where things stand</small></span><textarea id="bdesc" rows="3" maxlength="1500" placeholder="what this board is for, so you or an ai can pick it up fast">${esc(b&&b.desc||'')}</textarea></label>
  ${edFoot({del:!!b,delId:'bdel',delLabel:'delete board',xId:'bx',save:b?'save':'create'})}</form>`);
- $('#bx').onclick=close;
+ const s0=$('#bn').value+$('#bdesc').value;DIRTY=()=>$('#bn').value+$('#bdesc').value!==s0;
+ $('#bx').onclick=()=>tryClose();
  $('#bf').onsubmit=e=>{e.preventDefault();const name=$('#bn').value.trim();if(!name)return;
   const desc=$('#bdesc').value.trim().slice(0,1500);if(b)put('b',{...(S.boards.get(b.id)||b),name,desc});else{const id=nid('b');S.cur=id;put('b',{id,name,desc,created:Date.now()})}close();if(!b)philoToast()};
- if(b)$('#bdel').onclick=()=>{const btn=$('#bdel');const n=allTasksOf(b.id).length;
-  if(!btn.dataset.sure){btn.dataset.sure=1;btn.lastChild.textContent=`tap again: delete board and its ${n} tasks`;btn.classList.add('sure');return}
-  close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')};
+ if(b)$('#bdel').onclick=()=>delBoardDlg(S.boards.get(b.id)||b);
 }
 /* board settings: everything about this board in one place */
 function bsDlg(b,focus){b=b||cur();if(!b)return;const ro=!!S.ro,hc=hcGet(b).size,demo=boards().some(x=>x.demo)&&!ro,tg=tagCounts(b.id).size;
@@ -77,7 +90,7 @@ function bsDlg(b,focus){b=b||cur();if(!b)return;const ro=!!S.ro,hc=hcGet(b).size
  <label><span class="flb">description <small>shows at the top of the board: goal, key decisions, where things stand</small></span><textarea id="bdesc" rows="3" maxlength="1500" placeholder="what this board is for, so you or an ai can pick it up fast"${ro?' disabled':''}>${esc(b.desc||'')}</textarea></label>
  <div class="bsl" role="group" aria-label="board options">${R('bs-th','theme','theme',THN[thOf(b)])}${R('bs-tg','tag','tags: colors, icons, notes',tg||'')}${hc?R('bs-hc','eye','show all columns',hc+' hidden'):''}</div>
  <div class="bsl" role="group" aria-label="backup"><p class="mh">backup</p>${R('bs-ex','down','export this board')}${R('bs-im','up','import tasks into this board','',ro)}${demo?R('bs-demo','fresh','start fresh (clear demo)'):''}</div>
- <div class="edf"><button type="button" class="fb bsdel" id="bsdel"${ro?' disabled':''}>${SVGD}<span>delete board</span></button><div class="edp"><button type="button" id="bsx" class="fb">cancel</button><button class="go fb"${ro?' disabled':''} title="save (${typeof MAC!=='undefined'&&MAC?'⌘':'ctrl'} + enter)">save</button></div></div></form>`);
+ ${bar(`<button type="button" class="fb del" id="bsdel"${ro?' disabled':''}>${SVGD}<span>delete board</span></button>`,`${xBtn('bsx','cancel')}<button class="go fb"${ro?' disabled':''} title="save (${typeof MAC!=='undefined'&&MAC?'⌘':'ctrl'} + enter)">save</button>`)}</form>`);
  const val=()=>({name:$('#bn').value.trim(),desc:$('#bdesc').value.trim().slice(0,1500)}),s0=JSON.stringify(val());DIRTY=()=>JSON.stringify(val())!==s0;RESNAP=null;
  const keep=()=>{if(ro||!DIRTY())return;const v=val();if(v.name)put('b',{...(S.boards.get(b.id)||b),...v})};
  const go=fn=>()=>{keep();close();fn()};
@@ -85,7 +98,7 @@ function bsDlg(b,focus){b=b||cur();if(!b)return;const ro=!!S.ro,hc=hcGet(b).size
  $('#bs-ex').onclick=go(()=>$('#exp').click());$('#bs-im').onclick=go(()=>$('#imp').click());if(demo)$('#bs-demo').onclick=go(()=>demoClear());
  $('#bsdel').onclick=go(()=>delBoardDlg(S.boards.get(b.id)||b));$('#bsx').onclick=()=>tryClose();
  $('#bsf').onsubmit=e=>{e.preventDefault();if(ro)return;const v=val();if(!v.name){$('#bn').focus();return}put('b',{...(S.boards.get(b.id)||b),...v});close();toast('saved')};
- setTimeout(()=>{const f=focus==='desc'?$('#bdesc'):$('#bn');f&&!ro&&f.focus()},30)}
+ if(focus==='desc'&&!ro&&!TOUCH())$('#bdesc').focus()}
 /* after you make your first board: the app's one line, once, until you close it */
 function philoToast(){if(ls.get('wa-phtoast')||$('#phtoast'))return;ls.set('wa-phtoast','1');const e=document.createElement('div');e.id='phtoast';e.className='phtoast';e.setAttribute('role','status');
  e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg><span><b>one folder is the truth. everything else is a window.</b><button type="button" class="lnk" data-philo>read the philosophy →</button></span><button type="button" class="ib phx" aria-label="close" title="close">${XSVG}</button>`;
@@ -259,7 +272,9 @@ const edMenu=(m,on)=>{if(!m)return;m.hidden=!on;const b=m.previousElementSibling
 document.addEventListener('click',e=>{const b=e.target.closest('.edmb');document.querySelectorAll('.edmenu:not([hidden])').forEach(m=>{if(m!==(b&&b.nextElementSibling)&&!(e.target.closest('.edmenu')===m&&e.target.closest('.del')))edMenu(m,false)});
  if(b){const m=b.nextElementSibling;edMenu(m,m.hidden);if(!m.hidden){const f=m.querySelector('button');f&&f.focus()}}});
 /* ctrl/cmd + enter saves the open popup, from any box in it */
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;const d=$('#dlg');if(!d||d.hidden)return;const f=d.querySelector('form');if(!f)return;const sb=f.querySelector('button.go:not([type=button])');if(sb&&sb.disabled)return;e.preventDefault();f.requestSubmit()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'||!(e.metaKey||e.ctrlKey)||e.altKey||e.shiftKey)return;const d=$('#dlg');if(!d||d.hidden||e.defaultPrevented)return;const f=d.querySelector('form'),sb=f?f.querySelector('button.go:not([type=button])'):d.querySelector('.edf .go');if(!f&&!sb||sb&&sb.disabled)return;e.preventDefault();f?f.requestSubmit():sb.click()});
+/* the ... menu moves with the arrow keys, like the menus on top */
+document.addEventListener('keydown',e=>{const m=e.target.closest&&e.target.closest('.edmenu');if(!m)return;if(e.key==='Tab')edMenu(m,false);else menuKeys(m,e)});
 /* the people on a card, as buttons: open one to read or add notes about them */
 function handoff(t,b){
  const own=!document.body.classList.contains('no-own');
@@ -278,17 +293,18 @@ $('#exp').onclick=async()=>{const b=cur();if(!b)return;
  const fn=b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.json';
  if(dl){try{await dl.save({filename:fn,data});toast(DESK?'export saved in your folder: exports/'+fn:'export saved');return}catch(e){}}
  else{try{const u=URL.createObjectURL(new Blob([data],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=fn;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('export saved as '+fn);return}catch(e){}}
- try{await navigator.clipboard.writeText(data);toast('export copied to clipboard (save it as '+fn+')')}catch(e){open(`<h2>export</h2><p class="sm">copy this and save it as ${esc(fn)}.</p><textarea rows="12">${esc(data)}</textarea><div class="row"><span class="sp"></span><button type="button" id="ex">close</button></div>`);$('#ex').onclick=close}};
+ try{await navigator.clipboard.writeText(data);toast('export copied to clipboard (save it as '+fn+')')}catch(e){open(`<h2>export</h2><p class="sm">copy this and save it as ${esc(fn)}.</p><textarea rows="12">${esc(data)}</textarea>${bar('',xBtn('ex'))}`);$('#ex').onclick=close}};
 $('#imp').onclick=()=>{if(!cur()){toast('create a board first');return}$('#impf').value='';$('#impf').click()};
+const impFail=m=>{open(`<h2>import failed</h2><p class="note err">${m}</p>${bar('',xBtn('ix','close',' data-safe'))}`,'sm');$('#ix').onclick=close};
 $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;
- if(f.size>5e6){open(`<h2>import failed</h2><p class="note err">that file is over 5 mb. split it into smaller files.</p><div class="row"><span class="sp"></span><button id="ix" type="button">close</button></div>`);$('#ix').onclick=close;return}
- try{d=JSON.parse(await f.text())}catch(x){open(`<h2>import failed</h2><p class="note err">that file is not valid json.</p><div class="row"><span class="sp"></span><button id="ix" type="button">close</button></div>`);$('#ix').onclick=close;return}
+ if(f.size>5e6){impFail('that file is over 5 mb. split it into smaller files.');return}
+ try{d=JSON.parse(await f.text())}catch(x){impFail('that file is not valid json.');return}
  const list=parseImport(d);const b=cur();
- if(!list.length){open(`<h2>import failed</h2><p class="note err">no tasks found in that file.</p><div class="row"><span class="sp"></span><button id="ix" type="button">close</button></div>`);$('#ix').onclick=close;return}
+ if(!list.length){impFail('no tasks found in that file.');return}
  const have=tasksOf(b.id).length;
- open(`<h2>import into "${esc(b.name)}"?</h2><p>found ${list.length} tasks in ${esc(f.name)}. this board has ${have} now.</p>
+ open(`<h2>import into "${esc(b.name)}"?</h2><p class="sm">found ${list.length} tasks in ${esc(f.name)}. this board has ${have} now.</p>
  <p class="sm">add keeps every current task. replace deletes the ${have} current tasks first, so export a backup before you use it.</p>
- <div class="row"><button type="button" id="irep" class="del" ${have?'':'hidden'}>replace</button><span class="sp"></span><button type="button" id="ix">cancel</button><button type="button" id="iadd" class="go">add ${list.length} tasks</button></div>`);
+ ${bar(`<button type="button" id="irep" class="fb del" ${have?'':'hidden'}>replace</button>`,`${xBtn('ix','cancel',' data-safe')}<button type="button" id="iadd" class="go fb">add ${list.length} tasks</button>`)}`,'sm');
  $('#ix').onclick=close;
  const run=async rep=>{close();if(rep)for(const t of allTasksOf(b.id))await drop('t',t.id);
   /* people in the file: match by id or name, add the ones you don't have yet */

@@ -116,13 +116,15 @@ document.addEventListener('keydown',e=>{if(e.key!=='b'||e.metaKey||e.ctrlKey||e.
 $('#tdb').onclick=()=>{todayPanel($('#wrap').classList.contains('nort'));render()};
 $('#tlb').onclick=()=>tlToggle();
 /* the top bar's "more" menu: today list, timeline, wins, dark mode, philosophy. the buttons keep their own jobs */
+/* arrow keys, home and end in any menu. true when it used the key */
+function menuKeys(m,e){if(!/^(ArrowDown|ArrowUp|Home|End)$/.test(e.key))return false;e.preventDefault();const l=[...m.querySelectorAll('button:not([hidden]):not(:disabled)')],n=l.length,i=l.indexOf(document.activeElement);if(n)l[e.key==='Home'?0:e.key==='End'?n-1:(i+(e.key==='ArrowDown'?1:-1)+n)%n].focus();return true}
 /* top bar menus (the app, view): one behavior. arrow keys move, esc closes, a click picks and closes */
 function menuWire(mb,mm,wrap){const set=on=>{mm.hidden=!on;mb.setAttribute('aria-expanded',String(on));mb.classList.toggle('on',on)};
  mb.onclick=e=>{e.stopPropagation();document.querySelectorAll('.top .tmenu:not([hidden])').forEach(o=>{if(o!==mm)o.hidden=true});set(mm.hidden);if(!mm.hidden){const f=mm.querySelector('button:not([hidden])');f&&f.focus()}};
  mm.addEventListener('click',e=>{if(e.target.closest('button'))setTimeout(()=>set(false),0)});
  document.addEventListener('click',e=>{if(!mm.hidden&&!e.target.closest(wrap))set(false)});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mm.hidden){e.stopImmediatePropagation();set(false);mb.focus()}},true);
- mm.addEventListener('keydown',e=>{if(e.key==='Tab'){set(false);return}if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const l=[...mm.querySelectorAll('button:not([hidden])')],i=l.indexOf(document.activeElement);const n=l[(i+(e.key==='ArrowDown'?1:-1)+l.length)%l.length];n&&n.focus()});return set}
+ mm.addEventListener('keydown',e=>{if(e.key==='Tab')set(false);else menuKeys(mm,e)});return set}
 menuWire($('#moreb'),$('#morem'),'.more');menuWire($('#appb'),$('#appm'),'.brand');
 $('#aib').onclick=()=>aiDlg();$('#hkb').onclick=()=>hkDlg();
 $('#pkb').onclick=()=>parkDlg();

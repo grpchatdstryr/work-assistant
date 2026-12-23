@@ -93,14 +93,14 @@ async function pickStore(){
 let NOBLK=false;
 /* blocked reason: moving a card into blocked asks what it waits on. it goes in the card's blockers line. */
 function blkAsk(id){const t=S.tasks.get(id);if(!t||t.status!=='blocked'||S.ro||!$('#dlg').hidden)return;
- open(`<div class="blkq"><div class="row"><h2>blocked on what?</h2><span class="sp"></span><button type="button" class="ib" id="blx" aria-label="skip" title="skip (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ open(`<div class="blkq"><h2>blocked on what?</h2>
  <p class="tlx">${esc(t.title)}</p>
  <input id="blk-in" maxlength="200" autocomplete="off" placeholder="like: waiting on @mike, or a card's name" aria-label="what ${esc(t.title)} is blocked on">
  <p class="tlx">shows on the card. leave it empty to skip.</p>
- <div class="row"><span class="sp"></span><button type="button" id="blk-skip" class="fb">skip</button><button type="button" class="go fb" id="blk-go">save</button></div></div>`);
- const i=$('#blk-in');i.focus();
+ ${bar('',`${xBtn('blk-skip','skip')}<button type="button" class="go fb" id="blk-go">save</button>`)}</div>`,'sm');
+ const i=$('#blk-in');DIRTY=()=>i.value.trim()!=='';
  const save=()=>{const v=i.value.trim().slice(0,200),x=S.tasks.get(id);close();if(v&&x){put('t',{...x,blockers:v,people:atAdd(x,x.blockers,v)});toast('blocked on: '+clTxt(v))}};
- $('#blk-go').onclick=save;$('#blk-skip').onclick=close;$('#blx').onclick=close;i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}})}
+ $('#blk-go').onclick=save;$('#blk-skip').onclick=close;i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}})}
 async function put(kind,o){
  if(kind==='t'){const prev=S.tasks.get(o.id),{_imp,...x}=o;o=x;o.updated=Date.now();if(!_imp&&prev&&prev.status==='blocked'&&o.status!=='blocked'&&o.blockers&&o.blockers===prev.blockers){o.blockedWas=o.blockers;o.blockers=''}if(!_imp&&!NOBLK&&o.status==='blocked'&&prev&&prev.status!=='blocked'&&!String(o.blockers||'').trim()){const bid=o.id;setTimeout(()=>blkAsk(bid),150)}if(o.created==null&&prev&&prev.created!=null)o.created=prev.created;if(!prev&&o.created==null&&!_imp)o.created=Date.now();
   if(o.status==='done'){if(!_imp&&(!prev||prev.status!=='done'))o.doneAt=Date.now()}else delete o.doneAt}

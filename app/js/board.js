@@ -203,12 +203,11 @@ $('#bmm').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)
  boardMenu(false);
  if(x.dataset.bsw){S.cur=x.dataset.bsw;F.t='';render();return}
  const a=x.dataset.bact;if(a==='new')boardDlg(null);else if(a==='rename')boardDlg(cur());else if(a==='export')$('#exp').click();else if(a==='import')$('#imp').click();else if(a==='delete')delBoardDlg(cur());else if(a==='archive')archiveDlg();else if(a==='review')reviewDlg();else if(a==='theme')themesDlg();else if(a==='tags')tagsOpen();else if(a==='desc'){boardMenu(false);boardDlg(cur());setTimeout(()=>{const d=$('#bdesc');d&&d.focus()},50)}else if(a==='hbl')hcToggle('all');else if(a==='demox')demoClear();else if(a==='settings')bsDlg(cur())});
-$('#bmm').addEventListener('keydown',e=>{const it=[...$('#bmm').querySelectorAll('button')],i=it.indexOf(document.activeElement);
- if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it[j].focus()}
- else if(e.key==='Escape'){e.stopPropagation();boardMenu(false);$('#bmb').focus()}else if(e.key==='Tab')boardMenu(false)});
+$('#bmm').addEventListener('keydown',e=>{if(menuKeys($('#bmm'),e))return;
+ if(e.key==='Escape'){e.stopPropagation();boardMenu(false);$('#bmb').focus()}else if(e.key==='Tab')boardMenu(false)});
 document.addEventListener('click',e=>{if(!$('#bmm').hidden&&!e.target.closest('.bm'))boardMenu(false)});
 function delBoardDlg(b){if(!b)return;const n=allTasksOf(b.id).length;
- open(`<h2>delete "${esc(b.name)}"?</h2><p class="sm">this deletes the board and its ${n} task${n===1?'':'s'} for good. export the board first if you want a backup.</p><div class="row"><span class="sp"></span><button type="button" id="dx">cancel</button><button type="button" id="dok" class="del">delete board</button></div>`);
+ open(`<h2>delete "${esc(b.name)}"?</h2><p class="sm">this deletes the board and its ${n} task${n===1?'':'s'} for good. export the board first if you want a backup.</p>${bar('',`${xBtn('dx','cancel',' data-safe')}<button type="button" id="dok" class="fb del">delete board</button>`)}`,'sm');
  $('#dx').onclick=close;$('#dok').onclick=()=>{close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')}}
 $('#tnew').onclick=()=>qaDlg();
 document.addEventListener('keydown',e=>{if((e.key!=='n'&&e.key!=='N')||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]')||!cur()||S.ro)return;e.preventDefault();qaDlg()});
@@ -377,19 +376,19 @@ $('#today').addEventListener('keydown',e=>{const it=e.target.closest('.td');if(!
 /* focus mode */
 const FO={id:null,dur:25*60e3,left:25*60e3,end:0,iv:null};
 const RC=2*Math.PI*52;
-function focusOpen(id){if(!S.tasks.get(id))return;clearInterval(FO.iv);FO.id=id;FO.left=FO.dur;FO.end=0;
+function focusOpen(id){if(!S.tasks.get(id))return;fromSave();clearInterval(FO.iv);FO.id=id;FO.left=FO.dur;FO.end=0;
  const el=$('#focus');el.hidden=false;document.body.classList.add('focusing');focusDraw();const f=$('#fstart');f&&f.focus()}
-function focusClose(){clearInterval(FO.iv);FO.end=0;FO.id=null;const el=$('#focus');el.hidden=true;el.innerHTML='';document.body.classList.remove('focusing')}
+function focusClose(){clearInterval(FO.iv);FO.end=0;FO.id=null;const el=$('#focus');el.hidden=true;el.innerHTML='';document.body.classList.remove('focusing');fromBack()}
 function focusDraw(){const t=S.tasks.get(FO.id);if(!t){focusClose();return}
  $('#focus').innerHTML=`<div class="fbox" role="dialog" aria-modal="true" aria-label="focus: ${esc(t.title)}">
- <div class="row"><span class="pill tdp">focus</span><span class="pill st st-${esc(t.status)}">${CN[t.status]||esc(t.status)}</span><span class="pill own">${esc(t.owner||'Unassigned')}</span>${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}<span class="sp"></span><button type="button" class="ib" id="fx" aria-label="exit focus" title="exit focus (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div class="row"><span class="pill tdp">focus</span><span class="pill st st-${esc(t.status)}">${CN[t.status]||esc(t.status)}</span><span class="pill own">${esc(t.owner||'Unassigned')}</span>${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}<span class="sp"></span><button type="button" class="ib dlgx" id="fx" aria-label="exit focus" title="exit focus (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
  <h2 class="ftt">${esc(noOb(t.title)||t.title)}</h2>${obChips(t)}
  ${t.next?`<div class="fsec fbig"><b>next step</b><p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${esc(clTxt(t.next))}</p></div>`:''}
  ${t.done?`<div class="fsec"><b>done when</b><p>${esc(clTxt(t.done))}</p></div>`:''}
  ${!t.next&&!t.done?'<p class="sm">no next step yet. open the task and add one tiny first action.</p>':''}
  <div class="ftimer"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="rbg"/><circle cx="60" cy="60" r="52" class="rfg" id="frg" stroke-dasharray="${RC.toFixed(1)}"/></svg><div class="ftime" id="ftime"></div></div>
- <div class="row fctl"><div class="seg" role="group" aria-label="timer length">${[15,25,50].map(m=>`<button type="button" data-fm="${m}" aria-pressed="${FO.dur===m*60e3}">${m} min</button>`).join('')}</div><span class="sp"></span><button type="button" id="freset">reset</button><button type="button" id="fstart" class="go">${FO.end?'pause':'start'}</button></div>
- <div class="row"><button type="button" id="fopen">open task</button><span class="sp"></span><span class="tlx">esc to leave focus</span></div></div>`;
+ <div class="row fctl"><div class="seg" role="group" aria-label="timer length">${[15,25,50].map(m=>`<button type="button" data-fm="${m}" aria-pressed="${FO.dur===m*60e3}">${m} min</button>`).join('')}</div><span class="sp"></span><button type="button" id="freset" class="fb">reset</button><button type="button" id="fstart" class="go fb">${FO.end?'pause':'start'}</button></div>
+ <div class="row"><button type="button" id="fopen" class="fb">open task</button><span class="sp"></span><span class="tlx">esc to leave focus</span></div></div>`;
  $('#fx').onclick=focusClose;
  $('#fopen').onclick=()=>{const id=FO.id;focusClose();taskDlg(id)};
  $('#fstart').onclick=()=>{if(FO.end){FO.left=Math.max(0,FO.end-Date.now());FO.end=0;clearInterval(FO.iv)}else{if(FO.left<=0)FO.left=FO.dur;FO.end=Date.now()+FO.left;clearInterval(FO.iv);FO.iv=setInterval(focusTick,250)}$('#fstart').textContent=FO.end?'pause':'start';focusTick()};

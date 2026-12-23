@@ -27,19 +27,19 @@ function pplPanel(){const el=$('#ppl');if(!el)return;const b=cur(),l=pplAll(b);
 
 /* this board's people as a popup (from the command palette, or on a phone) */
 function peopleDlg(){const b=cur();if(!b)return;const l=pplAll(b);
- open(`<div class="row"><h2>people <span class="n">${l.length}</span></h2><span class="sp"></span></div>
+ open(`<div class="row"><h2>people</h2><span class="n">${l.length}</span></div>
  <p class="tlx">who you work with on ${esc(b.name)}, one line each. link them to cards in the card editor.</p>
  ${l.length?`<ul class="ibl">${l.map(p=>`<li class="pplli">${pplAv(p)}<div><div class="ibt">${esc(p.name||p.id)}</div>${p.role?`<div class="tlx">${esc(p.role)}</div>`:''}</div><button type="button" data-pe="${esc(p.id)}">open</button></li>`).join('')}</ul>`:'<p class="tdempty">nobody on this board yet.</p>'}
- <div class="row"><span class="sp"></span><button type="button" class="go" id="pnew"${S.ro?' disabled':''}>+ add person</button></div>`);
+ ${bar('',`<button type="button" class="go fb" id="pnew"${S.ro?' disabled':''}>+ add person</button>`)}`);
  $('#pnew').onclick=()=>personDlg(null);
  $('#dlg').querySelectorAll('[data-pe]').forEach(x=>x.onclick=()=>personDlg(x.dataset.pe))}
 
 /* one person on the current board: name, one line on who they are, notes, and their open cards */
 function personDlg(id,bid,back){const b=bid?S.boards.get(bid):cur();if(!b)return;const p=id?pplGet(id,b):{name:'',role:'',notes:''};if(!p)return;const cs=id?pplCards(id,b):[];
- open(`<h2>${id?'person':'new person'}</h2><form id="pf" style="display:grid;gap:10px">
- <label>name<input id="p-name" required maxlength="80" value="${esc(p.name)}" autocomplete="off"></label>
- <label>who they are (one line, shows next to their name)<input id="p-role" maxlength="160" placeholder="like: network lead, approves firewall changes" value="${esc(p.role)}"></label>
- <label>notes<textarea id="p-notes" rows="4" placeholder="how they like to work, what they care about">${esc(p.notes)}</textarea></label>
+ open(`<h2>${id?'person':'new person'}</h2><form id="pf" class="edt">
+ <label><span class="flb">name</span><input id="p-name" required maxlength="80" value="${esc(p.name)}" autocomplete="off"></label>
+ <label><span class="flb">who they are <small>one line, shows next to their name</small></span><input id="p-role" maxlength="160" placeholder="like: network lead, approves firewall changes" value="${esc(p.role)}"></label>
+ <label><span class="flb">notes</span><textarea id="p-notes" rows="4" placeholder="how they like to work, what they care about">${esc(p.notes)}</textarea></label>
  ${cs.length?`<div><h3 class="ph" style="margin:4px 0">open cards <span class="n">${cs.length}</span></h3><ul class="wl">${cs.map(t=>`<li><button type="button" class="wli" data-pt="${esc(t.id)}"><span>${esc(t.title)}</span><span class="pill st st-${esc(t.status)}">${esc(CN[t.status]||t.status)}</span></button></li>`).join('')}</ul></div>`:''}
  ${id&&p.file?`<p class="dts"><span class="fpath">file: data/${esc(p.file)}</span></p>`:''}
  <p id="perr" class="sm" role="alert"></p>
