@@ -1,5 +1,5 @@
 /* work assistant styles. one file, sections marked with comments. */
-:root{--fs-xs:11px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:15px;--fs-xl:18px;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:var(--fs-md) -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+:root{--fs-xs:11px;--fs-sm:12.5px;--fs-md:14px;--fs-lg:15px;--fs-xl:18px;--hov:light-dark(var(--pane),var(--d25406a,#25406a));--sp1:4px;--sp2:8px;--sp3:12px;--sp4:16px;--sp5:24px;--row:36px;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:var(--fs-md) -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* fonts ship in ./fonts so the app works offline and calls no outside server */
 @font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/hanken-grotesk-latin-400-normal.woff2) format('woff2')}
 @font-face{font-family:'Hanken Grotesk';font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/hanken-grotesk-latin-500-normal.woff2) format('woff2')}
@@ -370,13 +370,13 @@ body.dragging .board{scroll-snap-type:none}
 .ckx b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .ckx button{width:22px;height:22px;min-height:22px;padding:0;border:0;background:transparent;color:var(--mut);border-radius:99px;flex:none}
 .ckx button:hover{color:var(--ink);background:rgba(127,160,210,.18)}
-.ckl{overflow:auto;padding:6px;flex:1 1 auto;overscroll-behavior:contain}
-.ckg{font-size:var(--fs-xs);font-weight:700;color:var(--mut);margin:8px 10px 3px;letter-spacing:.02em}
+.ckl{position:relative;overflow:auto;padding:var(--sp1) 6px;flex:1 1 auto;overscroll-behavior:contain}
+.ckg{font-size:var(--fs-xs);font-weight:700;color:var(--mut);margin:var(--sp3) 10px var(--sp1);letter-spacing:.02em}.ckg:first-child{margin-top:var(--sp1)}
 .ckg:first-child{margin-top:4px}
-.cki{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;padding:0 10px;border-radius:9px;cursor:pointer;color:var(--ink);font-size:var(--fs-md);position:relative}
-.cki.on{background:light-dark(var(--blue-bg),var(--d24406b,#24406b))}
-.cki.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--blue)}
-.ckl1{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cki{display:flex;align-items:center;justify-content:space-between;gap:var(--sp3);min-height:var(--row);height:var(--row);padding:0 10px;border-radius:9px;cursor:pointer;color:var(--ink);font-size:var(--fs-md);position:relative}
+.cki.on{background:var(--hov)}
+.ckl1{display:flex;align-items:center;gap:10px;min-width:0;overflow:hidden;white-space:nowrap}.ckl2{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cki0{display:inline-flex;width:16px;flex:none;color:var(--mut)}.cki0 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ckl1 em{font-style:normal;font-size:var(--fs-xs);color:var(--blue);background:var(--blue-bg);border-radius:99px;padding:1px 7px;flex:none}
 .ckhi{width:7px;height:7px;border-radius:99px;background:var(--red);flex:none}
 .ckm{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:var(--fs-sm);flex:none;white-space:nowrap}

@@ -115,8 +115,6 @@ const dueStep=t=>{const t0=today0(),nm=addD(t0,((8-t0.getDay())%7)||7);return{ti
 function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark';
  const W=$('#wrap'),T=(lab,kw,filt,then,extra)=>({label:lab,kw,grp:'task',needs:1,fits:filt,run:()=>pickTask(lab,filt,then),...(extra||{})});
  const L=[
-  {label:'park an idea',kw:'parking lot shiny later distraction capture',key:'p',grp:'task',run:()=>wr(()=>parkQuick())},
-  {label:'open parking lot',kw:'parked ideas shiny sort',grp:'open',meta:b?String(parkOf(b).length):'',run:()=>()=>parkDlg()},
   {label:'quick add a task',kw:'new create add card one line',key:'n',grp:'task',run:()=>wr(()=>qaDlg())},
   {label:'new task with all fields',kw:'create add form editor',grp:'task',run:()=>wr(()=>taskDlg(null))},
   T('open task','edit find view details',null,t=>()=>taskDlg(t.id)),
@@ -126,12 +124,15 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   T('mark tomorrow','plan next day later tmr',t=>!isTmr(t)&&t.status!=='done',t=>wr(()=>{setTmr(t,true);toast(`on tomorrow: ${t.title}`,()=>{const x=S.tasks.get(t.id);x&&put('t',{...x,tmr:''})})})),
   T('remove from tomorrow','tmr take off',t=>isTmr(t),t=>wr(()=>{setTmr(t,false);toast(`off tomorrow: ${t.title}`)})),
   T('remove from today','today list take off',t=>b&&todayIds(b).includes(t.id),t=>wr(()=>{setToday(b,todayIds(S.boards.get(b.id)||b).filter(x=>x!==t.id));toast(`off today: ${t.title}`)})),
+  T('today: add or remove a task','plan today list take off',null,t=>wr(()=>{const bb=S.boards.get(b.id)||b,l=todayIds(bb),on=l.includes(t.id);setToday(b,on?l.filter(x=>x!==t.id):[...l,t.id]);toast(`${on?'off':'on'} today: ${t.title}`)}),{neutral:1,ic:'today'}),
+  T('tomorrow: add or remove a task','plan next day later tmr take off',t=>t.status!=='done'||isTmr(t),t=>wr(()=>{const on=isTmr(t);setTmr(t,!on);toast(`${on?'off':'on'} tomorrow: ${t.title}`)}),{neutral:1,ic:'tmr'}),
   T('set due date','date deadline when schedule timeline',null,t=>dueStep(t)),
   T('clear due date','remove date timeline',t=>!!pd(t.due),t=>wr(()=>clearDue(t))),
   T('high on / off','urgent important red flag',null,t=>wr(()=>{put('t',{...t,high:!t.high,med:false,low:false});toast(`${t.high?'not high':'high'}: ${t.title}`)})),
   T('medium on / off','orange warning p2',null,t=>wr(()=>{const m=isMed(t);put('t',{...t,high:false,med:!m,low:false});toast(`${m?'not medium':'medium'}: ${t.title}`)})),
   T('mark stale / unmark stale','old later come back',t=>t.status!=='done',t=>wr(()=>{const s=isStale(t);put('t',{...t,staleMark:!s});toast(`${s?'not stale':'marked stale'}: ${t.title}`)})),
   T('start focus','timer pomodoro deep work zone',null,t=>()=>focusOpen(t.id)),
+  {label:'park an idea',kw:'parking lot shiny later distraction capture',key:'p',grp:'task',ic:'idea',run:()=>wr(()=>parkQuick())},
   {label:'empty done',kw:'clear finished archive end of day sweep',grp:'task',run:()=>wr(()=>emptyDone())},
   T('archive task','hide remove put away',null,t=>wr(()=>archiveTask(t)),{key:'a'}),
   T('delete task','remove erase trash',null,t=>wr(()=>deleteTask(t)),{key:'⇧D'}),
@@ -145,6 +146,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
   {label:'working with AI',kw:'ai help claude copilot agent team roles how to',grp:'open',run:()=>()=>aiDlg()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
+  {label:'open parking lot',kw:'parked ideas shiny sort',grp:'open',ic:'park',meta:b?String(parkOf(b).length):'',run:()=>()=>parkDlg()},
   {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:inboxOf(b).length?String(inboxOf(b).length):'',run:()=>()=>inboxDlg()},
   {label:'people',kw:'person who team contacts',grp:'open',meta:pplAll(b).length?String(pplAll(b).length):'',run:()=>()=>peopleDlg()},
   {label:'add a person',kw:'new person people contact',grp:'open',run:()=>()=>personDlg(null)},
@@ -169,11 +171,26 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'import tasks',kw:'upload json restore',grp:'board',run:()=>wr(()=>$('#imp').click())},
   {label:'load demo boards',kw:'sample example try tour roadmap',grp:'board',run:()=>()=>demoBoards()},
   ...(boards().some(x=>x.demo)?[{label:'clear the demo boards (start fresh)',kw:'delete remove sample',grp:'board',run:()=>()=>demoClear()}]:[])];
- return L.filter(x=>!x.needs||!c||!x.fits||x.fits(c))}
+ const PAIR=new Set(['add to today','remove from today','mark tomorrow','remove from tomorrow']);
+ return L.filter(x=>c?!x.neutral:!PAIR.has(x.label)).filter(x=>!x.needs||!c||!x.fits||x.fits(c))}
 const GRN={task:'tasks',open:'open',view:'view',board:'boards'};
+/* an icon for every palette row, in the menus' style. picked by the row's ic, else by words in its label */
+const PIC={card:'<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 10h10M7 14h6"/>',col:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18M15 3v18"/>',idea:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',park:'<circle cx="12" cy="12" r="10"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>',
+ today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4"/>',tmr:'<path d="M12 2v8M4.9 10.9l1.4 1.4M2 18h2M20 18h2M19.1 10.9l-1.4 1.4M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>',
+ move:'<path d="M5 12h14M12 5l7 7-7 7"/>',done:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',due:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',high:'<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+ med:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',stale:'<path d="M2 12h20M12 2v20m-8.5-15.5 17 11m0-11-17 11"/>',focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',trash:'<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+ energy:'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',flag:'<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.3 2a6 6 0 0 0 3.7-1.3 1 1 0 0 1 1 .8v11a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.5"/>',
+ step:'<path d="M9 18l6-6-6-6"/>',filter:'<path d="M22 3H2l8 9.46V19l4 2v-8.54z"/>',inbox:'<path d="M3 13h5l1.5 3h5l1.5-3h5"/><path d="M5.5 5h13L21 13v6H3v-6z"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+ report:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5"/>',trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0z"/>',
+ list:'<path d="M10 6h11M10 12h11M10 18h11M4 6h1M4 12h1M4 18h1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',mode:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',panel:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
+ tl:'<path d="M3 5h12M3 12h18M3 19h8"/>',board:'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',demo:'<path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.5 7.5 20 9 13.6 4 10l6.1-1.2z"/>'};
+const PICW=[[/park an idea/,'idea'],[/parking/,'park'],[/^quick add|^new task|^add a person/,'plus'],[/^open task|^all tasks/,'card'],[/^move/,'move'],[/^mark done|^empty done/,'done'],[/today only/,'today'],[/today list/,'list'],[/today/,'today'],[/tomorrow/,'tmr'],[/due/,'due'],[/^high/,'high'],[/^medium/,'med'],[/stale/,'stale'],[/focus/,'focus'],[/^delete|clear the demo/,'trash'],
+ [/archive/,'arch'],[/priorit/,'flag'],[/energy/,'energy'],[/next step/,'step'],[/review/,'review'],[/view$|show all/,'filter'],[/^theme/,'theme'],[/keyboard/,'keys'],[/with AI/,'ai'],[/philosophy/,'philo'],[/^inbox/,'inbox'],[/^people/,'users'],[/report/,'report'],[/^wins/,'trophy'],[/^tag/,'tag'],[/^search/,'search'],[/clear filters/,'x'],[/mode$/,'mode'],[/left panel/,'panel'],[/today list/,'list'],[/timeline/,'tl'],
+ [/switch board/,'board'],[/new board/,'plus'],[/settings/,'gear'],[/rename/,'pen'],[/^export/,'down'],[/^import/,'up'],[/demo/,'demo']];
+const palIc=x=>{let k=x.ic;if(!k||!(PIC[k]||MI[k])){const m=PICW.find(([r])=>r.test(x.label));k=m?m[1]:''}const d=PIC[k]||MI[k];return d?`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`:''};
 function palItems(){const st=CP.steps[CP.steps.length-1],q=$('#cki').value;
  if(st){const l=st.items(q);return q?l.filter(x=>x.always).concat(l.filter(x=>!x.always).map(x=>[x,fz(q,x.label+' '+(x.kw||''))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0])):l}
- const cm=palCmds();if(!q)return cm;
+ const cm=palCmds();if(!q){const O=['task','open','view','board'];return cm.map((x,i)=>[x,i]).sort((a,b)=>(O.indexOf(a[0].grp)-O.indexOf(b[0].grp))||a[1]-b[1]).map(x=>x[0])}
  const sc=cm.map(x=>[x,Math.max(fz(q,x.label),fz(q,x.kw||'')*.6)]).filter(x=>x[1]>0);
  const b=cur(),ts=b?tasksOf(b.id).map(t=>[{label:t.title,meta:colName(t.status),grp:'found',ic:'card',hi:t.high,run:()=>()=>taskDlg(t.id)},fz(q,t.title)*.9]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).slice(0,6):[];
  return sc.concat(ts).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
@@ -186,10 +203,13 @@ function palDraw(keepAct){const st=CP.steps[CP.steps.length-1],c=ctxT();
  $('#cki').hidden=false;CP.list=palItems();if(!keepAct)CP.act=0;CP.act=Math.min(CP.act,Math.max(0,CP.list.length-1));
  const q=$('#cki').value;let g='',h='';
  CP.list.forEach((x,i)=>{if(!q&&!st&&x.grp!==g){g=x.grp;h+=`<p class="ckg">${GRN[g]||g}</p>`}
-  h+=`<div class="cki${i===CP.act?' on':''}" role="option" id="cko${i}" aria-selected="${i===CP.act}" data-i="${i}"><span class="ckl1">${x.hi?'<i class="ckhi"></i>':''}${esc(x.label)}${x.needs&&c?'<em>this card</em>':''}</span><span class="ckm">${x.meta?esc(x.meta):''}${q&&!st&&x.grp?`<span class="ckgt">${GRN[x.grp]||'task'}</span>`:''}${x.key?`<kbd>${esc(x.key)}</kbd>`:''}</span></div>`});
+  h+=`<div class="cki${i===CP.act?' on':''}" role="option" id="cko${i}" aria-selected="${i===CP.act}" data-i="${i}"><span class="ckl1"><span class="cki0">${palIc(x)}</span>${x.hi?'<i class="ckhi"></i>':''}<span class="ckl2">${esc(x.label)}</span>${x.needs&&c?'<em>this card</em>':''}</span><span class="ckm">${x.meta?esc(x.meta):''}${q&&!st&&x.grp?`<span class="ckgt">${GRN[x.grp]||'task'}</span>`:''}${x.key?`<kbd>${esc(x.key)}</kbd>`:''}</span></div>`});
  L.innerHTML=h||`<p class="cke">${esc(st&&st.empty||'nothing matches. try other words.')}</p>`;
  $('#cki').setAttribute('aria-activedescendant',CP.list.length?'cko'+CP.act:'');
- const a=L.querySelector('.on');a&&a.scrollIntoView({block:'nearest'})}
+ const a=L.querySelector('.on');if(!keepAct)palFit();a&&a.scrollIntoView({block:'nearest'})}
+/* the list ends on a whole row, never half of one */
+function palFit(){const L=$('#ckl');L.style.maxHeight='';if(innerWidth<641)return;const lim=L.clientHeight;if(L.scrollHeight<=lim+1)return;let best=0;
+ for(const r of L.querySelectorAll('.cki')){const bt=r.offsetTop+r.offsetHeight;if(bt<=lim-4)best=bt;else break}if(best)L.style.maxHeight=best+'px'}
 function palRun(i){const x=CP.list[i];if(!x)return;const r=x.run();
  if(r&&r.items){CP.steps.push(r);$('#cki').value='';palDraw();if(!r.date)$('#cki').focus();return}
  palClose(true);typeof r==='function'&&r()}
