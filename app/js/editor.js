@@ -66,6 +66,23 @@ function boardDlg(b){
   if(!btn.dataset.sure){btn.dataset.sure=1;btn.lastChild.textContent=`tap again: delete board and its ${n} tasks`;btn.classList.add('sure');return}
   close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')};
 }
+/* board settings: everything about this board in one place */
+function bsDlg(b,focus){b=b||cur();if(!b)return;const ro=!!S.ro,hc=hcGet(b).size,demo=boards().some(x=>x.demo)&&!ro,tg=tagCounts(b.id).size;
+ const R=(id,k,l,v,dis)=>`<button type="button" class="bsr" id="${id}"${dis?' disabled':''}>${mi(k)}<span>${l}</span>${v!=null&&v!==''?`<span class="n">${esc(String(v))}</span>`:''}<svg class="bsc" viewBox="0 0 24 24" aria-hidden="true">${MI.chev}</svg></button>`;
+ open(`<h2>board settings</h2><form id="bsf" class="edt">
+ <label><span class="flb">name</span><input id="bn" required maxlength="80" value="${esc(b.name)}"${ro?' disabled':''}></label>
+ <label><span class="flb">description <small>shows at the top of the board: goal, key decisions, where things stand</small></span><textarea id="bdesc" rows="3" maxlength="1500" placeholder="what this board is for, so you or an ai can pick it up fast"${ro?' disabled':''}>${esc(b.desc||'')}</textarea></label>
+ <div class="bsl" role="group" aria-label="board options">${R('bs-th','theme','theme',THN[thOf(b)])}${R('bs-tg','tag','tags: colors, icons, notes',tg||'')}${hc?R('bs-hc','eye','show all columns',hc+' hidden'):''}</div>
+ <div class="bsl" role="group" aria-label="backup"><p class="mh">backup</p>${R('bs-ex','down','export this board')}${R('bs-im','up','import tasks into this board','',ro)}${demo?R('bs-demo','fresh','start fresh (clear demo)'):''}</div>
+ <div class="edf"><button type="button" class="fb bsdel" id="bsdel"${ro?' disabled':''}>${SVGD}<span>delete board</span></button><div class="edp"><button type="button" id="bsx" class="fb">cancel</button><button class="go fb"${ro?' disabled':''} title="save (${typeof MAC!=='undefined'&&MAC?'⌘':'ctrl'} + enter)">save</button></div></div></form>`);
+ const val=()=>({name:$('#bn').value.trim(),desc:$('#bdesc').value.trim().slice(0,1500)}),s0=JSON.stringify(val());DIRTY=()=>JSON.stringify(val())!==s0;RESNAP=null;
+ const keep=()=>{if(ro||!DIRTY())return;const v=val();if(v.name)put('b',{...(S.boards.get(b.id)||b),...v})};
+ const go=fn=>()=>{keep();close();fn()};
+ $('#bs-th').onclick=go(()=>themesDlg());$('#bs-tg').onclick=go(()=>tagsOpen());if(hc)$('#bs-hc').onclick=go(()=>hcToggle('all'));
+ $('#bs-ex').onclick=go(()=>$('#exp').click());$('#bs-im').onclick=go(()=>$('#imp').click());if(demo)$('#bs-demo').onclick=go(()=>demoClear());
+ $('#bsdel').onclick=go(()=>delBoardDlg(S.boards.get(b.id)||b));$('#bsx').onclick=()=>tryClose();
+ $('#bsf').onsubmit=e=>{e.preventDefault();if(ro)return;const v=val();if(!v.name){$('#bn').focus();return}put('b',{...(S.boards.get(b.id)||b),...v});close();toast('saved')};
+ setTimeout(()=>{const f=focus==='desc'?$('#bdesc'):$('#bn');f&&!ro&&f.focus()},30)}
 /* after you make your first board: the app's one line, once, until you close it */
 function philoToast(){if(ls.get('wa-phtoast')||$('#phtoast'))return;ls.set('wa-phtoast','1');const e=document.createElement('div');e.id='phtoast';e.className='phtoast';e.setAttribute('role','status');
  e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg><span><b>one folder is the truth. everything else is a window.</b><button type="button" class="lnk" data-philo>read the philosophy →</button></span><button type="button" class="ib phx" aria-label="close" title="close">${XSVG}</button>`;

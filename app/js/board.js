@@ -22,7 +22,7 @@ let TONLY=false;
 function toGet(b){return !!b&&ls.get('wa-to:'+b.id)==='1'}
 function toToggle(){const b=cur();if(!b)return;const on=!toGet(b);ls.set('wa-to:'+b.id,on?'1':'0');boardMenu(false);render();toast(on?'today only. tap again for the board.':'board is back')}
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-bd]'))return;const b=cur();b&&ls.set('wa-bdc:'+b.id,d.open?'0':'1')},true);
-document.addEventListener('click',e=>{if(e.target.closest('[data-bdedit]')){e.preventDefault();boardDlg(cur());return}},true);
+document.addEventListener('click',e=>{if(e.target.closest('[data-bdedit]')){e.preventDefault();bsDlg(cur(),'desc');return}},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-demox]')){demoClear();return}if(e.target.closest('[data-lnh]')){ls.set('wa-localnote','1');render();return}if(Date.now()<noClickUntil)return;const h=e.target.closest('[data-hcol],[data-hcs]');if(h){e.preventDefault();hcToggle(h.dataset.hcol||h.dataset.hcs);return}if(e.target.closest('[data-tob]')){e.preventDefault();toToggle()}});
 /* demo boards: a small made-up "demo board" (one feature per card) and a "roadmap" board.
  made by themselves only on the very first visit in a browser with no saved data (BrowserStore),
@@ -178,28 +178,34 @@ async function move(id,dir){
 }
 
 /* events */
-/* board menu */
+/* small icons for menus: one look in every menu */
+const MI={plus:'<path d="M12 5v14M5 12h14"/>',review:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',arch:'<rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/>',
+ gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+ theme:'<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/>',
+ tag:'<path d="M12.59 2.59A2 2 0 0 0 11.17 2H4a2 2 0 0 0-2 2v7.17a2 2 0 0 0 .59 1.41l8.7 8.7a2.43 2.43 0 0 0 3.42 0l6.58-6.58a2.43 2.43 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+ eye:'<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+ down:'<path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/>',up:'<path d="M12 3v12M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5"/>',
+ fresh:'<path d="M3 6h18M8 6V4h8v2M10 11v6M14 11v6M5 6l1 14h12l1-14"/>',chev:'<path d="m9 6 6 6-6 6"/>',
+ ai:'<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',keys:'<path d="M10 8h.01M12 12h.01M14 8h.01M16 12h.01M18 8h.01M6 8h.01M7 16h10M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
+ philo:'<path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/>'};
+const mi=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${MI[k]}</svg>`;
+/* board menu: this board. switch, new, review, archive, settings */
 function boardMenu(on,keep){const m=$('#bmm'),btn=$('#bmb');
  if(!on){m.hidden=true;btn.setAttribute('aria-expanded','false');return}
  const b=cur(),ck='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
- m.innerHTML=`<p class="mh">switch board</p>${boards().map(x=>`<div class="mrow" data-row="${esc(x.id)}"><button type="button" role="menuitemradio" aria-checked="${!!b&&x.id===b.id}" data-bsw="${esc(x.id)}"><span>${esc(x.name)}</span>${b&&x.id===b.id?ck:''}</button><button type="button" class="ib mre" data-bren="${esc(x.id)}" aria-label="rename ${esc(x.name)}" title="rename board"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></button></div>`).join('')||'<p class="mh">no boards yet</p>'}
- <hr><button type="button" role="menuitem" data-bact="new">new board</button>${boards().some(x=>x.demo)&&!S.ro?'<button type="button" role="menuitem" data-bact="demox" title="delete the demo boards, with undo. your own boards stay">start fresh (clear demo)</button>':''}${b?`<button type="button" role="menuitem" data-bact="review" title="sweep the week: wins, done, overdue, stale"><span>weekly review</span>${rvDue(b)?'<span class="n">due</span>':''}</button><button type="button" role="menuitem" data-bact="theme"><span>theme</span><span class="n">${esc(THN[thOf(b)])}</span></button><button type="button" role="menuitem" data-bact="desc">${b.desc?'edit':'add'} board description</button><button type="button" role="menuitem" data-bact="tags">tags: colors, icons, notes</button>${hcGet(b).size?'<button type="button" role="menuitem" data-bact="hbl">show all columns</button>':''}<button type="button" role="menuitem" data-bact="archive"><span>open archive</span><span class="n">${allTasksOf(b.id).filter(isArch).length}</span></button><hr><p class="mh">backup</p><button type="button" role="menuitem" data-bact="export">export this board</button><button type="button" role="menuitem" data-bact="import">import tasks into this board</button><hr><button type="button" role="menuitem" data-bact="delete" class="del">delete this board</button>`:''}`;
+ const dot=x=>`<i class="bdot" style="background:${THEMES[thOf(x)].acc}"></i>`;
+ m.innerHTML=`<p class="mh">boards</p>${boards().map(x=>`<button type="button" role="menuitemradio" aria-checked="${!!b&&x.id===b.id}" data-bsw="${esc(x.id)}">${dot(x)}<span>${esc(x.name)}</span>${b&&x.id===b.id?ck:''}</button>`).join('')||'<p class="mh">no boards yet</p>'}
+ <hr><button type="button" role="menuitem" data-bact="new">${mi('plus')}<span>new board</span></button>${b?`<button type="button" role="menuitem" data-bact="review" title="sweep the week: wins, done, overdue, stale">${mi('review')}<span>weekly review</span>${rvDue(b)?'<span class="n">due</span>':''}</button><button type="button" role="menuitem" data-bact="archive">${mi('arch')}<span>archive</span><span class="n">${allTasksOf(b.id).filter(isArch).length}</span></button><button type="button" role="menuitem" data-bact="settings" title="name, description, theme, tags, backup, delete">${mi('gear')}<span>board settings</span></button>`:''}`;
  m.hidden=false;btn.setAttribute('aria-expanded','true');if(!keep){const f=m.querySelector('[aria-checked=true]')||m.querySelector('button');f&&f.focus()}}
 $('#bmb').onclick=e=>{e.stopPropagation();boardMenu($('#bmm').hidden)};
 $('#bmm').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;e.stopPropagation();
- if(x.dataset.bren){renameInline(x.dataset.bren);return}
  boardMenu(false);
  if(x.dataset.bsw){S.cur=x.dataset.bsw;F.t='';render();return}
- const a=x.dataset.bact;if(a==='new')boardDlg(null);else if(a==='rename')boardDlg(cur());else if(a==='export')$('#exp').click();else if(a==='import')$('#imp').click();else if(a==='delete')delBoardDlg(cur());else if(a==='archive')archiveDlg();else if(a==='review')reviewDlg();else if(a==='theme')themesDlg();else if(a==='tags')tagsOpen();else if(a==='desc'){boardMenu(false);boardDlg(cur());setTimeout(()=>{const d=$('#bdesc');d&&d.focus()},50)}else if(a==='hbl')hcToggle('all');else if(a==='demox')demoClear()});
+ const a=x.dataset.bact;if(a==='new')boardDlg(null);else if(a==='rename')boardDlg(cur());else if(a==='export')$('#exp').click();else if(a==='import')$('#imp').click();else if(a==='delete')delBoardDlg(cur());else if(a==='archive')archiveDlg();else if(a==='review')reviewDlg();else if(a==='theme')themesDlg();else if(a==='tags')tagsOpen();else if(a==='desc'){boardMenu(false);boardDlg(cur());setTimeout(()=>{const d=$('#bdesc');d&&d.focus()},50)}else if(a==='hbl')hcToggle('all');else if(a==='demox')demoClear();else if(a==='settings')bsDlg(cur())});
 $('#bmm').addEventListener('keydown',e=>{const it=[...$('#bmm').querySelectorAll('button')],i=it.indexOf(document.activeElement);
  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const j=(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length;it[j].focus()}
  else if(e.key==='Escape'){e.stopPropagation();boardMenu(false);$('#bmb').focus()}else if(e.key==='Tab')boardMenu(false)});
 document.addEventListener('click',e=>{if(!$('#bmm').hidden&&!e.target.closest('.bm'))boardMenu(false)});
-function renameInline(id){const b=S.boards.get(id),row=$(`#bmm [data-row="${CSS.escape(id)}"]`);if(!b||!row||S.ro)return;
- row.innerHTML=`<input class="mren" maxlength="80" aria-label="board name" value="${esc(b.name)}">`;const i=row.querySelector('input');i.focus();i.select();let done=false;
- const save=ok=>{if(done)return;done=true;const v=i.value.trim();if(ok&&v&&v!==b.name)put('b',{...(S.boards.get(id)||b),name:v});boardMenu(true,true);const f=$(`#bmm [data-bren="${CSS.escape(id)}"]`);f&&f.focus()};
- i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();save(true)}else if(e.key==='Escape'){e.preventDefault();save(false)}});
- i.addEventListener('blur',()=>save(true));i.addEventListener('click',e=>e.stopPropagation())}
 function delBoardDlg(b){if(!b)return;const n=allTasksOf(b.id).length;
  open(`<h2>delete "${esc(b.name)}"?</h2><p class="sm">this deletes the board and its ${n} task${n===1?'':'s'} for good. export the board first if you want a backup.</p><div class="row"><span class="sp"></span><button type="button" id="dx">cancel</button><button type="button" id="dok" class="del">delete board</button></div>`);
  $('#dx').onclick=close;$('#dok').onclick=()=>{close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')}}
