@@ -110,8 +110,11 @@ aside ol,aside ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .ovr span:last-child{text-align:right;color:var(--ink);font-weight:500}
 .ovb{height:6px;border-radius:3px;background:var(--card);overflow:hidden}.ovb i{display:block;height:100%;background:var(--blue);border-radius:3px}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:4px}
-.stat{background:var(--card);border-radius:var(--r);padding:6px 8px;font-size:var(--fs-sm);color:var(--mut);line-height:1.25}
+.ov{container-type:inline-size}
+.stat{background:var(--card);border-radius:var(--r);padding:6px 8px;font-size:var(--fs-sm);color:var(--mut);line-height:1.25;min-width:0;white-space:nowrap}
 .stat b{font-size:var(--fs-xl);display:block;color:var(--ink)}
+/* a narrow panel: two by two, the number beside its label, so every label fits */
+@container (max-width:299px){.chips{grid-template-columns:1fr 1fr}.stat{display:flex;align-items:baseline;gap:6px;padding:6px 10px}.stat b{display:inline;font-size:var(--fs-lg)}}
 .role b{color:var(--ink)}
 main{padding:16px 16px 24px 16px;display:grid;gap:12px;align-content:start}
 .note{border-radius:var(--r);padding:8px 12px;font-size:var(--fs-md);margin:0}
@@ -435,7 +438,7 @@ button.pill.ppl.pplo:hover,.card .pill.ppl[data-pid]:hover{color:var(--blue);box
 @media(pointer:coarse){#dlg .box::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--ln);margin:-10px auto 2px}}
 .ghost{will-change:transform}
 .hblb{display:inline-flex;width:28px;height:28px;min-height:28px;margin-left:6px;color:var(--mut);opacity:.55}.hblb svg{width:15px;height:15px}.col .ph:hover .hblb,.hblb:focus-visible{opacity:1}
-.col h3.ph>span:first-child{margin-right:auto}
+.col h3.ph>span:first-child{margin-right:auto;flex:none}.col h3.ph .edn{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(min-width:521px){.col h3.ph .hblb{width:20px;height:20px;min-height:0;margin:-4px -4px -4px 4px;padding:0;opacity:.3}.col h3.ph .hblb svg{width:14px;height:14px}.col .ph:hover .hblb,.col h3.ph .hblb:focus-visible{opacity:1}}
 .board .col.hc{display:none}.hblnote{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-sm);color:var(--mut)}.hblnote button{min-height:30px;height:30px;padding:0 10px;font-size:var(--fs-sm);color:var(--blue);background:transparent;border:1px solid var(--ln)}
 @media(hover:none){.hblb{opacity:1}}
@@ -508,7 +511,7 @@ button.pill.ppl.pplo:hover,.card .pill.ppl[data-pid]:hover{color:var(--blue);box
 .rvsum b{color:var(--ink);font-size:var(--fs-lg);margin-right:4px}
 .rvsum .rvw{border-color:var(--amber);color:var(--amber)}.rvsum .rvw b{color:var(--amber)}
 .rvs{background:light-dark(var(--pane),var(--d132744,#132744));border:1px solid var(--eln);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
-.rvs h3{display:flex;align-items:center;gap:8px;margin:0;font-size:var(--fs-lg)}
+.rvs h3{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:var(--fs-lg)}
 .rvs.rv0{opacity:.72}
 .rvn{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:99px;background:var(--blue-bg);color:var(--blue);font-size:var(--fs-sm);font-weight:800;flex:none}
 .rvh{margin:0;font-size:var(--fs-sm);color:var(--mut)}
@@ -519,7 +522,7 @@ button.pill.ppl.pplo:hover,.card .pill.ppl[data-pid]:hover{color:var(--blue);box
 .rvm{grid-area:m;font-size:var(--fs-sm);color:var(--mut);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rvm .od{color:var(--amber)}
 .rva{grid-area:a;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
-.rb{height:30px;min-height:30px;padding:0 10px;font-size:var(--fs-sm);font-weight:600;border-radius:8px}
+.rb{height:30px;min-height:30px;padding:0 10px;white-space:nowrap;flex:none;font-size:var(--fs-sm);font-weight:600;border-radius:8px}
 .rb.q{color:var(--mut)}
 .rvdate{height:30px;min-height:30px;padding:0 6px;font-size:var(--fs-sm);width:132px;border-radius:8px}
 .rvwins{display:flex;flex-wrap:wrap;gap:6px}
@@ -629,7 +632,7 @@ a.lk svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-w
 .thbox{width:min(620px,100%)}
 .thd{display:grid;gap:16px}.thd h2{margin:0}
 .thsec{display:grid;gap:8px}.thm{justify-self:start}
-@media(max-width:520px){.thm{justify-self:stretch}}
+@media(max-width:520px){.thm{justify-self:stretch}.thm button{flex:1;padding:0 4px;white-space:nowrap;font-size:var(--fs-sm)}}
 .thg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 @media(max-width:560px){.thg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tht{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:2px;justify-items:stretch;text-align:left;height:auto;min-height:0;padding:8px 8px 10px;border-radius:12px;border:1px solid var(--eln);background:light-dark(var(--card),var(--d132744,#132744));color:var(--ink);cursor:pointer}
@@ -857,6 +860,7 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 .bsr{display:flex;align-items:center;justify-content:flex-start;gap:10px;width:100%;height:40px;min-height:40px;padding:0 8px 0 10px;border:0;background-color:transparent;border-radius:calc(var(--r) - 3px);font-weight:500;text-align:left;color:var(--ink)}
 .bsr:hover:not(:disabled),.bsr:focus-visible{background-color:light-dark(var(--pane),var(--d25406a,#25406a))}
 .bsr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--mut)}
+.bsr>span:not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bsr .n{margin-left:auto;font-size:var(--fs-sm);color:var(--mut)}
 .bsr .bsc{margin-left:auto;width:14px;height:14px}.bsr .n+.bsc{margin-left:0}
 .fb.bsdel{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.fb.bsdel:hover:not(:disabled){background-color:var(--red-bg);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
