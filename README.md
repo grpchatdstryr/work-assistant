@@ -53,6 +53,8 @@ the first time you open it, you get two small demo boards: a **demo board** with
 - a zoomable timeline of due dates (1 week to 1 year)
 - a **today** list, plus a **today only** button that hides the rest of the board
 - priority (high, medium, low), energy, tags with colors and icons, next step, blocked reason
+- **later**: gray out a card you don't want to think about now
+- links between cards: type `[[`, pick a card. rename it and the link follows
 - quick add, a quick inbox on each board (press `b`), parking lot for ideas, command palette
 - people on each board: who you work with, a line on each, linked to cards
 - a **what i did** report for any dates, ready to copy or save for your boss
@@ -80,6 +82,8 @@ the first time you open it, you get two small demo boards: a **demo board** with
 | `shift d` | delete it (with undo) |
 | `enter` | open it |
 | `alt + arrows` | move it to another column, or up and down |
+| `ctrl b` / `ctrl i` (`cmd` on mac) | in a card's notes: bold, italic. again to undo |
+| `[[` | in a card: link another card on this board |
 | `esc` | close |
 
 ## philosophy

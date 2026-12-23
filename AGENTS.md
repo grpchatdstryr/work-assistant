@@ -65,8 +65,10 @@ results, links, what was checked.
 
 - `status` is the column: `backlog`, `ready`, `progress`, `blocked`, `review`, `done`.
 - `priority`: `high`, `medium` or `low`. leave it out for normal.
+- `later: true` means the person said "not now". the card shows gray. leave it alone: don't pick it up, mark it stale or bring it up, unless they ask. leave the line out for a normal card. (`staleMark: true` is different: it got old and needs a look.)
 - `why` is optional: the outcome the work is for, one sentence ("so floor 3 can work without dropouts"). the what-i-did report shows it next to each finished card, so the report reads as results, not a task list. fill it only from what the person said or what the work clearly shows.
 - `people` lists person ids: the file names in the same board's `people/` folder, without `.md`.
+- **links to other cards:** `[[card id|card name]]`, like `[[tmx1k2abc|upgrade the core switch]]`, in any text field or in the notes. the id is what counts (the part after `--` in the card's file name). the app shows the card's name as it is now, and the other card lists who links to it. same board only. use it for "blocked on that card" and "part of this goal". the person may also give you a bare id: find the file whose name ends in it.
 - times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
 - fields left out get their empty default. keys you don't know (like `energy`, `doneAt`) are the app's: keep them as they are. `rank` is the card's place in its column (lower is higher up).
 - text before the first `## done when` or `## review` heading is the goal / context.
@@ -82,6 +84,7 @@ results, links, what was checked.
 - **delete:** don't. set `status: done`, or ask the user. the app keeps deleted files in `data/trash/`.
 - **never edit `data/INDEX.md`**; it's rebuilt for you. never put passwords, keys or secrets in a card.
 - a file the app can't read is skipped (not deleted) and named in a "heads up" line in the app and in `INDEX.md`. fix the file and it comes back.
+- a value that starts with a link goes in quotes: `blockers: "[[tmx1k2abc|upgrade the core switch]]"`.
 - plain values are fine (`title: fix the vpn`). quote a value that has `: ` or ` #` in it, or starts with a symbol: `title: "fix: the vpn"`.
 
 ## 2. if your job is the app's code
@@ -94,11 +97,12 @@ index.html        the page: html only. loads the css and js files below, in orde
 css/app.css       every style, in sections marked with comments
 js/folder.js      desktop app only: serve.py's file logic in javascript (keep the two in step)
 js/core.js        helpers, settings, dates, theme, toast
-js/icons.js       tag icons (data only, big: skip it unless you're changing icons)
+js/icons.js       tag icons and their search words (data only, big: skip it unless you're changing icons)
 js/storage.js     where data is saved: browser, claude, or serve.py. put(), drop(), boot()
 js/board.js       render(): the board, columns, cards, demo boards, board menu, search, drag, today list
 js/panels.js      the board's quick inbox, parking lot, wins, timeline popup, archive, tag colors, tooltips
 js/editor.js      popups, markdown, the card editor, export and import
+js/text.js        links between cards ([[ ]]), the pick list at the cursor, bold and italic keys
 js/quickadd.js    quick add: one line parsed into a card
 js/views.js       weekly review, shortcuts, themes, command palette, philosophy page
 js/people.js      a board's people (b.people): list, popup, the people box in the card editor

@@ -54,7 +54,7 @@ a card is a sticky note, not a document. every field has one job.
 | goal / context (body) | 2 to 5 short lines: why it matters, what you know, links | see below |
 | `## done when` | 1 to 3 lines you can check yes or no | `- new switch racked and passing traffic` |
 | `## review` | what got done, what was checked, links, what's left | `- swapped switch, ran speed test: 940 mbps` |
-| `blockers` | who or what you wait on, in a few words | `waiting on the po from finance` |
+| `blockers` | who or what you wait on, in a few words. another card? link it | `waiting on the po from finance` or `[[tmx1k2abc\|order the switch]]` |
 
 **do**
 - write facts and next steps, not your thinking process

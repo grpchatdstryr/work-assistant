@@ -16,6 +16,7 @@ a short look at today, for a person who wants to know what to do next.
    - cards **due today or overdue** (`due` is today or earlier, not done)
    - cards **in progress** and **blocked**
    - cards waiting for them in **review**
+   - leave out cards with `later: true`. they said not now
 3. **answer in this shape,** skipping empty parts, each card on one line:
 
    ```

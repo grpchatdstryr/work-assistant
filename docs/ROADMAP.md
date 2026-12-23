@@ -7,22 +7,13 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 `planned` = decided, coming · `idea` = maybe, needs thought · done items move to **shipped**.
 
 ## today
-- **update now (mac app).** the app checks github for a newer signed version, shows a quiet note, and updates itself with one click. also: app menu → check for updates.
-- **agents folder.** roles for AI helpers (assigner, worker, board updater), a writing guide so cards stay plain and to the point, and guides for teams messages and outlook emails. as useful for AI as for people.
-- **track work from vs code.** add the board folder to your workspace, paste one block into your project's AGENTS.md, and the agent does the work and tracks it on your board.
-- **lighter card editor.** the everyday fields up front. energy, done when, review and handoff fold into an "extra" box that says what's filled in.
-- **microsoft 365 links.** pasted word, excel, powerpoint, onenote, teams, outlook and sharepoint links show the app and the file name, like obsidian links.
-- **clickable people.** click a person on a card, or in the editor, to read or add notes about them.
-- **slash commands for AI.** `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today` in claude code and github copilot, and `/wa-onboard` to set up another project in one step. one source, made into both tools' files.
-- **everyday writing commands.** `/wa-draft` writes a teams message or outlook email in your voice, `/wa-polish` fixes grammar and tightens your text. `/wa-help` lists every command, like a cli help screen.
-- **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
-- **ctrl/cmd + enter saves.** in every popup, from any box.
-- **cleaner card editor.** title on top, then one line of pills: high, medium, low, today, tomorrow, stale. status and due date side by side, summary next to why it matters. tags and people are pills you add and remove (click a person to open them), energy is pills too. less used fields fold into "extra". copy, archive and delete live in one "..." menu, and cancel and save stay in view while you scroll.
-- **every button has one home.** the logo opens the app menu: working with AI, hotkeys, philosophy. the board name opens this board: switch boards, new board, weekly review (with your wins), archive and board settings. board settings holds name, description, theme, tags, backup and delete. "view" holds what shows on screen: left panel, timeline, today list, today only and theme. the left panel keeps the board overview and people.
-- **theme in one place.** light, dark or match system for the whole app, and this board's colors, in one popup.
-- **people with a person icon.** names line up with their card count, tighter rows, the role under the name.
-- **first board welcome.** "one folder is the truth" shows once, as a toast, after you make your first board.
-- **fewer text sizes.** five shared sizes instead of about twenty, so everything lines up.
+- **card id in the editor.** next to "edit task". click it to copy, then point an AI at that card.
+- **links between cards.** type `[[` and pick a card, or start typing its name in "blocked on". the name shows, click to open it, and a rename follows. the other card lists who links to it. good for "blocked on this" and "part of this goal". plain text in the file, same board only.
+- **later.** one more pill next to today and tomorrow: "not now". the card fades to gray and never gets flagged as stale. stale got its own look, warm and dusty, so you can tell them apart.
+- **the editor shows the priority.** high turns the edge red, medium yellow, live as you click. stale and later tint the whole editor.
+- **tag and people autofill.** type a few letters, press enter or tab to take the match. in quick add too: `#tag` and `@person`.
+- **bold and italic keys.** highlight text, press ctrl/cmd + b or i. the same keys take it off.
+- **more tag colors and icons.** 16 colors, 300 icons, and icon search by meaning (type "money" or "music").
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
@@ -31,7 +22,6 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **AI-friendly cards.** a "done means" line, handoff notes and AI notes on each card, so an AI knows the rules. only you mark work done.
 - **"needs you" review lane.** a place for work an AI finished that waits on your ok.
 - **board and tag descriptions.** a line or two that says what a board or tag is for (helps people and AIs).
-- **tag autofill.** pick existing tags as you type.
 - **swipe to close on phones.** pull a popup down to close it.
 - **theming editor.** make your own colors, plus a few new presets.
 - **one look everywhere.** keep going through every popup, menu and button so they look and work the same. learn one, know them all.
@@ -61,6 +51,26 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **windows app.** should build already, not tried yet.
 
 ## shipped
+
+### v0.2.9 (december 2026)
+- **update now (mac app).** the app checks github for a newer signed version, shows a quiet note, and updates itself with one click. also: app menu → check for updates.
+- **agents folder.** roles for AI helpers (assigner, worker, board updater), a writing guide so cards stay plain and to the point, and guides for teams messages and outlook emails. as useful for AI as for people.
+- **track work from vs code.** add the board folder to your workspace, paste one block into your project's AGENTS.md, and the agent does the work and tracks it on your board.
+- **lighter card editor.** the everyday fields up front. energy, done when, review and handoff fold into an "extra" box that says what's filled in.
+- **microsoft 365 links.** pasted word, excel, powerpoint, onenote, teams, outlook and sharepoint links show the app and the file name, like obsidian links.
+- **clickable people.** click a person on a card, or in the editor, to read or add notes about them.
+- **slash commands for AI.** `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today` in claude code and github copilot, and `/wa-onboard` to set up another project in one step. one source, made into both tools' files.
+- **everyday writing commands.** `/wa-draft` writes a teams message or outlook email in your voice, `/wa-polish` fixes grammar and tightens your text. `/wa-help` lists every command, like a cli help screen.
+- **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
+- **ctrl/cmd + enter saves.** in every popup, from any box.
+- **cleaner card editor.** title on top, then one line of pills: high, medium, low, today, tomorrow, stale. status and due date side by side, summary next to why it matters. tags and people are pills you add and remove (click a person to open them), energy is pills too. less used fields fold into "extra". copy, archive and delete live in one "..." menu, and cancel and save stay in view while you scroll.
+- **every button has one home.** the logo opens the app menu: working with AI, hotkeys, philosophy. the board name opens this board: switch boards, new board, weekly review (with your wins), archive and board settings. board settings holds name, description, theme, tags, backup and delete. "view" holds what shows on screen: left panel, timeline, today list, today only and theme. the left panel keeps the board overview and people.
+- **theme in one place.** light, dark or match system for the whole app, and this board's colors, in one popup.
+- **people with a person icon.** names line up with their card count, tighter rows, the role under the name.
+- **first board welcome.** "one folder is the truth" shows once, as a toast, after you make your first board.
+- **fewer text sizes.** five shared sizes instead of about twenty, so everything lines up.
+
+### before that
 - mac desktop app: pick a folder, same markdown files as `serve.py` (github builds the `.dmg`)
 - tasks as markdown files (one `.md` per card, with `serve.py`)
 - people, quick inbox and reports belong to one board each

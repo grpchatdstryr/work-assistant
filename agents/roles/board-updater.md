@@ -10,8 +10,10 @@ read first: [../writing.md](../writing.md) and the card format in [AGENTS.md](..
 - **after work happened somewhere else** (a commit, a merged pr, an email, a meeting):
   find the card, update `next`, tick checklist lines, add a short line to `## review`, and move it if it changed column.
 - **"tidy up the board":** go through one board and fix what's off:
-  - a card in `progress` that nobody touched in a week: ask the person, or set `staleMark: true`
-  - a `blocked` card with no `blockers` line: ask what it's waiting on
+  - a card in `progress` that nobody touched in a week: ask the person, or set `staleMark: true`.
+    skip cards with `later: true`: the person already said not now
+  - a `blocked` card with no `blockers` line: ask what it's waiting on.
+    if it's another card, link it: `[[card id|card name]]`
   - a card with no `next` step: suggest one
   - two cards about the same thing: tell the person, don't merge them yourself
 - **"what's the state of things?":** answer from the board in a short list: what's moving, what's stuck, what needs them.

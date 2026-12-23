@@ -14,7 +14,9 @@ the person named a card and said what changed. like "switch card: ordered it, wa
 2. **change only what they said:**
    - **move it:** set `status`, and delete the `rank:` line so it lands at the top of the new column
    - **next step:** replace `next` with the new one. don't stack old ones
-   - **blocked:** `status: blocked` and a one-line `blockers:` (who or what you wait on)
+   - **blocked:** `status: blocked` and a one-line `blockers:` (who or what you wait on).
+     waiting on another card? link it: `"[[card id|card name]]"`
+   - **later / not now:** `later: true`. **back on:** delete that line
    - **unblocked:** clear `blockers`, and move it back where it was going
    - **notes:** add a short line to the goal / context, or to `## review` for results. keep their words
    - **checklist:** tick lines with `- [x]`
@@ -66,6 +68,9 @@ what got done, how it was checked, links, what's left.
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
 - `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
+- `[[card id|card name]]` links to another card on the same board. the id is the part after `--` in its file name.
+  good for `blockers` and for "part of this goal". put quotes around a value that starts with `[[`
+- `later: true` = the person said not now. leave that card alone unless they ask about it
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 
 **rules:**

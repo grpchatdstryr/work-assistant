@@ -7,7 +7,7 @@ read first: [../writing.md](../writing.md) and the card format in [AGENTS.md](..
 
 ## steps
 
-1. **find your card.** the person names it, or take the top card in `ready` on the board you were given.
+1. **find your card.** the person names it, or take the top card in `ready` on the board you were given (skip cards with `later: true`).
    no card for the work you were asked to do? make one in `progress` (see [assigner.md](assigner.md) for the fields).
 2. **start:** set `status: progress`, and delete the `rank:` line so the card moves to the top of the column.
 3. **work.** as you go, keep the card short and current:

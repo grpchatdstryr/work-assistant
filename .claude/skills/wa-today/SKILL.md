@@ -16,6 +16,7 @@ a short look at today, for a person who wants to know what to do next.
    - cards **due today or overdue** (`due` is today or earlier, not done)
    - cards **in progress** and **blocked**
    - cards waiting for them in **review**
+   - leave out cards with `later: true`. they said not now
 3. **answer in this shape,** skipping empty parts, each card on one line:
 
    ```
@@ -74,6 +75,9 @@ what got done, how it was checked, links, what's left.
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
 - `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
+- `[[card id|card name]]` links to another card on the same board. the id is the part after `--` in its file name.
+  good for `blockers` and for "part of this goal". put quotes around a value that starts with `[[`
+- `later: true` = the person said not now. leave that card alone unless they ask about it
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 
 **rules:**
