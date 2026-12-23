@@ -86,10 +86,13 @@ then drag the new `Work Assistant.app` into Applications again (replace).
 - pushes to `claude/daily` build a test `.dmg` too (Actions tab), but make no release.
 - the update is signed with a private key that lives only in a repo secret. the public half is in `tauri.conf.json`
   (`plugins.updater.pubkey`). the app refuses any update the key didn't sign. this is separate from apple signing, and free.
+- **make the key once, on your own computer:** `cargo tauri signer generate -w ~/.tauri/work-assistant.key`.
+  it makes two files. the `.pub` one is the public half: put its text in `tauri.conf.json` (`plugins.updater.pubkey`).
+  the other is the private half: it never leaves your computer except into the repo secret, and never goes in the repo.
 - **set the secret once:** repo on github → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
-  name `TAURI_SIGNING_PRIVATE_KEY`, value: the whole text of the private key file (one long line). the key has no password.
-  never commit the key file. if it's lost, make a new pair (`cargo tauri signer generate`), put the new public key in
-  `tauri.conf.json` and the new private key in the secret, then everyone installs the next build by hand once.
+  name `TAURI_SIGNING_PRIVATE_KEY`, value: the whole text of the private key file. if you gave the key a password, add it
+  as a second secret, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. if the key is lost, make a new pair the same way, swap both
+  halves, then everyone installs the next build by hand once. builds made with an older public key need that too.
 - no secret → the build still works and the `.dmg` is still a download, there's just no release and no update.
 
 ## using it

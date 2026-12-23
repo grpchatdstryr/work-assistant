@@ -24,7 +24,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlDMjM4RUY4NkZGODgzODMKUldTRGcvaHYrSTRqbkFRSGpRZ2dOcjlDK0h1WFUxRHpVZUFIb3ByMDdOb0xLZUt4TmhSVDJIUy8K",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlCQTBERjg2MDI0RjdEMEYKUldRUGZVOENodCtnbTA3VzZsTis5L2xJSU80V2ltUEI0Z2ZRQXd3aXBqcHN2TFQ3UFF0dFVITGQK",
       "endpoints": ["https://github.com/grpchatdstryr/work-assistant/releases/latest/download/latest.json"]
     }
   }
