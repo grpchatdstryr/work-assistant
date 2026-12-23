@@ -923,3 +923,5 @@ form.edt .edf{margin-top:0}
 .tmenu button.del,.tmenu button.del:hover{color:var(--red)}
 .bsr:hover:not(:disabled),.bsr:focus-visible{background-color:var(--hov)}
 .menu button:hover,.menu button:focus-visible{background-color:var(--hov)}
+/* text that gets cut with ... keeps room for letters that hang down (g, y, p, j) */
+button>span,button .lbl,.bmc b,.col h3.ph .edn,.ckl2,.pplb b,.pplb small{line-height:1.3}
