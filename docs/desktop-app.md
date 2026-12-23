@@ -96,7 +96,7 @@ then drag the new `Work Assistant.app` into Applications again (replace).
 
 - **Folder menu → Choose Another Folder** (cmd shift O): switch folders.
 - **Folder menu → Show Folder**: open the folder in Finder.
-- **export** in the board menu saves into `exports/` inside your folder.
+- **export** in board settings (board menu) saves into `exports/` inside your folder.
 - links in cards open in your normal browser.
 - iCloud tip: right-click your folder in Finder → **Keep Downloaded**, so your mac never has to fetch cards first.
 - the app and `serve.py` can share one folder (point the app at the repo's `data/`). close one before using the other, so they don't both write at the same time.

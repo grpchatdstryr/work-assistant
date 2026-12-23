@@ -37,14 +37,14 @@ then open http://127.0.0.1:8765/. every change you make saves right away as plai
 
 **option 5: run it in claude.** ask your Claude: "publish app/index.html with the css, js and fonts folders next to it, from github.com/grpchatdstryr/work-assistant, as an artifact." (or make one file first with `python3 tools/onefile.py` and publish that with the fonts folder.) you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
 
-the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in the board menu or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
+the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in board settings or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
 ## where your data lives
 
 - opened as a file or hosted: in your browser's local storage, on this device only. nothing is sent anywhere.
 - run with `serve.py`: in markdown files in the repo's `data/` folder (kept out of git).
 - the app makes no outside requests. fonts ship in `app/fonts/`.
-- **back it up:** board menu → export gives you one json file per board. import brings it back.
+- **back it up:** board menu → board settings → export gives you one json file per board. import brings it back.
 - clearing your browser data deletes your boards, so export first.
 
 ## what it does

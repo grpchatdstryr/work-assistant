@@ -82,7 +82,7 @@ function render(){
  ['#tnew','#exp','#ibx'].forEach(s=>$(s).disabled=!b);
  {const n=inboxOf(b).length,e=$('#ibn');e.hidden=!n;e.textContent=n>99?'99+':n;$('#ibx').setAttribute('aria-label',n?`inbox, ${n} unsorted`:'inbox')}
  {const n=parkOf(b).length,e=$('#pkn');$('#pkb').hidden=!n;e.textContent=n>99?'99+':n;$('#pkb').setAttribute('aria-label',`parking lot, ${n} parked`)}
- const notes=(S.mode==='local'&&ls.get('wa-localnote')!=='1'&&!(b&&b.demo)?'<p class="note">saved in this browser, on this device only. use export in the board menu to keep a backup. <button type="button" class="lnk" data-lnh>got it</button></p>':'')+(S.err?`<p class="note err" role="alert">${esc(S.err)}</p>`:'');
+ const notes=(S.mode==='local'&&ls.get('wa-localnote')!=='1'&&!(b&&b.demo)?'<p class="note">saved in this browser, on this device only. use export in board settings (board menu) to keep a backup. <button type="button" class="lnk" data-lnh>got it</button></p>':'')+(S.err?`<p class="note err" role="alert">${esc(S.err)}</p>`:'');
  TDS=new Set(b?todayIds(b):[]);
  const rvb=b&&!b.demo&&rvDue(b)?`<p class="note rvbn" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>weekly review time. five minutes to sweep the week and start monday clean.</span><button type="button" class="go" data-rvgo>start review</button><button type="button" class="ib" data-rvno aria-label="hide until next week" title="hide until next week"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></p>`:'';
  if(S.mode==='wait'&&!S.err){$('#main').innerHTML='<p class="note">loading boards…</p>';overview(null);renderToday(null);return}
