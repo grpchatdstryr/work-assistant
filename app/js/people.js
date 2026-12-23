@@ -6,9 +6,8 @@ const bOf=b=>typeof b==='string'?S.boards.get(b):(b||cur());
 const pplAll=b=>{b=bOf(b);return(b&&Array.isArray(b.people)?b.people.filter(p=>p&&p.id):[]).sort((a,c)=>String(a.name||a.id).localeCompare(String(c.name||c.id)))};
 const pplGet=(k,b)=>{if(!k)return null;const x=String(k),l=pplAll(b);return l.find(p=>p.id===x)||l.find(p=>String(p.name||'').toLowerCase()===x.toLowerCase())||null};
 const pplName=(k,b)=>{const p=pplGet(k,b);return p?String(p.name||p.id):String(k)};
-/* a small circle with the person's initials. the color comes from their id, so it stays the same */
-function pplAv(p,cls='av'){const nm=String((p&&(p.name||p.id))||'?').trim(),w=nm.split(/\s+/).filter(Boolean),ini=((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase();
- let h=0;for(const c of String((p&&p.id)||nm))h=(h*31+c.charCodeAt(0))>>>0;return `<span class="${cls}" style="--h:${h%360}" aria-hidden="true">${esc(ini)}</span>`}
+/* a plain person icon beside a name. one quiet color for everyone */
+function pplAv(p,cls='av'){return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>`}
 const pplOf=t=>(Array.isArray(t&&t.people)?t.people:[]).filter(Boolean);
 const pplCards=(id,b)=>{b=bOf(b);return b?allTasksOf(b.id).filter(t=>pplOf(t).some(k=>{const p=pplGet(k,b);return p?p.id===id:k===id})&&!isArch(t)):[]};
 function pplNewId(name,b){const base=String(name).toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'person',have=new Set(pplAll(b).map(p=>p.id));let id=base,n=2;while(have.has(id))id=base+'-'+n++;return id}
