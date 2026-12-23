@@ -9,10 +9,13 @@ function addX(box){if([...box.querySelectorAll('button')].some(b=>b.innerHTML.in
  const r=document.createElement('div');r.className='row';h.replaceWith(r);const sp=document.createElement('span');sp.className='sp';r.append(h,sp,x)}
 /* unsaved changes: X, esc and tapping outside ask first. save and other buttons call close() directly. */
 let DIRTY=null,RESNAP=null;
-function tryClose(){const box=$('#dlg .box');const om=box&&box.querySelector('.edmenu:not([hidden])');if(om){edMenu(om,false);om.previousElementSibling.focus();return}if(box&&box.querySelector('.dsc')){box.querySelector('.dsc').remove();return}if(DIRTY&&box&&DIRTY()){discardAsk(box);return}close()}
+function tryClose(){const box=$('#dlg .box');const om=box&&box.querySelector('.edmenu:not([hidden])');if(om){edMenu(om,false);om.previousElementSibling.focus();return}if(box&&box.querySelector('.dsc')){const d=box.querySelector('.dsc');d._keep?d._keep():d.remove();return}if(DIRTY&&box&&DIRTY()){discardAsk(box);return}close()}
 function discardAsk(box){const w=document.createElement('div');w.className='dsc';w.setAttribute('role','alertdialog');w.setAttribute('aria-label','discard changes?');
- w.innerHTML='<b>discard changes?</b><span class="sp"></span><button type="button" data-dsc="keep">keep editing</button><button type="button" class="del" data-dsc="go">discard</button>';
- box.appendChild(w);w.querySelector('[data-dsc=keep]').onclick=()=>w.remove();w.querySelector('[data-dsc=go]').onclick=()=>close();w.querySelector('[data-dsc=keep]').focus();w.scrollIntoView({block:'nearest'})}
+ w.innerHTML='<b>discard changes?</b><span class="sp"></span><div class="edp"><button type="button" class="fb" data-dsc="keep">keep editing</button><button type="button" class="fb dscgo" data-dsc="go">discard</button></div>';
+ /* the question takes the footer's place, in the same bar, so it never covers the buttons */
+ const f=box.querySelector('.edf');if(f){f.classList.add('asking');f.appendChild(w)}else box.appendChild(w);
+ const keep=()=>{w.remove();f&&f.classList.remove('asking');const c=f&&f.querySelector('.go');c&&c.focus()};w._keep=keep;
+ w.querySelector('[data-dsc=keep]').onclick=keep;w.querySelector('[data-dsc=go]').onclick=()=>close();w.querySelector('[data-dsc=keep]').focus();w.scrollIntoView({block:'nearest'})}
 /* text boxes: spell check in writing boxes, never autofill (contacts, passwords) */
 const PROSE=new Set(['t-title','t-summary','t-why','t-next','t-blockers','blk-in','bdi','qa-in']);
 function fieldPrep(root){root.querySelectorAll('input:not([type]),input[type=text],input[type=search],textarea').forEach(i=>{i.setAttribute('autocomplete','off');i.setAttribute('data-1p-ignore','');i.setAttribute('data-lpignore','true');i.setAttribute('data-bwignore','true');i.setAttribute('data-form-type','other');

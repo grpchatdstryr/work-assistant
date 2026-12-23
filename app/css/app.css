@@ -449,7 +449,10 @@ button.pill.ppl.pplo:hover,.card .pill.ppl[data-pid]:hover{color:var(--blue);box
 .tdh [data-tob]{min-height:30px;height:30px;padding:0 10px;font-size:var(--fs-sm)}
 @media(max-width:520px){.hblb{display:inline-flex!important;width:30px;height:30px;min-height:30px;margin-left:6px;color:var(--mut)}.hblb svg{width:16px;height:16px}.phonly{display:flex!important}
  .board .col.hc{display:none}.board{grid-template-columns:repeat(var(--nc,6),calc(100vw - 58px))}
- .hblnote{display:flex!important;align-items:center;gap:8px;margin:0;font-size:var(--fs-sm);color:var(--mut)}.hblnote button{min-height:30px;height:30px;padding:0 10px;font-size:var(--fs-sm);color:var(--blue);background:transparent;border:1px solid var(--ln)}}.dsc{position:sticky;bottom:-20px;margin:0 -20px -20px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 20px;background:var(--pane);border-top:1px solid var(--ln);z-index:3}.dsc b{font-size:var(--fs-lg)}
+ .hblnote{display:flex!important;align-items:center;gap:8px;margin:0;font-size:var(--fs-sm);color:var(--mut)}.hblnote button{min-height:30px;height:30px;padding:0 10px;font-size:var(--fs-sm);color:var(--blue);background:transparent;border:1px solid var(--ln)}}.dsc{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.edf.asking>:not(.dsc){display:none!important}
+.box>.dsc{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px;background:var(--pane);border-top:1px solid var(--ln);z-index:3}
+.fb.dscgo{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.fb.dscgo:hover{background-color:var(--red-bg)}.dsc b{font-size:var(--fs-md);white-space:nowrap}
 @media(max-width:520px){.wnhd h2{order:0}.wnhd .dlgx{order:1;margin-left:auto}.wnhd .seg{order:2}}.blkq{display:grid;gap:10px}.blkq .tlx{margin:0}
 .qai{display:flex;align-items:center;gap:8px;background:light-dark(var(--card),var(--d132744,#132744));border:1px solid var(--eln);border-radius:12px;padding:0 12px}
 .qai:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
