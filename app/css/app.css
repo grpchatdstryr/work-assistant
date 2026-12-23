@@ -911,3 +911,15 @@ form.edt .edf{margin-top:0}
 /* the logo button: its hover background follows the mark's rounded corners, with even room around it */
 .appb{padding:0 10px 0 5px!important;margin-left:-5px;height:44px!important;border-radius:15px}
 .appb:hover,.appb[aria-expanded=true]{background-color:var(--pane)}
+/* every menu: one look. on rows are blue (icon, label, "on"), off rows are muted, rows with no on / off use the normal text.
+ hover and keyboard focus only change the background. the open board in the board menu uses the same blue. */
+.tmenu button,.tmenu button.lb{font-size:var(--fs-md);font-weight:500;color:var(--ink);background-color:transparent}
+.tmenu button .lbl{font-size:inherit;font-weight:inherit}
+.tmenu button[aria-pressed=false]{color:var(--mut)}
+.tmenu button[aria-pressed=true],.tmenu button[aria-checked=true],.tmenu #tdb[aria-pressed=true],.tmenu #sb[aria-pressed=true],.tmenu #tob[aria-pressed=true]{color:var(--blue);background-color:transparent;font-weight:500}
+.tmenu button:hover,.tmenu button:focus-visible,.tmenu button[aria-pressed]:hover,.tmenu button[aria-checked]:hover,.tmenu button[aria-pressed]:focus-visible,.tmenu button[aria-checked]:focus-visible{background-color:var(--hov)}
+.tmenu button:focus{outline:none}
+.tmenu button:focus-visible{outline:1.5px solid var(--blue);outline-offset:-1.5px}
+.tmenu button.del,.tmenu button.del:hover{color:var(--red)}
+.bsr:hover:not(:disabled),.bsr:focus-visible{background-color:var(--hov)}
+.menu button:hover,.menu button:focus-visible{background-color:var(--hov)}
