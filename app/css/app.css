@@ -832,12 +832,13 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 .tmenu button{width:100%!important;padding:0 10px!important;justify-content:flex-start!important;gap:10px;flex:none!important;order:0!important;border-radius:calc(var(--r) - 2px)}
 .tmenu button .lbl{display:inline!important}
 .tmenu #dm::after{content:'theme'}
+.tmenu hr{border:0;border-top:1px solid var(--ln);margin:4px}
 .tmenu [aria-pressed]::after{content:'off';margin-left:auto;font-size:var(--fs-xs);color:var(--mut)}
 .tmenu [aria-pressed=true]::after{content:'on';color:var(--blue)}
 .tmenu #tdb[aria-pressed=true],.tmenu #sb[aria-pressed=true]{background-color:transparent;color:inherit}
 .tmenu button svg{width:16px;height:16px}
-#moreb.on{background-color:var(--blue-bg);color:var(--blue)}
-@media(max-width:860px){.more{order:7;flex:1 1 0;min-width:0}.more>#moreb{width:100%!important}}
+
+@media(max-width:860px){.more{order:7;flex:1 1 0;min-width:0}.more>#moreb{width:100%!important;justify-content:center}}
 /* the one-time welcome line after making your first board */
 .phtoast{position:fixed;z-index:30;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));width:min(360px,calc(100vw - 32px));display:flex;align-items:flex-start;gap:10px;padding:12px 6px 12px 14px;border-radius:var(--r2);background:light-dark(#eef4ff,var(--d14305a,#14305a));border:1px solid light-dark(#b9cff5,var(--d2d5793,#2d5793));box-shadow:0 10px 28px var(--sh);animation:toastin .18s ease-out}
 .phtoast>svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--blue);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
@@ -871,3 +872,13 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 .aio{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--mut);font-size:var(--fs-md)}.aio b{color:var(--ink)}
 .aio code{font:var(--fs-xs) ui-monospace,SFMono-Regular,Menlo,monospace}
 .aih{margin:4px 0 0;font-size:var(--fs-md)}
+/* the view menu: what shows on screen */
+.vwb{display:flex;align-items:center;gap:4px;height:36px;min-height:36px;padding:0 8px 0 12px;border:0;background-color:transparent;border-radius:var(--r);font-weight:600;color:var(--ink);position:relative}
+.vwb:hover,.vwb[aria-expanded=true]{background-color:var(--pane)}
+.vwb .appc{width:16px;height:16px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vwb>span{position:relative}.vwb.vwon>span::after{content:'';position:absolute;top:-3px;right:-7px;width:7px;height:7px;border-radius:50%;background:var(--orn)}
+.tmenu #tob[aria-pressed=true]{background-color:transparent;color:inherit}
+.toc{display:inline-flex;align-items:center;gap:6px;height:30px;min-height:30px;padding:0 8px 0 12px;border-radius:99px;border:0;background-color:var(--orn-bg);color:var(--orn);font-weight:600;font-size:var(--fs-sm);flex:none}
+.toc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.toc:hover{filter:brightness(1.1)}
+@media(max-width:860px){.toc{display:none!important}}

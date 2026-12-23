@@ -106,7 +106,7 @@ $('#sb').onclick=()=>{sidebar($('#wrap').classList.contains('nosb'));render()};
 function todayPanel(on){$('#wrap').classList.toggle('nort',!on);$('#tdb').setAttribute('aria-pressed',on);$('#tdb').setAttribute('aria-label',on?'hide today list':'show today list');ls.set('wa-today',on?'1':'0')}
 todayPanel(ls.get('wa-today')===null?innerWidth>1100:ls.get('wa-today')!=='0');
 $('#ibx').onclick=()=>inboxDlg();
-$('#wins').onclick=()=>{WV='this';winsDlg()};
+
 document.addEventListener('keydown',e=>{if(e.key!=='b'||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();inboxDlg()});
 $('#tdb').onclick=()=>{todayPanel($('#wrap').classList.contains('nort'));render()};
 $('#tlb').onclick=()=>tlToggle();
