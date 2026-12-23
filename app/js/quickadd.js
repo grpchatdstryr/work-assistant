@@ -204,7 +204,7 @@ const nxLine=t=>t.next?`<p class="nx" data-nx title="next step. click to change 
 function nxEdit(el,id){const t=S.tasks.get(id);if(!t||S.ro)return;
  el.outerHTML=`<p class="nx nxed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><input class="nxi" maxlength="200" placeholder="first tiny step, like 'open the file'" aria-label="next step for ${esc(t.title)}" value="${esc(t.next||'')}"></p>`;
  const i=document.querySelector('.nxi');if(!i)return;i.focus();i.select();let done=false;
- const save=ok=>{if(done)return;done=true;const x=S.tasks.get(id),v=i.value.trim().slice(0,200);if(ok&&x&&v!==(x.next||'')){const was=x.next||'';put('t',{...x,next:v});toast(v?'next step saved':'next step cleared',()=>{const y=S.tasks.get(id);y&&put('t',{...y,next:was})})}else render()};
+ const save=ok=>{if(done)return;done=true;const x=S.tasks.get(id),v=i.value.trim().slice(0,200);if(ok&&x&&v!==(x.next||'')){const was=x.next||'';put('t',{...x,next:v,people:atAdd(x,was,v)});toast(v?'next step saved':'next step cleared',()=>{const y=S.tasks.get(id);y&&put('t',{...y,next:was})})}else render()};
  ['pointerdown','click','dblclick'].forEach(k=>i.addEventListener(k,e=>e.stopPropagation()));
  i.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();save(true)}else if(e.key==='Escape'){e.preventDefault();save(false)}});
  i.addEventListener('blur',()=>save(true))}

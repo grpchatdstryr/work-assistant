@@ -9,6 +9,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 ## today
 - **card id in the editor.** next to "edit task". click it to copy, then point an AI at that card.
 - **links between cards.** type `[[` and pick a card, or start typing its name in "blocked on". the name shows, click to open it, and a rename follows. the other card lists who links to it. good for "blocked on this" and "part of this goal". plain text in the file, same board only.
+- **@people in cards.** type `@` in any of a card's text boxes and pick someone from that board. their name shows, a click opens them, and they join the card's people by themselves. plain `@mike-jones` in the file.
 - **later.** one more pill next to today and tomorrow: "not now". the card fades to gray and never gets flagged as stale. stale got its own look, warm and dusty, so you can tell them apart.
 - **the editor shows the priority.** high turns the edge red, medium yellow, live as you click. stale and later tint the whole editor.
 - **tag and people autofill.** type a few letters, press enter or tab to take the match. in quick add too: `#tag` and `@person`.

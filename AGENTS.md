@@ -69,6 +69,7 @@ results, links, what was checked.
 - `why` is optional: the outcome the work is for, one sentence ("so floor 3 can work without dropouts"). the what-i-did report shows it next to each finished card, so the report reads as results, not a task list. fill it only from what the person said or what the work clearly shows.
 - `people` lists person ids: the file names in the same board's `people/` folder, without `.md`.
 - **links to other cards:** `[[card id|card name]]`, like `[[tmx1k2abc|upgrade the core switch]]`, in any text field or in the notes. the id is what counts (the part after `--` in the card's file name). the app shows the card's name as it is now, and the other card lists who links to it. same board only. use it for "blocked on that card" and "part of this goal". the person may also give you a bare id: find the file whose name ends in it.
+- **people in text:** `@person-id`, like `ask @mike-jones for the po`. the app shows their name and opens them on a click. only people in that board's `people/` folder count, any other `@` stays plain text. put them in the card's `people:` list too (the app does that itself, a file you edit by hand needs it).
 - times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
 - fields left out get their empty default. keys you don't know (like `energy`, `doneAt`) are the app's: keep them as they are. `rank` is the card's place in its column (lower is higher up).
 - text before the first `## done when` or `## review` heading is the goal / context.
@@ -102,7 +103,7 @@ js/storage.js     where data is saved: browser, claude, or serve.py. put(), drop
 js/board.js       render(): the board, columns, cards, demo boards, board menu, search, drag, today list
 js/panels.js      the board's quick inbox, parking lot, wins, timeline popup, archive, tag colors, tooltips
 js/editor.js      popups, markdown, the card editor, export and import
-js/text.js        links between cards ([[ ]]), the pick list at the cursor, bold and italic keys
+js/text.js        links between cards ([[ ]]), @people, the pick list at the cursor, bold and italic keys
 js/quickadd.js    quick add: one line parsed into a card
 js/views.js       weekly review, shortcuts, themes, command palette, philosophy page
 js/people.js      a board's people (b.people): list, popup, the people box in the card editor

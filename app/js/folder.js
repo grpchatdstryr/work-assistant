@@ -259,6 +259,7 @@ the short version of the rules (the full ones: https://github.com/grpchatdstryr/
 
 - read \`INDEX.md\`, then only the card files you need. stay on the board you were given.
 - \`[[card id|card name]]\` in a card is a link to another card on the same board.
+- \`@person-id\` in a card's text names a person from that board's \`people/\` folder. add them to \`people:\` too.
 - \`later: true\` means "not now": leave that card alone unless the person asks.
 - new card: a new \`.md\` file in that board's \`cards/\` folder with \`title:\` and \`status:\`. leave out \`rank\`, it goes on top.
 - moving a card: change \`status\` and delete its \`rank:\` line.

@@ -944,6 +944,8 @@ button>span,button .lbl,.bmc b,.col h3.ph .edn,.ckl2,.pplb b,.pplb small{line-he
 /* links to other cards */
 a.lk.cl{cursor:pointer;gap:5px;padding:0 6px 0 5px}a.lk.cl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 a.lk.cl.dn{color:var(--mut);background:light-dark(#eef2f8,rgba(255,255,255,.07))}
+a.lk.cl.atp{color:var(--ink);background:light-dark(#e8edf4,var(--d22344f,#22344f))}a.lk.cl.atp:hover{color:var(--blue)}
+.nx:has(a.lk)>span{white-space:normal;overflow:visible}
 .clno{color:var(--mut);text-decoration:underline dotted;text-underline-offset:3px}
 .clb{display:grid;gap:6px}.clb>div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}form.edt .clb a.lk{font-size:var(--fs-md)}.clb small{font-size:var(--fs-xs);color:var(--mut);margin-right:6px}
 .clv{min-height:var(--h);display:flex;flex-wrap:wrap;align-items:center;white-space:pre-wrap}

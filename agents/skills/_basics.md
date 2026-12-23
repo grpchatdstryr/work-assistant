@@ -39,6 +39,8 @@ what got done, how it was checked, links, what's left.
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
 - `[[card id|card name]]` links to another card on the same board. the id is the part after `--` in its file name.
   good for `blockers` and for "part of this goal". put quotes around a value that starts with `[[`
+- `@person-id` in a card's text (like `@mike-jones`) names someone from the board's `people/` folder.
+  put them in the card's `people:` list too
 - `later: true` = the person said not now. leave that card alone unless they ask about it
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 

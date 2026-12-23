@@ -58,7 +58,7 @@ function aiDlg(){const own=!document.body.classList.contains('no-own');
 function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' ')).join('<i>+</i>');
  const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','inbox: dump a thought, sort it later'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
   ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
-  ['while you write in a card',[[(MAC?'⌘':'ctrl')+'+b','bold what you highlighted, again to undo'],[(MAC?'⌘':'ctrl')+'+i','italic, same way'],['[[','link another card on this board'],[(MAC?'⌘':'ctrl')+'+enter','save']]],
+  ['while you write in a card',[[(MAC?'⌘':'ctrl')+'+b','bold what you highlighted, again to undo'],[(MAC?'⌘':'ctrl')+'+i','italic, same way'],['[[','link another card on this board'],['@','name a person, they join the card'],[(MAC?'⌘':'ctrl')+'+enter','save']]],
   ['in the palette',[['↑ ↓','pick a command'],['enter','run it'],['backspace','go back a step, or drop the card'],['esc','close']]],
   ['everywhere else',[['esc','close the open window'],['enter','save in quick add and dialogs']]]];
  open(`<div class="hkd"><div class="row"><h2>keyboard shortcuts</h2><span class="sp"></span><button type="button" class="ib" id="hkx" aria-label="close" title="close (esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
