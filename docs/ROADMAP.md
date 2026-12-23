@@ -18,8 +18,10 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **a "why" line on cards.** one optional sentence: the result the work is for. the what i did report shows it next to each finished card, so it reads as results, not a task list. big goals stay as tags with a description.
 - **ctrl/cmd + enter saves.** in every popup, from any box.
 - **cleaner card editor.** title on top, then one line of pills: high, medium, low, today, tomorrow, stale. status and due date side by side, summary next to why it matters. tags and people are pills you add and remove (click a person to open them), energy is pills too. less used fields fold into "extra". copy, archive and delete live in one "..." menu, and cancel and save stay in view while you scroll.
-- **calmer top bar.** search, commands, inbox, today only and new task stay. today list, timeline, wins, dark mode and philosophy move into one "more" menu.
-- **side panel tidy-up.** "working with AI" replaces the old handoff steps, and it folds away with the hotkeys.
+- **every button has one home.** the logo opens the app menu: working with AI, hotkeys, philosophy. the board name opens this board: switch boards, new board, weekly review (with your wins), archive and board settings. board settings holds name, description, theme, tags, backup and delete. "view" holds what shows on screen: left panel, timeline, today list, today only and theme. the left panel keeps the board overview and people.
+- **theme in one place.** light, dark or match system for the whole app, and this board's colors, in one popup.
+- **people with a person icon.** names line up with their card count, tighter rows, the role under the name.
+- **first board welcome.** "one folder is the truth" shows once, as a toast, after you make your first board.
 - **fewer text sizes.** five shared sizes instead of about twenty, so everything lines up.
 
 ## planned
@@ -33,6 +35,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **swipe to close on phones.** pull a popup down to close it.
 - **theming editor.** make your own colors, plus a few new presets.
 - **one look everywhere.** keep going through every popup, menu and button so they look and work the same. learn one, know them all.
+- **how it works page.** one picture that shows you and your AI side by side, working from the same folder, and what each one sees.
 - **project website (workassistant.org).** a live demo, the philosophy, a download, and this roadmap.
 
 ## idea
