@@ -46,7 +46,7 @@ label input,label select{width:100%}
 .brand h1 span:first-child{color:var(--ink)}
 .wm2{--g1:light-dark(#2a63e4,var(--d8cbcff,#8cbcff));--g2:light-dark(#4a58df,#a6a2ff);--glow:light-dark(transparent,rgba(120,165,255,.32));font-weight:600;letter-spacing:-.035em;background:linear-gradient(95deg,var(--g1) 10%,var(--g2) 95%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px var(--glow));padding-right:1px}
 .brand .logo{width:34px;height:34px;filter:drop-shadow(0 2px 6px light-dark(color-mix(in srgb,var(--blue) 28%,transparent),rgba(90,150,255,.35)));transition:transform .2s}
-.brand:hover .logo{transform:rotate(-4deg) scale(1.04)}
+
 .vsep{width:1px;height:22px;background:var(--ln);flex:none;margin:0 2px}
 .bp{display:flex;align-items:center;gap:2px;min-width:0}
 
@@ -860,3 +860,14 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 .fb.bsdel{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.fb.bsdel:hover:not(:disabled){background-color:var(--red-bg);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
 .fb.bsdel svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:520px){.fb.bsdel span{display:none}.fb.bsdel{width:44px;padding:0;justify-content:center}}
+/* the logo is the app menu */
+.brand{position:relative}
+.appb{display:flex;align-items:center;gap:11px;height:44px!important;min-height:44px!important;padding:0 8px 0 4px;margin-left:-4px;border:0;background-color:transparent;border-radius:var(--r);color:inherit}
+.appb:hover,.appb[aria-expanded=true]{background-color:var(--pane)}
+.appb .appc{width:16px!important;height:16px!important;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-left:-4px}
+.appb:hover .logo{transform:rotate(-4deg) scale(1.04)}
+#appm{left:0;width:230px}
+.tmenu button kbd{margin-left:auto}
+.aio{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--mut);font-size:var(--fs-md)}.aio b{color:var(--ink)}
+.aio code{font:var(--fs-xs) ui-monospace,SFMono-Regular,Menlo,monospace}
+.aih{margin:4px 0 0;font-size:var(--fs-md)}

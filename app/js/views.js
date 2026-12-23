@@ -46,6 +46,14 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
 {const tu=toast;toast=function(t,undo){return tu(t,undo?()=>{undo();$('#rv')&&rvDraw()}:undo)}}
 
 /* keyboard shortcuts sheet: press ? */
+/* working with AI: the short how-to, plus the team roles when owners are on */
+function aiDlg(){const own=!document.body.classList.contains('no-own');
+ open(`<h2>working with AI</h2><ol class="aio">
+ <li><b>an AI with your data folder</b> (claude code, copilot in vs code) reads and edits the cards itself. ask it for <code>/wa-help</code>.</li>
+ <li><b>a chat without the folder:</b> open the card, <b>…</b> then <b>copy as text</b>, and paste it in. paste its reply into review.</li>
+ <li>AI puts finished work in <b>review</b>. you move it to done.</li></ol>
+ <p class="tlx">set it up once: agents/track-your-work.md in the repo.</p>
+ ${own?`<h3 class="aih">team roles</h3><ul class="aio"><li><b>lead</b>: finds the work, picks what matters, writes the goal and done-when.</li><li><b>agent 1</b>: coordinates. splits tasks, assigns them, reviews results.</li><li><b>agent 2</b>: technical work. builds, fixes, tests.</li><li><b>agent 3</b>: research and drafting. finds facts, writes first drafts.</li></ul>`:''}`)}
 function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' ')).join('<i>+</i>');
  const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','inbox: dump a thought, sort it later'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
   ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
@@ -134,6 +142,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:F.p==='high'?'show all priorities':'high only view',kw:'urgent important filter',grp:'view',run:()=>()=>{F.p=F.p==='high'?'':'high';F.e='';render()}},
   {label:'theme',kw:'theme color colour accent look style dark light mode',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
+  {label:'working with AI',kw:'ai help claude copilot agent team roles how to',grp:'open',run:()=>()=>aiDlg()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
   {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:inboxOf(b).length?String(inboxOf(b).length):'',run:()=>()=>inboxDlg()},
   {label:'people',kw:'person who team contacts',grp:'open',meta:pplAll(b).length?String(pplAll(b).length):'',run:()=>()=>peopleDlg()},
