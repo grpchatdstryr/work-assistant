@@ -76,14 +76,14 @@ label input,label select{width:100%}
 .bmc small{font-size:var(--fs-xs);color:var(--mut);font-weight:500}
 .bmc b{font-size:var(--fs-lg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bmb svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.menu{position:absolute;top:calc(100% + 6px);left:0;width:280px;max-width:calc(100vw - 32px);background:var(--elev);border:1px solid var(--eln);border-radius:var(--r2);box-shadow:0 16px 40px var(--sh),inset 0 1px 0 var(--hi);padding:6px;z-index:30;display:grid}
-.menu button{justify-content:space-between;border:0;background-color:transparent;height:36px;min-height:36px;padding:0 10px;font-weight:500;text-align:left}
+.menu{position:absolute;top:calc(100% + 6px);left:0;width:280px;max-width:calc(100vw - 32px);background:var(--elev);border:1px solid var(--eln);border-radius:var(--r2);box-shadow:0 16px 40px var(--sh),inset 0 1px 0 var(--hi);padding:var(--sp1);z-index:30;display:grid}
+.menu button{justify-content:space-between;border:0;background-color:transparent;height:var(--row);min-height:var(--row);padding:0 10px;font-weight:500;text-align:left}
 .menu button span{overflow:hidden;text-overflow:ellipsis}
 .menu button:hover,.menu button:focus-visible{background-color:light-dark(var(--pane),var(--d25406a,#25406a))}
 .menu button[aria-checked=true]{color:var(--blue);font-weight:700}
 .menu button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .mren{width:100%;height:36px!important;min-height:36px!important;font-weight:700}
-.menu hr{border:0;border-top:1px solid var(--ln);margin:6px 4px}
+.menu hr{border:0;border-top:1px solid var(--ln);margin:var(--sp1)}
 .mh{font-size:var(--fs-xs);color:var(--mut);padding:4px 10px 2px;margin:0;font-weight:700}
 .lb{width:auto!important;padding:0 10px!important;gap:6px}
 .lb .lbl{font-size:var(--fs-sm);font-weight:500}
@@ -100,9 +100,9 @@ label input,label select{width:100%}
 .wrap.nort{grid-template-columns:272px minmax(0,1fr) 0}
 .wrap.nosb.nort{grid-template-columns:0 minmax(0,1fr) 0}
 .wrap.nosb #side,.wrap.nort #today{display:none}
-aside{padding:16px 0 24px 16px;display:grid;gap:12px;align-content:start}
-.panel{background:var(--pane);border-radius:var(--r2);padding:14px}
-.ph{font-size:var(--fs-md);font-weight:700;margin:0 0 10px;line-height:1.3;color:var(--ink)}
+aside{padding:var(--sp4) 0 var(--sp5) var(--sp4);display:grid;gap:var(--sp3);align-content:start}
+.panel{background:var(--pane);border-radius:var(--r2);padding:var(--sp4)}
+.ph{font-size:var(--fs-md);font-weight:700;margin:0 0 var(--sp3);line-height:1.3;color:var(--ink)}
 aside p,aside li{font-size:var(--fs-md);color:var(--mut);margin:0}
 aside ol,aside ul{margin:0;padding-left:18px;display:grid;gap:4px}
 .ov{display:grid;gap:6px}
@@ -750,7 +750,16 @@ a.lk.ms:hover{text-decoration:none;box-shadow:inset 0 0 0 1px var(--msc,var(--bl
 .upd button:not(.go):hover{color:var(--ink)}
 
 /* the card editor: one label style, one row of matching controls on top, even spacing */
-form.edt{display:grid;gap:12px}
+/* the card editor: one spacing rule. rows 16px apart, label 6px above its box, columns 12px apart, text 12px in */
+form.edt{display:grid;gap:var(--sp4)}
+form.edt label:not(.tog),form.edt .chw,form.edt .egw{display:grid;gap:6px;align-content:start}
+form.edt .g2,form.edt .edmeta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp4) var(--sp3)}
+form.edt .togs{margin:0}
+form.edt .egs{margin:0}
+form.edt #terr:empty{display:none}
+form.edt input[type=date].noval{color:var(--mut)}
+form.edt input:not([type=checkbox]),form.edt select{font-weight:400}
+form.edt .edtitle input{font-weight:600}
 .flb{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--mut);line-height:1.3}
 .flb small{margin-left:6px;font-weight:400;font-size:var(--fs-xs);opacity:.8}
 .edtitle input{font-size:var(--fs-lg);font-weight:600;height:44px}
@@ -782,7 +791,7 @@ form.edt{display:grid;gap:12px}
 .tog-td:has(input:checked){color:var(--orn);background:var(--orn-bg)}
 .tog-tm:has(input:checked){color:var(--orn);background:transparent;border-color:var(--orn-ln)}
 .tog-md:has(input:checked){color:var(--ora);background:var(--ora-bg)}
-.egw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.egl{font-size:var(--fs-sm);font-weight:600;color:var(--mut)}
+
 .egs{display:flex;flex-wrap:wrap;gap:6px}
 .egc{display:inline-flex;align-items:center;gap:5px;height:24px;min-height:28px;padding:0 10px 0 8px;border-radius:99px;border:1px solid light-dark(#d3deee,var(--d22395c,#22395c));background:transparent;color:var(--mut);font-size:var(--fs-sm);font-weight:600}
 .egc svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -790,13 +799,13 @@ form.edt{display:grid;gap:12px}
 .egc.on{color:var(--blue);border-color:color-mix(in srgb,var(--blue) 45%,transparent);background:var(--blue-bg)}
 /* tags and people as pills with an add box */
 .chw{display:grid;gap:6px;align-content:start}
-.chf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:38px;padding:4px 6px;border:1px solid var(--ln);border-radius:var(--r);background:light-dark(var(--card),var(--d132744,#132744));cursor:text}
+.chf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:var(--h);padding:4px 6px 4px 12px;border:1px solid var(--ln);border-radius:var(--r);background:light-dark(var(--card),var(--d132744,#132744));cursor:text}
 .chf:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 22%,transparent)}
 .chip{display:inline-flex;align-items:center;height:26px;border-radius:99px;background:var(--blue-bg);color:var(--blue);font-size:var(--fs-sm);font-weight:600;max-width:100%}
 .chip.ppl{background:light-dark(#e8edf4,var(--d22344f,#22344f));color:var(--ink)}
 .chip.new{background:transparent;box-shadow:inset 0 0 0 1px var(--ln);color:var(--mut)}
 .chip button{all:unset;display:inline-flex;align-items:center;cursor:pointer;height:26px;box-sizing:border-box}
-.chip .chn{gap:5px;padding:0 4px 0 10px;min-width:0}.chip .chn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip .chn{gap:5px;padding:0 4px 0 8px;min-width:0}.chip .chn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.ppl:not(.new) .chn:hover{color:var(--blue)}
 .chip svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .chip .chx{width:22px;justify-content:center;border-radius:99px;opacity:.65;margin-right:2px}.chip .chx svg{width:11px;height:11px}
@@ -804,7 +813,7 @@ form.edt{display:grid;gap:12px}
 .chip button:focus-visible{outline:2px solid var(--blue);outline-offset:1px;border-radius:99px}
 .box .chf input.chq{all:unset;flex:1;min-width:90px;height:26px;font-size:var(--fs-md);color:var(--ink)}
 .chq::placeholder{color:var(--mut);opacity:.8}
-@media(max-width:520px){.edmeta{grid-template-columns:1fr 1fr}.edtp{grid-template-columns:1fr!important}}
+@media(max-width:520px){.edmeta{grid-template-columns:1fr 1fr}form.edt .edtp{grid-template-columns:1fr}}
 
 /* footer buttons: one family. same height, corners, font and padding. save is the only filled one */
 .fb{height:38px;min-height:38px;padding:0 16px;border-radius:var(--r);font-size:var(--fs-md);font-weight:600;border:1px solid var(--ln);background-color:transparent;color:var(--ink);gap:6px}
@@ -887,3 +896,6 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 .toc svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .toc:hover{filter:brightness(1.1)}
 @media(max-width:860px){.toc{display:none!important}}
+/* every popup's X: its icon lines up with the right edge of the boxes, and it adds no height to the title row */
+.box .dlgx{margin:-8px -9px -8px 0;flex:none}
+form.edt .edf{margin-top:0}
