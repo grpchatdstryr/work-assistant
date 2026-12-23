@@ -40,6 +40,33 @@ jobs:
         run: |
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then up=true; else up=false; echo "::warning::no TAURI_SIGNING_PRIVATE_KEY secret, so no signed update this time"; fi
           npx --yes @tauri-apps/cli@2 build --config "{\"version\":\"${{ steps.ver.outputs.v }}\",\"bundle\":{\"createUpdaterArtifacts\":$up}}"
+      # the layered (liquid glass) icon. tauri only logs a line and carries on if it can't make it, so look and say so.
+      # the old icon.icns is always in the app too, so a miss here means the old look, never a broken app.
+      - name: check the glass icon is in the app
+        run: |
+          app="src-tauri/target/release/bundle/macos/Work Assistant.app/Contents"
+          name=$(plutil -extract CFBundleIconName raw "$app/Info.plist" 2>/dev/null || true)
+          if [ -f "$app/Resources/Assets.car" ] && [ -n "$name" ]; then echo "glass icon is in: $name"
+          else echo "::warning::no glass icon in this build, macOS will use the old flat one"; fi
+      # test builds only: pictures of every look, drawn by apple's own icon tool. they're a download on the run's page.
+      - name: draw the icon looks (test builds)
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          tool="$(xcode-select -p)/../Applications/Icon Composer.app/Contents/Executables/ictool"
+          mkdir -p icon-looks
+          for look in Default Dark ClearLight ClearDark TintedLight TintedDark; do
+            "$tool" src-tauri/icons/work-assistant.icon --export-image --output-file "icon-looks/$look.png" \
+              --platform macOS --rendition "$look" --width 512 --height 512 --scale 1
+          done
+      - name: keep the icon pictures (test builds)
+        if: github.ref != 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: icon-looks-${{ steps.ver.outputs.v }}
+          path: icon-looks/*.png
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v4
         with:
           name: work-assistant-mac-${{ steps.ver.outputs.v }}
