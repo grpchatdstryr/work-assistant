@@ -233,7 +233,7 @@ $('#ckc').addEventListener('click',e=>{if(e.target.closest('[data-back]'))palBac
 $('#cmdk').addEventListener('pointerdown',e=>{if(e.target.id==='cmdk')palClose()});
 document.addEventListener('keydown',e=>{if((e.key==='k'||e.key==='K')&&(e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey){if(e.target.closest&&e.target.closest('textarea,[contenteditable]')&&!CP.on)return;e.preventDefault();palOpen()}});
 $('#ckbtn').onclick=()=>palOpen();
-$('#ckbtn').title=`command palette: do anything by typing (press ${CKL})`;
+$('#ckbtn').setAttribute('aria-label',`command palette (${CKL})`);
 document.querySelectorAll('.cklab').forEach(x=>x.textContent=CKL);
 if(!ls.get('wa-ckhint')){const h=$('#ckhint');h.hidden=false;if(h.getBoundingClientRect().left<8)h.classList.add('ckl');h.querySelector('button').onclick=()=>{ls.set('wa-ckhint','1');h.hidden=true}}
 

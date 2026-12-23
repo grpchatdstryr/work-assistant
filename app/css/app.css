@@ -899,3 +899,15 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 /* every popup's X: its icon lines up with the right edge of the boxes, and it adds no height to the title row */
 .box .dlgx{margin:-8px -9px -8px 0;flex:none}
 form.edt .edf{margin-top:0}
+/* top bar: one family. same height, one gap, muted until hover, only new task stands out */
+@media(min-width:861px){.top{flex-wrap:nowrap!important;gap:var(--sp2)}.top>.sw{flex:1 1 300px;min-width:120px;max-width:300px;margin-left:auto}.tools{gap:var(--sp2)!important}}
+.top .tools .ib,.vwb,.toc,#tnew,.fclr{height:var(--row)!important;min-height:var(--row)!important}
+.vwb{color:var(--mut);font-weight:500}
+.vwb:hover,.vwb[aria-expanded=true],.vwb:focus-visible{color:var(--ink)}
+.vwb>span::after{display:none}
+@media(max-width:860px){.vwb.vwon>span::after{display:block}}
+@media(pointer:fine){.ckbtn>svg{display:none}.ckbtn kbd.cklab{display:inline-block!important;margin:0;border:0;background:transparent;font:500 var(--fs-sm)/1 inherit;color:inherit;padding:0}.ckbtn{padding:0 10px!important;width:auto!important}}
+.toc{height:var(--row)}
+/* the logo button: its hover background follows the mark's rounded corners, with even room around it */
+.appb{padding:0 10px 0 5px!important;margin-left:-5px;height:44px!important;border-radius:15px}
+.appb:hover,.appb[aria-expanded=true]{background-color:var(--pane)}
