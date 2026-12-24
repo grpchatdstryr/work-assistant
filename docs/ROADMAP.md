@@ -16,6 +16,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **bold and italic keys.** highlight text, press ctrl/cmd + b or i. the same keys take it off.
 - **more tag colors and icons.** 16 colors, 300 icons, and icon search by meaning (type "money" or "music").
 - **one look everywhere.** every popup and menu now looks and works the same: X top right, buttons along the bottom with the blue one last, esc or a click outside closes, ctrl/cmd + enter presses the blue button, and you land back where you were. learn one, know them all.
+- **welcome board.** the first board you see now teaches the app: every card shows one feature by using it, with a small "getting started" checklist.
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
@@ -27,7 +28,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **swipe to close on phones.** pull a popup down to close it.
 - **theming editor.** make your own colors, plus a few new presets.
 - **how it works page.** one picture that shows you and your AI side by side, working from the same folder, and what each one sees.
-- **project website (workassistant.org).** a live demo, the philosophy, a download, and this roadmap.
+- **project website (workassistant.org), later.** the homepage is one line, a download button, and the welcome board right under it, live, to play with. a refresh puts it back the way it was. plus the philosophy and this roadmap.
 
 ## idea
 - **iPhone app, step 1.** the same app on iPhone, saving to its own folder on the phone.

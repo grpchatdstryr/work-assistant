@@ -24,24 +24,25 @@ function toToggle(){const b=cur();if(!b)return;const on=!toGet(b);ls.set('wa-to:
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.matches||!d.matches('details[data-bd]'))return;const b=cur();b&&ls.set('wa-bdc:'+b.id,d.open?'0':'1')},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-bdedit]')){e.preventDefault();bsDlg(cur(),'desc');return}},true);
 document.addEventListener('click',e=>{if(e.target.closest('[data-demox]')){demoClear();return}if(e.target.closest('[data-lnh]')){ls.set('wa-localnote','1');render();return}if(Date.now()<noClickUntil)return;const h=e.target.closest('[data-hcol],[data-hcs]');if(h){e.preventDefault();hcToggle(h.dataset.hcol||h.dataset.hcs);return}if(e.target.closest('[data-tob]')){e.preventDefault();toToggle()}});
-/* demo boards: a small made-up "demo board" (one feature per card) and a "roadmap" board.
+/* demo boards: a "welcome" board, where every card shows one feature by using it, and a "roadmap" board.
  made by themselves only on the very first visit in a browser with no saved data (BrowserStore),
  and again whenever someone picks "load demo boards". they never touch other boards.
  both carry demo:true so "start fresh" knows what to clear. */
 const DEMO_BASE={owner:'Unassigned',due:'',summary:'',goal:'',done:'',next:'',blockers:'',review:'',from:'Lead',to:'Unassigned',tags:[],high:false,low:false,energy:'',staleMark:false};
-function demoMake(name,L,extra){const bid=nid('b'),now=Date.now(),day=864e5,ids=[];
- L.forEach(([st,title,x],i)=>{const id=nid('t')+i;ids.push(id);const {tmr,...y}=x;put('t',{...DEMO_BASE,...y,...(tmr?{tmr:tmrDay()}:{}),_imp:1,id,board:bid,title,status:st,created:now-(8-(i%8))*day,rank:1000*(i+1)})});
+function demoMake(name,L,extra){const bid=nid('b'),now=Date.now(),day=864e5,ids=L.map((_,i)=>nid('t')+i);
+ L.forEach(([st,title,x],i)=>put('t',{...DEMO_BASE,created:now-(8-(i%8))*day,...(typeof x==='function'?x(ids):x),_imp:1,id:ids[i],board:bid,title,status:st,rank:1000*(i+1)}));
  const ex=extra(ids,now,day);put('b',{id:bid,name,demo:true,created:now,...ex});return bid}
 function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5,now=Date.now();
  const road=demoMake('roadmap',[
   ['backlog','obsidian plugin',{summary:'use the board right inside obsidian, on the same files.',tags:['later']}],
-  ['backlog','desktop app and easy install',{summary:'one download, no browser needed.',tags:['later']}],
+  ['backlog','a homepage you can play with',{summary:'workassistant.org: a live board to try, nothing to install.',tags:['later']}],
   ['backlog','read-only calendar',{summary:'see your meetings next to your tasks.',tags:['later']}],
   ['ready','AI-friendly cards',{summary:'"done means", handoff notes and a review lane, so agents know the rules.',tags:['next']}],
   ['ready','custom themes',{summary:'make your own colors, plus a few new presets.',tags:['next']}],
   ['progress','swipe to close on phones',{summary:'pull a popup down to close it.',tags:['now']}],
   ['done','links between cards',{summary:'type [[ in a card, pick another card. its name shows, click to open it.',doneAt:now-day/4}],
   ['done','tag and people autofill',{summary:'type a few letters, press enter to pick the match.',doneAt:now-day/4}],
+  ['done','mac app',{summary:'one download, pick a folder, no browser needed.',doneAt:now-day/4}],
   ['done','tasks as markdown files',{summary:'one plain .md file per card with serve.py, plus an index an ai reads first.',doneAt:now-day/4}],
   ['done','quick inbox',{summary:'dump a thought on any board, sort it later. press b.',doneAt:now-day/4}],
   ['done','people and what-i-did report',{summary:'who you work with on each board, linked to cards. a summary of your week for your boss.',doneAt:now-day/4}],
@@ -51,18 +52,22 @@ function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5
   ['done','zoomable timeline',{summary:'due dates from one week to one year.',doneAt:now-2*day}],
   ['done','focus mode and wins',{summary:'one card at a time, and a look back at what got done.',doneAt:now-2*day}]],
   ()=>({created:Date.now()+1,tagStyle:{now:{c:'green',i:'rocket'},next:{c:'blue',i:'flag'},later:{c:'purple',i:'sparkles'}}}));
- const demo=demoMake('demo board',[
-  ['ready','get your own copy',{summary:'one file, no install, no account.',goal:'- [ ] clone github.com/grpchatdstryr/work-assistant (or download the zip)\n- [ ] open app/index.html in your browser\n- [ ] board menu → start fresh\n\nor ask your Claude to publish it as an artifact (see the readme).'}],
-  ['backlog','plan the team offsite',{low:true,tags:['planning'],goal:'- [x] pick a month\n- [ ] shortlist three places\n- [ ] ask about dates'}],
-  ['backlog','research note-taking apps',{energy:'easy',summary:'compare three apps on export and search.'}],
-  ['ready','write the launch post',{high:true,due:d(2),tags:['writing'],next:'draft the first paragraph'}],
-  ['ready','update the onboarding doc',{med:true,tmr:true,tags:['writing']}],
-  ['progress','fix the login bug',{due:d(-1),tags:['bug'],summary:'some people get logged out after a minute.'}],
-  ['blocked','publish the docs site',{blockers:'waiting on the domain transfer'}],
-  ['review','check the pricing page',{review:'open it on a phone and a laptop.'}],
-  ['done','send the beta invite email',{doneAt:now-day}]],
-  (ids,now,day)=>({today:[ids[3],ids[5]],tagStyle:{bug:{c:'red',i:'bug'},writing:{c:'purple',i:'pencil'},planning:{c:'amber',i:'calendar'}},park:[{id:nid('k'),text:'try a keyboard-only mode',at:now-day}]}));
- S.cur=demo;render();toast('demo boards ready. "start fresh" clears them any time.')}
+ /* every step on these cards has to match the real app. change a menu, a key or quick add? read them again */
+ const isNew={created:now},START=3;
+ const demo=demoMake('welcome',[
+  ['backlog','welcome to work assistant!',{...isNew,summary:'a calm board for your work. every card here shows one thing it can do.',next:'click a card to open it',tags:['start']}],
+  ['backlog','not now? press later',{...isNew,later:true,summary:'the card fades and stops nagging you.'}],
+  ['backlog','cards get dusty after a week',{...isNew,staleMark:true,summary:'so old work never hides. keep it or drop it.'}],
+  ['ready','getting started',{...isNew,high:true,energy:'easy',tags:['start'],summary:'four small steps, two minutes.',goal:'- [ ] drag a card to another column\n- [ ] press **n** (or **new task**) and type `call sam fri #work`\n- [ ] open this card and tick a box\n- [ ] make your own board: board name, then new board'}],
+  ['ready','learn 3 keys',{...isNew,med:true,tags:['tips'],summary:'n = new task. b = inbox. / = search. press ? to see them all.'}],
+  ['ready','get the mac app',{...isNew,low:true,tags:['tips'],summary:'pick a folder, done. your cards are plain files you own.',goal:'[download it from github](https://github.com/grpchatdstryr/work-assistant/releases/latest)'}],
+  ['progress','drag me to done',{...isNew,due:d(1),tags:['start'],summary:'my due date shows on the timeline up top.'}],
+  ['progress','work with people',{...isNew,people:['sam'],summary:'type @ in a card. @sam joins it.'}],
+  ['blocked','see the other panels',ids=>({...isNew,blockers:`waiting on [[${ids[START]}|getting started]]`,summary:'open view to show or hide the left panel, today and the timeline. cards can wait on other cards too.'})],
+  ['review','want to see what is next?',{...isNew,review:'open the board menu, pick roadmap',tags:['tips'],summary:'switch to the roadmap board.'}],
+  ['done','open work assistant for the first time',{...isNew,doneAt:now,summary:'look, one done already.'}]],
+  ids=>({people:[{id:'sam',name:'Sam',role:'example person'}],today:[ids[0],ids[START],ids[6]],tagStyle:{start:{c:'green',i:'rocket'},tips:{c:'purple',i:'sparkles'}}}));
+ S.cur=demo;render();toast('welcome! "start fresh" in board settings clears these boards any time.')}
 /* start fresh: delete the demo boards and their tasks, with undo. real boards are never touched. */
 function demoClear(){if(S.ro)return;const bs=boards().filter(b=>b.demo);if(!bs.length)return;const ts=bs.flatMap(b=>allTasksOf(b.id));
  ts.forEach(t=>drop('t',t.id));bs.forEach(b=>drop('b',b.id));S.cur=(boards()[0]||{}).id||null;render();
@@ -74,7 +79,7 @@ function render(){
  tmrRoll();const b=cur();if(b)S.cur=b.id,ls.set('wa-board',b.id);
  TL.open=tlGet(b);{const x=$('#tlb');if(x){x.setAttribute('aria-pressed',TL.open);x.setAttribute('aria-label',TL.open?'hide timeline':'show timeline')}}
  if(!document.querySelector('#dlg .thbox'))accApply(thOf(b));
- $('#bmn').textContent=b?b.name:'no boards yet';$('#bmn').title=b&&b.demo?(b.name==='roadmap'?'where work assistant is going: in progress = now, ready = next, backlog = later, done = shipped':'a demo board with made-up tasks. "start fresh" in this menu clears it'):'';if(!$('#bmm').hidden)boardMenu(true,true);
+ $('#bmn').textContent=b?b.name:'no boards yet';$('#bmn').title=b&&b.demo?(b.name==='roadmap'?'where work assistant is going: in progress = now, ready = next, backlog = later, done = shipped':'a board to learn on. "start fresh" in board settings clears it'):'';if(!$('#bmm').hidden)boardMenu(true,true);
  const ts=b?tasksOf(b.id):[];const tags=[...new Set(ts.flatMap(t=>t.tags||[]))].sort();
  if(F.t&&!tags.includes(F.t))F.t='';
  $('#fo').innerHTML='<option value="">any owner</option>'+OWNERS.map(o=>`<option ${o===F.o?'selected':''}>${o}</option>`).join('');

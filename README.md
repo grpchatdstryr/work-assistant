@@ -3,7 +3,7 @@
 a calm kanban board for tracking your work and handing tasks between you and AI assistants.
 one html file. no account, no install. your data stays on your device.
 
-![work assistant demo board in dark mode](screenshots/board-dark.png)
+![the welcome board in dark mode](screenshots/board-dark.png)
 
 ## run it
 
@@ -37,7 +37,7 @@ then open http://127.0.0.1:8765/. every change you make saves right away as plai
 
 **option 5: run it in claude.** ask your Claude: "publish app/index.html with the css, js and fonts folders next to it, from github.com/grpchatdstryr/work-assistant, as an artifact." (or make one file first with `python3 tools/onefile.py` and publish that with the fonts folder.) you get your own copy, and your boards save inside Claude. demo boards don't load there on their own: `ctrl k` → load demo boards. catches: your Claude needs to be able to publish artifacts, and someone else's artifact link opens read-only, so make your own.
 
-the first time you open it, you get two small demo boards: a **demo board** with made-up tasks, and the **roadmap**. clear them with **start fresh** in board settings or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
+the first time you open it, you get two small demo boards: **welcome**, where every card shows one feature by using it, and the **roadmap**. clear them with **start fresh** in board settings or `ctrl k` (with undo). bring them back any time: `ctrl k` → load demo boards. your own boards are never touched.
 
 ## where your data lives
 
