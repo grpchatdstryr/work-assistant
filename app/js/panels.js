@@ -14,7 +14,7 @@ function inboxDlg(){const b=cur();if(!b)return;const items=inboxOf(b);
  $('#bdf').onsubmit=e=>{e.preventDefault();const v=$('#bdi').value.trim();if(!v||S.ro)return;
   inboxSet(b,[...inboxOf(S.boards.get(b.id)),{id:nid('i'),text:v.slice(0,2000),at:Date.now()}]);close();toast('saved to inbox')};
  $('#dlg').querySelectorAll('[data-iid]').forEach(li=>{const iid=li.dataset.iid,x=items.find(y=>y.id===iid);if(!x)return;
-  li.querySelector('[data-del]').onclick=()=>{inboxSet(b,inboxOf(S.boards.get(b.id)).filter(y=>y.id!==iid));inboxDlg();toast('note deleted',()=>{const bb=S.boards.get(b.id);bb&&inboxSet(bb,[...inboxOf(bb),x])})};
+  li.querySelector('[data-del]').onclick=()=>{const typed=$('#bdi').value;inboxSet(b,inboxOf(S.boards.get(b.id)).filter(y=>y.id!==iid));inboxDlg();$('#bdi').value=typed;toast('note deleted',()=>{const bb=S.boards.get(b.id);bb&&inboxSet(bb,[...inboxOf(bb),x])})};
   li.querySelector('[data-mk]').onclick=()=>{const txt=String(x.text||'');close();
    taskDlg(null,{title:txt.split('\n')[0].slice(0,160),inbox:iid,t:txt.length>160||txt.includes('\n')?{goal:txt}:{}})}});
 }
