@@ -38,7 +38,8 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
   is compared with it: what only they changed is taken over, what you changed stays yours */
  base:new Map(),
  merge(mine,was,theirs){if(!mine||!was)return mine||theirs;const j=JSON.stringify,out={...mine};
-  for(const k of new Set([...Object.keys(was),...Object.keys(theirs)]))if(j(theirs[k])!==j(was[k])&&j(mine[k])===j(was[k])){if(theirs[k]===undefined)delete out[k];else out[k]=theirs[k]}return out},
+  for(const k of new Set([...Object.keys(was),...Object.keys(theirs)]))if(j(theirs[k])!==j(was[k])&&j(mine[k])===j(was[k])){if(theirs[k]===undefined)delete out[k];else out[k]=theirs[k]}
+  if(mine.trail!==was.trail&&theirs.trail!==was.trail)out.trail=trailJoin(mine.trail,was.trail,theirs.trail);/* both added a line: keep both */return out},
  /* put one board file's content into S. changes made here and not yet written are kept, on top of what is in the file */
  apply(bid,doc){const keep=this.chg[bid]||new Set();
   if(!keep.has('b')){if(doc&&doc.board&&typeof doc.board==='object'){const {folder,...b}=doc.board,x={...b,id:bid};if(folder)FILES.set('b:'+bid,folder);S.boards.set(bid,x);this.base.set('b:'+bid,x)}else S.boards.delete(bid)}

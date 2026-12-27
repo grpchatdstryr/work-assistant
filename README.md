@@ -103,8 +103,8 @@ read the short version in [docs/philosophy.md](docs/philosophy.md).
 
 the full list lives in **[docs/ROADMAP.md](docs/ROADMAP.md)**. the short version:
 
-- **now:** version and "check for updates" in the menu, bible links, getting a deleted board back, a smoother "update now"
-- **next:** windows, linux and a slim obsidian plugin (same files everywhere), routines next to today's cards, a better archive, AI-friendly cards with a "needs you" lane, custom themes
+- **now:** how agents work (collect, sort, work, check), a daily summary, version and "check for updates" in the menu, bible links, getting a deleted board back, a smoother "update now"
+- **next:** windows, linux and a slim obsidian plugin (same files everywhere), routines next to today's cards, a better archive, custom themes
 - **maybe later:** iphone and ipad, calendar, image attachments, repeating tasks, [a shared folder for AI agents](docs/hub-design.md) (draft, sample in [example-hub/](example-hub/))
 - **just shipped:** links between cards, @people, the "later" pill, one look for every popup, the welcome board
 

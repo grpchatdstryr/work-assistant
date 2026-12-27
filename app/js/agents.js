@@ -8,7 +8,7 @@ const AI_ROLES=['collector','assigner','worker','checker'];
 function aiOwner(t){const m=/^\s*[-*]?\s*\**owner:?\**:?\s*(.+)$/im.exec(String(t.handoff||''));return m?m[1].replace(/[*`_]/g,'').replace(/\(.*$/,'').trim().toLowerCase().slice(0,40):''}
 const needsYou=t=>t.status!=='done'&&!isLater(t)&&aiOwner(t)==='you';
 function aiPill(t){const o=t.status==='done'?'':aiOwner(t);if(!o)return '';
- return o==='you'?'<span class="pill aiy" title="the next move is yours">needs you</span>':`<span class="pill aio" title="who has this card now">${esc(AI_ROLES.includes(o)?'with the '+o:'with '+o)}</span>`}
+ return o==='you'?'<span class="pill whoyou" title="the next move is yours">needs you</span>':`<span class="pill whoai" title="who has this card now">${esc(AI_ROLES.includes(o)?'with the '+o:'with '+o)}</span>`}
 
 /* the trail: lines like "- 2026-12-08 16:20, assigner: ask changed to by week (dana, chat)" */
 const trailOf=t=>String(t.trail||'').split('\n').map(l=>/^\s*[-*]\s+(\d{4}-\d{2}-\d{2})(?:[ T](\d{1,2}:\d{2}))?\s*,?\s*(.*)$/.exec(l)).filter(Boolean).map(m=>({day:m[1],at:m[2]||'',text:m[3]}));
@@ -16,6 +16,8 @@ const nowStamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${
 /* the person moved a card that has a trail: one more line, so the next helper sees it wasn't an AI. put() calls this */
 function trailMove(prev,t){if(!prev||prev.status===t.status||!String(t.trail||'').trim()||t.trail!==prev.trail)return t.trail;
  return `${t.trail.trimEnd()}\n- ${nowStamp()}, you: moved to ${colName(t.status)}`}
+/* you and an AI both added lines at the same moment: theirs, then the ones only you have */
+function trailJoin(mine,was,theirs){const L=s=>String(s||'').split('\n').filter(l=>l.trim()),a=L(theirs),w=L(was);return [...a,...L(mine).filter(l=>!a.includes(l)&&!w.includes(l))].join('\n')}
 function trailBox(t){const l=trailOf(t).reverse();if(!l.length)return '';
  return `<details class="trl"><summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>why it changed <span class="n">${l.length}</span></summary><ol>${l.map(x=>`<li><time>${esc(fmtD(x.day)+(x.at?' '+x.at:''))}</time><span>${mdInline(x.text)}</span></li>`).join('')}</ol></details>`}
 

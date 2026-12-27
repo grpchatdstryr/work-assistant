@@ -1,6 +1,6 @@
 /* who has the card */
-.pill.aio{color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln)}
-.pill.aiy{color:var(--on-blue);background:var(--blue);font-weight:600}
+.pill.whoai{color:var(--mut);box-shadow:inset 0 0 0 1px var(--ln)}
+.pill.whoyou{color:var(--on-blue);background:var(--blue);font-weight:600}
 /* the trail in the card editor: closed until you wonder why */
 .trl summary{cursor:pointer;display:flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:600;color:var(--mut);list-style:none;min-height:28px}
 .trl summary::-webkit-details-marker{display:none}

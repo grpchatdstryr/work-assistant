@@ -93,7 +93,7 @@ not sure
 good to know
 - the fair moved to march 20
 
-9 items: 3 yours, 2 changed, 1 not sure, 3 info
+6 items: 1 yours, 1 changed, 1 not sure, 3 info
 not covered: the planning meeting on dec 4, it has no transcript
 
 to check with dana (you send it):

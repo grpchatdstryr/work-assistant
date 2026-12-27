@@ -16,7 +16,6 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **fix: you and an AI on the same card.** both changes stay, also when the card is open while the AI writes to it. same field at the same moment? yours wins.
 - **fix: nothing typed gets lost.** ticking a checklist box no longer makes other unsaved text look saved. a save that fails (server stopped) is tried again until it works. long notes survive export and import. deleting a card from its editor has an undo.
 - **safer in the browser.** the page only runs its own files and can't be shown inside another site.
-
 - **how agents work.** collect, sort, work, check, done: four roles any AI can play, three new commands (`/wa-inbox`, `/wa-work`, `/wa-check`), and a page in the app that explains it with the same text as [the guide](../agents/how-it-works.md).
 - **handoff and trail on a card.** who has it now, the latest ask word for word, what's decided, and one line for every change with who and why.
 - **daily summary.** what needs you, what came in, what changed, what got done. made from the cards, no AI needed.
@@ -29,14 +28,12 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
   2. **windows:** test builds first, then the microsoft store.
   3. **linux:** one file you download and run (AppImage).
   4. **obsidian plugin:** a slim one, board and card editor only, in an obsidian tab, with obsidian's theme and menus. shares its core code with the app, so a fix is made once. starts when the app settles.
-- **AI-friendly cards.** a "done means" line, handoff notes and AI notes on each card, so an AI knows the rules. only you mark work done.
-- **"needs you" review lane.** a place for work an AI finished that waits on your ok.
+- **"needs you" lane.** the "needs you" tag is there now. next, maybe: one place with every card that waits on you.
 - **a better archive.** looking back matters as much as the board: the same smart search as the board, grouped by time.
 - **theming editor.** make your own colors, plus a few new presets.
 - **project website (workassistant.org), later.** the homepage is one line, a download button, and the welcome board right under it, live, to play with. a refresh puts it back the way it was. plus the philosophy and this roadmap.
 
 ## idea
-- **how it works page (parked).** one picture that shows you and your AI side by side, working from the same folder, and what each one sees.
 - **iPhone and iPad app, step 1.** the same app, saving to its own folder on the phone.
 - **iPhone and iPad app, step 2.** sync that folder through iCloud Drive, so phone and mac share cards. the obsidian plugin may turn out to be the easier way to a phone.
 - **calendar (ICS).** read-only: see your meetings next to your tasks.
@@ -47,7 +44,6 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **live markdown.** text formats while you type, like obsidian. big job, only if click to edit gets annoying.
 - **activity grid.** a little grid of days showing when work got done.
 - **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
-- **a checker for AI work.** one agent does the work, a second one checks it against the card's "done means". they go back and forth on the card, and you only get the calls that are yours.
 - **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
 - **more commands, only if they earn it.** like `/wa-week` (a short weekly review).
 - **commands as a plugin.** install the `/wa-` commands from claude's or vs code's plugin list, no script needed.
