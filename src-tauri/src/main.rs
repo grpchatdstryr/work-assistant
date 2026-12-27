@@ -11,14 +11,16 @@ use std::fs;
 use std::io::Write;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::menu::{Menu, MenuItemBuilder, MenuItemKind, SubmenuBuilder};
 use tauri::{AppHandle, Manager, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::DialogExt;
-use tauri_plugin_updater::UpdaterExt;
+use tauri_plugin_updater::{Update, UpdaterExt};
 
 struct Folder(Mutex<Option<PathBuf>>);
 struct Windows(Mutex<u32>);
+// the newer version the last check found. "update now" installs exactly this one
+struct Found(Mutex<Option<Update>>);
 
 type Res<T> = Result<T, String>;
 fn err<E: std::fmt::Display>(e: E) -> String {
@@ -185,19 +187,40 @@ struct UpdateState {
 }
 
 #[tauri::command]
-async fn update_check(app: AppHandle) -> Res<UpdateState> {
+async fn update_check(app: AppHandle, found: State<'_, Found>) -> Res<UpdateState> {
     let current = app.package_info().version.to_string();
-    let up = app.updater().map_err(err)?.check().await.map_err(err)?;
-    Ok(UpdateState { current, version: up.as_ref().map(|u| u.version.clone()), notes: up.and_then(|u| u.body) })
+    let new = app.updater().map_err(err)?.check().await.map_err(err)?;
+    // for a few minutes after a release github can still hand out the old list. so once a newer version was seen,
+    // "nothing new" doesn't hide it again
+    let mut f = found.0.lock().unwrap();
+    if new.is_some() {
+        *f = new;
+    }
+    let version = f.as_ref().map(|u| u.version.clone());
+    let notes = f.as_ref().and_then(|u| u.body.clone());
+    Ok(UpdateState { current, version, notes })
 }
 
-// downloads, checks the signature, swaps the app, then restarts it
+// downloads, checks the signature, swaps the app, then restarts it. it takes the version the note showed, and does not
+// ask github a second time: that second answer could be the old list, and then nothing got installed
 #[tauri::command]
-async fn update_install(app: AppHandle) -> Res<()> {
-    let Some(up) = app.updater().map_err(err)?.check().await.map_err(err)? else {
-        return Err("you already have the newest version".into());
+async fn update_install(app: AppHandle, found: State<'_, Found>) -> Res<()> {
+    let seen = found.0.lock().unwrap().clone();
+    let up = match seen {
+        Some(u) => u,
+        None => match app.updater().map_err(err)?.check().await.map_err(err)? {
+            Some(u) => u,
+            None => return Err("you already have the newest version".into()),
+        },
     };
     up.download_and_install(|_, _| {}, || {}).await.map_err(err)?;
+    // the normal restart waits for the window to shut down first. if that ever hangs, the old version would just keep
+    // running, so after 10 seconds this does it the direct way
+    let env = app.env();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(10));
+        tauri::process::restart(&env)
+    });
     app.restart();
 }
 
@@ -245,6 +268,7 @@ fn open_main(app: &AppHandle) -> Res<()> {
         "settings": settings,
         "fresh": raw.is_none() && !has_board,
         "boot": boot,
+        "version": app.package_info().version.to_string(),
     });
     let name = folder.file_name().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
     let label = format!("main-{n}");
@@ -300,6 +324,7 @@ fn main() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Folder(Mutex::new(None)))
         .manage(Windows(Mutex::new(0)))
+        .manage(Found(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             fs_read, fs_write, fs_list, fs_exists, fs_remove, fs_move, fs_mkdir, choose_folder, update_check,
             update_install

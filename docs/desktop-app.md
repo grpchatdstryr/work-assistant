@@ -59,8 +59,8 @@ your mac may also ask if Work Assistant can use files in iCloud Drive or Documen
 
 **the easy way: update now.** a few seconds after the app opens, it asks github for a newer version.
 if there is one, a quiet note shows at the bottom left: **new version 0.2.x ready**. click **update now**.
-the app downloads it, checks its signature, swaps itself and restarts. **later** hides the note until the next version.
-any time: app menu (**Work Assistant**) → **Check for Updates…**.
+the app downloads it, checks its signature, swaps itself and restarts. after the restart a note says which version you're on. **later** hides the note until the next version.
+any time: the logo menu → **check for updates** (it also shows the version you have), or the app menu (**Work Assistant**) → **Check for Updates…**.
 
 your cards are safe: they live in your folder, not in the app. an update never touches them.
 
