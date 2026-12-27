@@ -21,6 +21,7 @@ the person checks it and moves it to `done` themselves.
    no `why` line yet, and the work clearly shows what it was for? suggest one sentence to the person
    ("why: floor 3 can work without dropouts") and add it if they say yes. don't make one up.
 4. set `status: review`, delete the `rank:` line, clear `next` and `blockers`.
+   the card has a `## handoff`? set **owner** to `checker` (or `you`, if nobody checks this one), and add a line at the end of `## trail`.
 5. **reply in one or two lines:** done or not quite, and what the person should look at.
 
 ## a good review

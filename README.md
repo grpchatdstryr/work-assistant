@@ -65,8 +65,11 @@ the first time you open it, you get two small demo boards: **welcome**, where ev
 - a bible.com link shows its passage, like "John 3:16-18 NIV"
 - deleted a board? undo it, or get it back from **deleted boards** in the board menu (with `serve.py` and the mac app)
 - microsoft 365 links (word, excel, powerpoint, teams, outlook, sharepoint) show the app and the file name, like obsidian links
-- AI helpers: an [agents/](agents/) folder with roles (assigner, worker, board updater), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
-- slash commands for claude code and github copilot: `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard` to set up another project, `/wa-draft` and `/wa-polish` for everyday writing, and `/wa-help` to list them
+- **asks from everywhere, one board:** your AI helpers collect, sort, do and check the work, and hand it to each other on the card ([how agents work](agents/how-it-works.md), also in the app)
+- each card can show who has it now, the latest ask word for word, and a trail of why it changed
+- a **daily summary**: what needs you, what came in, what changed, what got done. made from your cards, no AI needed
+- AI helpers: an [agents/](agents/) folder with roles (collector, assigner, worker, checker), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
+- slash commands for claude code and github copilot: `/wa-inbox`, `/wa-work`, `/wa-check`, `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard` to set up another project, `/wa-draft` and `/wa-polish` for everyday writing, and `/wa-help` to list them
 - dark mode first (four themes), light mode, works on phones
 
 ## keyboard shortcuts

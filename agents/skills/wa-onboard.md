@@ -30,8 +30,9 @@ the board is a folder of markdown files the person owns. you do the work here, a
    - board folder: <path>
    - board: <board name>   (only use this board)
    - read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.
+   - read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.
    - finished work goes to `review`. i move it to `done`.
-   - commands: /wa-help lists them all (/wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
+   - commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
    <!-- work-assistant:end -->
    ```
 5. **say what you'll do,** in 3 short lines: how you'll track work, which board, and that you'll ask before anything big.
@@ -39,6 +40,7 @@ the board is a folder of markdown files the person owns. you do the work here, a
 
 ## from now on, while you work in this project
 
+- someone asked the person for something? sort it with `/wa-inbox`
 - before you start a piece of work: find its card (`/wa-search`) or make one (`/wa-new`), and set it to `progress`
 - keep the card's `next` step current as you go. tick its checklist lines
 - stuck? set `status: blocked` with a one-line `blockers`, and tell the person

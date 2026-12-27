@@ -4,6 +4,7 @@
 one source: agents/skills/*.md. this script turns each one into the two files the tools read:
   .claude/skills/<name>/SKILL.md        claude code: /wa-new, /wa-search, ...
   .github/prompts/<name>.prompt.md      github copilot in vs code: the same /wa-new, /wa-search, ...
+it also puts agents/how-it-works.md into app/js/guide.js, so the app's "how agents work" page is always the same text.
 
     python3 tools/skills.py build                 rebuild this repo's copies (after you change agents/skills/)
     python3 tools/skills.py check                 fails if this repo's copies are out of date
@@ -21,6 +22,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "agents", "skills")
+GITHUB = "https://github.com/grpchatdstryr/work-assistant/blob/main/agents/"
 START, END = "<!-- work-assistant:start -->", "<!-- work-assistant:end -->"
 
 
@@ -97,6 +99,18 @@ def all_files():
     return out
 
 
+def guide_file():
+    """the app's "how agents work" page: the text of agents/how-it-works.md, plus the collector's prompt to copy.
+    the page can't read agents/ (only app/ is served and shipped), so the text goes in as a js file."""
+    read = lambda rel: open(os.path.join(ROOT, "agents", rel), encoding="utf-8").read()
+    # links to files next to the guide only work on github: point them there
+    guide = re.sub(r"\]\((?!https?:)([^)]+)\)", r"](%s\1)" % GITHUB, read("how-it-works.md")).strip()
+    prompt = re.search(r"```text\n(.*?)\n```", read("roles/collector.md"), re.S).group(1)
+    js = ("/* made by tools/skills.py from agents/how-it-works.md and agents/roles/collector.md. change those files, not this one. */\n"
+          "const GUIDE=%s;\n" % json.dumps({"text": guide, "collector": prompt}, ensure_ascii=False, indent=1))
+    return {"app/js/guide.js": js}
+
+
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
@@ -117,8 +131,9 @@ def tracking_block(board_folder, board):
         "- board folder: %s" % (board_folder or "<path, run /wa-onboard to fill this in>"),
         "- board: %s   (only use this board)" % (board or "<board name>"),
         "- read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.",
+        "- read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.",
         "- finished work goes to `review`. i move it to `done`.",
-        "- commands: /wa-help lists them all (/wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)",
+        "- commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)",
         END,
     ]) + "\n"
 
@@ -157,9 +172,11 @@ def main(argv):
         return 0
     cmd, rest = argv[0], argv[1:]
     files = all_files()
+    if cmd in ("build", "check"):
+        files.update(guide_file())  # this repo only, never part of an install
     if cmd == "build":
         n = sum(write(os.path.join(ROOT, p), t) for p, t in files.items())
-        print("%d command files written, %d already up to date" % (n, len(files) - n))
+        print("%d files written, %d already up to date" % (n, len(files) - n))
         return 0
     if cmd == "check":
         bad = [p for p, t in files.items()

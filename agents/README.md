@@ -11,9 +11,12 @@ start with [AGENTS.md](../AGENTS.md) at the top of the repo. it explains the car
 | file | what it's for |
 | --- | --- |
 | [writing.md](writing.md) | how to write anything a person reads: cards, reports, notes. read this first, always. |
-| [roles/assigner.md](roles/assigner.md) | turns notes, asks and meeting scraps into clear cards |
-| [roles/worker.md](roles/worker.md) | picks up one card, does the work, and tracks it on the card as it goes |
-| [roles/board-updater.md](roles/board-updater.md) | keeps the board true: moves cards, writes short review notes, spots stale work |
+| [how-it-works.md](how-it-works.md) | the whole flow on one page: collect, sort, work, check, done. also in the app, under "how agents work" |
+| [roles/collector.md](roles/collector.md) | finds every ask in chat, email, meetings and recordings, and says where it looked |
+| [roles/assigner.md](roles/assigner.md) | turns what came in into clear cards, and keeps them true when an ask changes |
+| [roles/worker.md](roles/worker.md) | picks up one card, does the work, and leaves a clear handoff |
+| [roles/checker.md](roles/checker.md) | compares finished work to "done when", before you look at it |
+| [card-template.md](card-template.md) | an empty card with every part in its place, to copy |
 | [messages/teams.md](messages/teams.md) | how to write a microsoft teams message when asked |
 | [messages/outlook.md](messages/outlook.md) | how to write an outlook email when asked |
 | [track-your-work.md](track-your-work.md) | use the board from another project in vs code: the agent does the work and tracks it here |
@@ -26,11 +29,14 @@ small commands, so you don't have to explain the board every time. type them in 
 | command | what it does |
 | --- | --- |
 | `/wa-onboard` | teaches the agent how work assistant works, finds your board, and writes the task tracking block in the project's AGENTS.md |
+| `/wa-inbox <paste>` | sorts what came in: yours, changed, not sure, just info |
+| `/wa-work switch card` | does one card, as the worker |
+| `/wa-check switch card` | checks finished work against "done when", as the checker |
 | `/wa-new renew the ssl cert, high` | makes a card |
 | `/wa-search mike` | finds cards by words, person, tag, column or due date |
 | `/wa-update switch card: ordered it` | moves a card, or adds a next step, blocker or note |
 | `/wa-done switch card` | writes the review notes and moves it to `review` for you to check |
-| `/wa-today` | what's on your plate: today list, due, in progress, blocked, waiting on you |
+| `/wa-today` | what's on your plate: today list, due, in progress, blocked, waiting on you, changed today |
 | `/wa-draft email to mike: need the po by friday` | drafts a teams message or outlook email in your voice, for you to send |
 | `/wa-polish <your text>` | fixes grammar and tightens your text, keeping your meaning and voice |
 | `/wa-help` | lists every command with an example, like a cli help screen |
@@ -46,7 +52,7 @@ a role is a job description, not a program. any AI tool can play any role. tell 
 
 > read agents/writing.md and agents/roles/worker.md, then work on the card "upgrade the core switch".
 
-one helper can switch roles in one chat. you don't need three separate AIs.
+any AI can hold any role, and one AI can hold them all. use a new chat for each card, and for each check.
 
 ## the rules that never change
 

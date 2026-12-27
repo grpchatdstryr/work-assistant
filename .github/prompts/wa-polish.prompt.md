@@ -53,7 +53,9 @@ a card is a sticky note, not a document. every field has one job.
 | `next` | one small first step someone can do now | `ask mike for the po number` |
 | goal / context (body) | 2 to 5 short lines: why it matters, what you know, links | see below |
 | `## done when` | 1 to 3 lines you can check yes or no | `- new switch racked and passing traffic` |
+| `## handoff` | who has it now, the latest ask word for word, what's decided | `- **latest ask:** 2026-12-08, dana, chat: "by week please"` |
 | `## review` | what got done, what was checked, links, what's left | `- swapped switch, ran speed test: 940 mbps` |
+| `## trail` | why the card changed, one line each, newest last | `- 2026-12-08 16:20, assigner: ask changed to by week (dana, chat)` |
 | `blockers` | who or what you wait on, in a few words. another card? link it | `waiting on the po from finance` or `[[tmx1k2abc\|order the switch]]` |
 
 **do**

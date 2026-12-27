@@ -30,8 +30,9 @@ the board is a folder of markdown files the person owns. you do the work here, a
    - board folder: <path>
    - board: <board name>   (only use this board)
    - read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.
+   - read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.
    - finished work goes to `review`. i move it to `done`.
-   - commands: /wa-help lists them all (/wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
+   - commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
    <!-- work-assistant:end -->
    ```
 5. **say what you'll do,** in 3 short lines: how you'll track work, which board, and that you'll ask before anything big.
@@ -39,6 +40,7 @@ the board is a folder of markdown files the person owns. you do the work here, a
 
 ## from now on, while you work in this project
 
+- someone asked the person for something? sort it with `/wa-inbox`
 - before you start a piece of work: find its card (`/wa-search`) or make one (`/wa-new`), and set it to `progress`
 - keep the card's `next` step current as you go. tick its checklist lines
 - stuck? set `status: blocked` with a one-line `blockers`, and tell the person
@@ -57,6 +59,7 @@ no block and not sure? ask the person once, or run `/wa-onboard`.
 <board folder>/boards/<board>/board.md            board name, settings, today list (`today: [card ids]`)
 <board folder>/boards/<board>/cards/<name>.md     one card
 <board folder>/boards/<board>/people/<id>.md      one person on this board
+<board folder>/boards/<board>/inbox/<id>.md       one note that isn't sorted yet (inbox/sorted/ keeps the sorted ones)
 ```
 
 **a card** is markdown with frontmatter:
@@ -74,12 +77,24 @@ created: 2026-12-22T09:05:00-05:00
 ---
 goal and context: why it matters, what you know, links.
 
+## handoff
+- **owner:** worker
+- **latest ask:** 2026-12-22 08:50, mike, chat: "can you get that switch replaced?"
+- **decided:** 2026-12-22, same model as before (mike, chat)
+
 ## done when
 - new switch racked and passing traffic
 
 ## review
 what got done, how it was checked, links, what's left.
+
+## trail
+- 2026-12-22 09:05, assigner: made from a chat message (mike, 08:50)
 ```
+- keep the sections in this order. `## handoff` and `## trail` are for cards AI works on, a card made by hand may not have them
+- **the handoff** is what the next helper needs. **owner** is who has it now: `assigner`, `worker`, `checker`, or `you` (the person).
+  **latest ask** is the newest exact words, with when, who and where. an older ask moves to **before that**. the next step stays in `next`
+- **the trail** is why the card changed: `- <date time>, <role>: <what>, <why>`, added at the end. skip reading it unless you need the why
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
 - `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
@@ -91,6 +106,7 @@ what got done, how it was checked, links, what's left.
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 
 **rules:**
+- read the card before you start. update its handoff and `next` before you stop, and add a trail line. one chat per card
 - stay on the one board you were given. never touch another board's cards
 - a new card has no `rank`, so it shows at the top. when you move a card, delete its `rank:` line
 - your finished work goes to `review`. only the person moves cards to `done`

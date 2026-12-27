@@ -19,9 +19,12 @@ the person named a card and said what changed. like "switch card: ordered it, wa
    - **later / not now:** `later: true`. **back on:** delete that line
    - **unblocked:** clear `blockers`, and move it back where it was going
    - **notes:** add a short line to the goal / context, or to `## review` for results. keep their words
+   - **the ask changed:** the new words become **latest ask** in `## handoff`, the old ones move to **before that**, with their dates.
+     make `## done when` and `next` match. work already started? `next: stop, the ask changed on <date>. check what's done first`
+   - **a decision:** add it under **decided** in `## handoff`, with the date and who
    - **checklist:** tick lines with `- [x]`
    - **priority, due, people, tags:** only when they asked
-3. set `updated` to now, if the card has that field.
+3. set `updated` to now, if the card has that field. the card has a `## trail`? add one line at the end: when, `you` (it was the person's call), what changed, why.
 4. **reply in one line:** what changed on which card.
 
 ## don't
@@ -42,6 +45,7 @@ no block and not sure? ask the person once, or run `/wa-onboard`.
 <board folder>/boards/<board>/board.md            board name, settings, today list (`today: [card ids]`)
 <board folder>/boards/<board>/cards/<name>.md     one card
 <board folder>/boards/<board>/people/<id>.md      one person on this board
+<board folder>/boards/<board>/inbox/<id>.md       one note that isn't sorted yet (inbox/sorted/ keeps the sorted ones)
 ```
 
 **a card** is markdown with frontmatter:
@@ -59,12 +63,24 @@ created: 2026-12-22T09:05:00-05:00
 ---
 goal and context: why it matters, what you know, links.
 
+## handoff
+- **owner:** worker
+- **latest ask:** 2026-12-22 08:50, mike, chat: "can you get that switch replaced?"
+- **decided:** 2026-12-22, same model as before (mike, chat)
+
 ## done when
 - new switch racked and passing traffic
 
 ## review
 what got done, how it was checked, links, what's left.
+
+## trail
+- 2026-12-22 09:05, assigner: made from a chat message (mike, 08:50)
 ```
+- keep the sections in this order. `## handoff` and `## trail` are for cards AI works on, a card made by hand may not have them
+- **the handoff** is what the next helper needs. **owner** is who has it now: `assigner`, `worker`, `checker`, or `you` (the person).
+  **latest ask** is the newest exact words, with when, who and where. an older ask moves to **before that**. the next step stays in `next`
+- **the trail** is why the card changed: `- <date time>, <role>: <what>, <why>`, added at the end. skip reading it unless you need the why
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
 - `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
@@ -76,6 +92,7 @@ what got done, how it was checked, links, what's left.
 - keep keys you don't know as they are. a value with `: ` or ` #` in it goes in quotes
 
 **rules:**
+- read the card before you start. update its handoff and `next` before you stop, and add a trail line. one chat per card
 - stay on the one board you were given. never touch another board's cards
 - a new card has no `rank`, so it shows at the top. when you move a card, delete its `rank:` line
 - your finished work goes to `review`. only the person moves cards to `done`

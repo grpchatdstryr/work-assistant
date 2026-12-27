@@ -32,6 +32,19 @@ for k, v in card.items():
     check(back.get(k) == v, "card field %s: %r became %r" % (k, v, back.get(k)))
 check(serve.card_to_md(back) == serve.card_to_md(card), "writing a card twice gives the same file")
 
+# the parts AI helpers use: handoff and trail keep their own place, in this order, and an old card stays the same file
+ai = dict(card, handoff='- **owner:** worker\n- **latest ask:** 2026-12-08, dana: "by week"', review="ok",
+          trail="- 2026-12-08 16:20, assigner: ask changed (dana)")
+text = serve.card_to_md(ai)
+check([text.index(h) for h in ("## handoff", "## done when", "## review", "## trail")] ==
+      sorted(text.index(h) for h in ("## handoff", "## done when", "## review", "## trail")), "card sections in order")
+back = serve.md_to_card(text, "x")[0]
+check(all(back[k] == ai[k] for k in ("goal", "handoff", "done", "review", "trail")), "handoff and trail round trip")
+check("handoff" not in serve.card_to_md(card) and "trail" not in serve.card_to_md(card), "a card without them gets no new lines")
+tmpl = open(os.path.join(os.path.dirname(serve.__file__), "agents", "card-template.md"), encoding="utf-8").read()
+c, w = serve.md_to_card(tmpl, "t")
+check(not w and c["status"] == "backlog" and "owner" in c["handoff"] and c["done"] and c["trail"], "agents/card-template.md is a good card")
+
 # a goal that has a line looking like a section heading stays whole
 odd = dict(card, goal="a\n## done when\nb")
 check(serve.md_to_card(serve.card_to_md(odd), "x")[0]["goal"] == "a\n## done when\nb", "goal with a heading line")

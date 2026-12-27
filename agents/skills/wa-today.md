@@ -15,7 +15,9 @@ a short look at today, for a person who wants to know what to do next.
    - the **today list**: card ids in `board.md` under `today:`
    - cards **due today or overdue** (`due` is today or earlier, not done)
    - cards **in progress** and **blocked**
-   - cards waiting for them in **review**
+   - cards waiting for them: in **review**, or with **owner** `you` in their `## handoff`
+   - unsorted notes in `inbox/` that start with `not sure`: a question they still have to send
+   - what changed today: search the `cards/` folder for lines that start with `- <today's date>`. those are trail lines
    - leave out cards with `later: true`. they said not now
 3. **answer in this shape,** skipping empty parts, each card on one line:
 
@@ -29,8 +31,12 @@ a short look at today, for a person who wants to know what to do next.
    waiting on someone
    - firewall change · blocked on mike
 
-   ready for you to check
-   - write the runbook
+   needs you
+   - write the runbook · passed the check, look at it
+   - book the hall? ask sam if it's yours
+
+   changed today
+   - send the signup numbers · by week, not by month (dana)
    ```
 4. end with **one suggestion**: the single card you'd start with, and why, in one line.
 

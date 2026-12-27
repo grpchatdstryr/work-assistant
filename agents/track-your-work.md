@@ -43,6 +43,7 @@ my tasks for this project live on my work assistant board, not in this repo.
 - before you start: read `<board folder>/INDEX.md`, then the card for this work.
   no card yet? make one. the format is in the work assistant AGENTS.md:
   https://github.com/grpchatdstryr/work-assistant/blob/main/AGENTS.md
+- read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.
 - while you work, follow the worker role:
   https://github.com/grpchatdstryr/work-assistant/blob/main/agents/roles/worker.md
 - write card text the way this guide says:
@@ -62,6 +63,9 @@ the agent:
 2. does the work in your project, keeping the card's `next` step current
 3. if it's stuck, sets the card to `blocked` with a one-line reason, and asks you
 4. when done, writes `## review` (what changed, how it was tested, the commit) and moves the card to `review`
+5. a second chat checks it against "done when" (`/wa-check`), then it's yours to look at
+
+more than one AI, or asks coming in from everywhere? see [how agents work with your board](how-it-works.md).
 
 you see each step on the board within a few seconds, without asking.
 

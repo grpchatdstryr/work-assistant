@@ -19,11 +19,14 @@ if they typed a command name after `/wa-help`, explain just that one in two or t
 
 | command | what it does | example |
 | --- | --- | --- |
+| `/wa-check` | check finished work against the card's "done when", as the checker. passes it to the person or sends it back with what's missing | `/wa-check send the signup numbers` |
 | `/wa-done` | finish a work assistant card. writes the review notes and moves it to review, for the person to check | `/wa-done switch card` |
+| `/wa-inbox` | sort a collected note, a pasted message or the board's inbox into cards, as the assigner. finds what's yours, what changed, and what's unclear | `/wa-inbox <paste what your collector found>` |
 | `/wa-new` | make a new card on the work assistant board from a short description | `/wa-new renew the ssl cert before jan, high` |
 | `/wa-search` | find cards on the work assistant board by words, person, tag, column or due date | `/wa-search @mike blocked` |
 | `/wa-today` | show what's on the person's plate today on the work assistant board | `/wa-today` |
 | `/wa-update` | update a work assistant card, move it to another column, or add notes, blockers or a next step | `/wa-update switch card: ordered it, next is install` |
+| `/wa-work` | do the work on one card, as the worker. reads the card first and updates its handoff before stopping | `/wa-work send the signup numbers` |
 
 **writing, every day**
 

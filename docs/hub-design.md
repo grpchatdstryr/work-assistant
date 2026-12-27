@@ -2,6 +2,8 @@
 
 > **status: draft.** nothing in this file is built yet. the app today saves to the browser.
 > this is the plan for where it goes next. feedback welcome in issues.
+> **what works today** is simpler: roles, a handoff and a trail on each card, one chat per card. see [how agents work](../agents/how-it-works.md).
+> this plan is for later, when several agents work at the same time and need claims, messages and receipts so they don't step on each other.
 > a small sample of the format lives in [`example-hub/`](../example-hub/).
 
 ## goal

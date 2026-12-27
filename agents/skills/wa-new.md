@@ -23,6 +23,7 @@ the person typed what needs doing after the command. turn it into one clear card
    - add `priority`, `due`, `people` or `tags` only when the person said so.
      people must be ids from that board's `people/` folder
    - body: a short goal / context, and `## done when` if you can tell what done looks like
+   - an AI will work on it, or someone asked for it? add `## handoff` with **owner** and **latest ask** (their exact words, with when, who and where)
    - no `rank`: the new card shows at the top of its column
 4. **reply in one line:** the title, the column, and the file.
 

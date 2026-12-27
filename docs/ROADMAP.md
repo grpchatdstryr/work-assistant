@@ -17,6 +17,10 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **fix: nothing typed gets lost.** ticking a checklist box no longer makes other unsaved text look saved. a save that fails (server stopped) is tried again until it works. long notes survive export and import. deleting a card from its editor has an undo.
 - **safer in the browser.** the page only runs its own files and can't be shown inside another site.
 
+- **how agents work.** collect, sort, work, check, done: four roles any AI can play, three new commands (`/wa-inbox`, `/wa-work`, `/wa-check`), and a page in the app that explains it with the same text as [the guide](../agents/how-it-works.md).
+- **handoff and trail on a card.** who has it now, the latest ask word for word, what's decided, and one line for every change with who and why.
+- **daily summary.** what needs you, what came in, what changed, what got done. made from the cards, no AI needed.
+
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
 - **memory for AI helpers (needs design first).** things every AI helper should know, kept as plain files in your data folder, never in the repo. ideas so far: a `memory/` folder with one `.md` per topic (about me, the tools I use, one per contract or client), a `/wa-memory` command that saves to the right file, notes about a person in that board's people file, and maybe a `memory/` per board.
@@ -45,14 +49,16 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
 - **a checker for AI work.** one agent does the work, a second one checks it against the card's "done means". they go back and forth on the card, and you only get the calls that are yours.
 - **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
-- **more commands, only if they earn it.** like `/wa-week` (a short weekly review) or `/wa-inbox` (sort the quick inbox into cards).
+- **more commands, only if they earn it.** like `/wa-week` (a short weekly review).
 - **commands as a plugin.** install the `/wa-` commands from claude's or vs code's plugin list, no script needed.
 - **before and after.** a place for a starting number and the later result, when the work is meant to improve something (like page load time, or tickets per week).
 - **early milestones.** help plan a first usable piece early, so there's feedback before the final result.
 - **did it help?** a light nudge a few weeks after a card with a why is done: did it get the result?
 - **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
 - **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
-- **daily digest.** a plain page each morning: what's done, what's stuck, what needs you.
+- **slash commands as copilot skills.** vs code says `.github/prompts/` files stop working in february 2027. `tools/skills.py` should write `.github/skills/` instead ([source](https://code.visualstudio.com/docs/agent-customization/prompt-files)).
+- **a reminder before an AI stops.** copilot can run a small check when an agent finishes a turn, and send it back if the handoff wasn't updated. still a preview in vs code.
+- **paste a long note into the inbox.** the app's inbox box is one line and 2,000 letters. a collected note needs more room.
 - **phone "today" screen.** a simple today view made for phones.
 - **easier first open on mac.** ad-hoc signing in the build, so right-click → Open works without the "damaged" warning.
 - **build upkeep.** bump `actions/checkout` and `actions/upload-artifact` to the newest versions (node 20 warning).

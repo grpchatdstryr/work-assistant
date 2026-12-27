@@ -44,6 +44,13 @@ draft = open(os.path.join(ROOT, ".github", "prompts", "wa-draft.prompt.md"), enc
 check("writing a microsoft teams message" in draft and "writing an outlook email" in draft, "/wa-draft carries the teams and outlook guides")
 check("stay on the one board" not in draft, "/wa-draft doesn't need the board basics")
 
+# the guide: the picture for github and the step table say the same steps, and the app page has this text and the prompt
+guide = open(os.path.join(ROOT, "agents", "how-it-works.md"), encoding="utf-8").read()
+steps = re.findall(r"^\| (\d\. [a-z]+) \|", guide, re.M)
+check(len(steps) == 5 and re.findall(r'\["(\d\. [a-z]+)"\]', guide) == steps, "the picture and the step table in how-it-works.md differ")
+page = open(os.path.join(ROOT, "app", "js", "guide.js"), encoding="utf-8").read()
+check(all(s in page for s in steps) and "you are my collector" in page, "app/js/guide.js has the guide and the collector's prompt")
+
 tmp = tempfile.mkdtemp()
 try:
     proj = os.path.join(tmp, "proj")
@@ -61,6 +68,7 @@ try:
     check(open(os.path.join(proj, "CLAUDE.md")).read() == "be nice\n\n@AGENTS.md\n", "CLAUDE.md gets @AGENTS.md once")
     check(os.path.exists(os.path.join(proj, ".claude", "skills", "wa-new", "SKILL.md")), "skills copied")
     check(os.path.exists(os.path.join(proj, ".github", "prompts", "wa-new.prompt.md")), "prompts copied")
+    check(not os.path.exists(os.path.join(proj, "app")), "install never copies app files")
     r = run("install", proj, "--board", "home")
     agents = open(os.path.join(proj, "AGENTS.md")).read()
     check("- board: home" in agents and "- board folder: %s\n" % tmp in agents, "a second install changes the board and keeps the folder: " + agents)
