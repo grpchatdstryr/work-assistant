@@ -29,8 +29,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: check folder mode matches serve.py
-        run: node tools/test_folder.js && python3 tools/test_serve.py
+      - name: check folder mode matches serve.py, and the how agents work page matches its guide
+        run: node tools/test_folder.js && python3 tools/test_serve.py && python3 tools/test_skills.py
       - name: pick the version
         id: ver
         run: |

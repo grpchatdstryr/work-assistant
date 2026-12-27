@@ -62,16 +62,17 @@ STATUS_ALIASES = {"in progress": "progress", "in-progress": "progress", "doing":
 TIME_KEYS = {"created", "updated", "doneAt", "archivedAt", "at"}
 # card fields left out of the file when they hold their default, and put back when read
 CARD_DEFAULTS = {"summary": "", "why": "", "goal": "", "done": "", "next": "", "blockers": "", "review": "",
+                 "handoff": "", "trail": "",
                  "due": "", "energy": "", "tmr": "", "blockedWas": "", "owner": "Unassigned",
                  "from": "Lead", "to": "Unassigned", "tags": [], "people": [], "staleMark": False, "later": False}
 CARD_ORDER = ["id", "title", "status", "priority", "tags", "people", "due", "summary", "why", "next",
               "blockers", "energy", "owner", "from", "to", "created", "updated", "doneAt"]
 BOARD_ORDER = ["id", "name", "created", "theme"]
 # body sections of a card. text before the first one is the card's goal / context.
-SECTIONS = [("done", "## done when"), ("review", "## review")]
+SECTIONS = [("handoff", "## handoff"), ("done", "## done when"), ("review", "## review"), ("trail", "## trail")]
 SECTION_ALIASES = {"## done when": "done", "## done": "done", "## review": "review",
                    "## review details": "review", "## context": "goal", "## goal": "goal",
-                   "## goal / context": "goal"}
+                   "## goal / context": "goal", "## handoff": "handoff", "## trail": "trail"}
 # each board also keeps small one-file items in its folder: kind -> the field kept in the body
 KINDS = {"people": "notes", "inbox": "text"}
 KIND_ORDER = {"people": ["id", "name", "role"], "inbox": ["id", "at"]}
@@ -268,7 +269,7 @@ def times_in(d):
 
 
 def card_to_md(t):
-    f = {k: v for k, v in t.items() if k not in ("board", "goal", "done", "review", "high", "med", "low")}
+    f = {k: v for k, v in t.items() if k not in ("board", "goal", "handoff", "done", "review", "trail", "high", "med", "low")}
     pr = "high" if t.get("high") else "medium" if t.get("med") is True else "low" if t.get("low") is True else ""
     if pr:
         f["priority"] = pr
@@ -291,7 +292,7 @@ def md_to_card(text, fallback_id):
     f, body, warns = parse_md(text)
     t = times_in(dict(f))
     # body: text before a known "## section" line is the goal, then each section
-    parts = {"goal": [], "done": [], "review": []}
+    parts = {"goal": [], "handoff": [], "done": [], "review": [], "trail": []}
     cur = "goal"
     for line in body.split("\n"):
         k = SECTION_ALIASES.get(line.strip().lower())
@@ -874,6 +875,7 @@ the short version of the rules (the full ones: https://github.com/grpchatdstryr/
 - new card: a new `.md` file in that board's `cards/` folder with `title:` and `status:`. leave out `rank`, it goes on top.
 - moving a card: change `status` and delete its `rank:` line.
 - your finished work goes to `review`, with a `## review` section. the person moves it to `done`.
+- read a card before you start. update its `## handoff` and `next` before you stop, and add a line at the end of `## trail`.
 - never delete files, never write secrets, never edit `INDEX.md`.
 - write like a helpful teammate: short, plain, to the point.
   https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md

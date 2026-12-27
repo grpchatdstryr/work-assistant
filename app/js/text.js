@@ -5,7 +5,7 @@
  [[file name of the card]], and a bare card id. links only ever point to cards on the same board.
  people work the same way: @person-id in the file (like @mike-jones), their name on screen. an @ that is nobody on this board stays plain text. */
 const CLICO='<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 10h10M7 14h6"/></svg>',CLDONE='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const CLKEYS=['summary','why','goal','done','next','blockers','review'];
+const CLKEYS=['summary','why','goal','handoff','done','next','blockers','review'];
 const ATRE=/(^|[^\w.@\/\-])@([\w\-]*)$/;
 const atGet=(k,bid)=>{k=String(k).toLowerCase();return pplAll(bid).find(p=>String(p.id).toLowerCase()===k)||null},atName=p=>String(p.name||p.id);
 const clName=t=>noOb(t.title)||String(t.title||'untitled');
@@ -97,7 +97,7 @@ document.addEventListener('keydown',e=>{if(!CLP.el||e.target!==CLP.el||e.isCompo
 
 /* ---- bold and italic: ctrl/cmd b and ctrl/cmd i in the text boxes that show markdown.
  puts ** or * around what you highlighted (or the word you're on). the same keys take it off again. many lines work too. */
-const FMT=new Set(['t-goal','t-done','t-review','bdesc']);
+const FMT=new Set(['t-goal','t-handoff','t-done','t-review','bdesc']);
 const FMPRE=/^\s*(?:#{1,6}\s+|[-*+] \[[ xX]\] |[-*+]\s+|\d+[.)]\s+|>\s?)?/;
 /* where bold (or italic) sits in one line: [{o: opening mark, c: closing mark}] */
 function fmtSpans(l,bold){const out=[],p=FMPRE.exec(l)[0].length;let s=' '.repeat(p)+l.slice(p),m;

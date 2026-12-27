@@ -47,14 +47,6 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
 {const tu=toast;toast=function(t,undo){return tu(t,undo?()=>{undo();$('#rv')&&rvDraw()}:undo)}}
 
 /* keyboard shortcuts sheet: press ? */
-/* working with AI: the short how-to, plus the team roles when owners are on */
-function aiDlg(){const own=!document.body.classList.contains('no-own');
- open(`<h2>working with AI</h2><ol class="aio">
- <li><b>an AI with your data folder</b> (claude code, copilot in vs code) reads and edits the cards itself. ask it for <code>/wa-help</code>.</li>
- <li><b>a chat without the folder:</b> open the card, <b>…</b> then <b>copy as text</b>, and paste it in. paste its reply into review.</li>
- <li>AI puts finished work in <b>review</b>. you move it to done.</li></ol>
- <p class="tlx">set it up once: agents/track-your-work.md in the repo.</p>
- ${own?`<h3 class="aih">team roles</h3><ul class="aio"><li><b>lead</b>: finds the work, picks what matters, writes the goal and done-when.</li><li><b>agent 1</b>: coordinates. splits tasks, assigns them, reviews results.</li><li><b>agent 2</b>: technical work. builds, fixes, tests.</li><li><b>agent 3</b>: research and drafting. finds facts, writes first drafts.</li></ul>`:''}`)}
 function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' ')).join('<i>+</i>');
  const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','inbox: dump a thought, sort it later'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
   ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
@@ -145,13 +137,14 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:F.p==='high'?'show all priorities':'high only view',kw:'urgent important filter',grp:'view',run:()=>()=>{F.p=F.p==='high'?'':'high';F.e='';render()}},
   {label:'theme',kw:'theme color colour accent look style dark light mode',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
-  {label:'working with AI',kw:'ai help claude copilot agent team roles how to',grp:'open',run:()=>()=>aiDlg()},
+  {label:'how agents work',kw:'ai help claude copilot working with roles collector assigner worker checker handoff how to',grp:'open',run:()=>()=>agentsOpen()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
   {label:'open parking lot',kw:'parked ideas shiny sort',grp:'open',ic:'park',meta:b?String(parkOf(b).length):'',run:()=>()=>parkDlg()},
   {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:inboxOf(b).length?String(inboxOf(b).length):'',run:()=>()=>inboxDlg()},
   {label:'people',kw:'person who team contacts',grp:'open',meta:pplAll(b).length?String(pplAll(b).length):'',run:()=>()=>peopleDlg()},
   {label:'add a person',kw:'new person people contact',grp:'open',run:()=>()=>personDlg(null)},
   {label:'what i did report',kw:'report boss summary week done worked status update',grp:'open',run:()=>()=>reportDlg()},
+  {label:'daily summary',kw:'today changed came in needs you recap digest agents',grp:'open',run:()=>()=>dayDlg()},
   {label:'wins',kw:'done finished history',grp:'open',run:()=>()=>{WV='this';winsDlg()}},
   {label:'today only',kw:'focus hide board columns show board',grp:'open',run:()=>()=>toToggle()},
   {label:'all tasks, most urgent first',kw:'priority order list everything urgent top',grp:'open',run:()=>()=>allDlg()},
@@ -187,7 +180,7 @@ const PIC={card:'<rect width="18" height="14" x="3" y="5" rx="2"/><path d="M7 10
  list:'<path d="M10 6h11M10 12h11M10 18h11M4 6h1M4 12h1M4 18h1"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',mode:'<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',panel:'<rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/>',
  tl:'<path d="M3 5h12M3 12h18M3 19h8"/>',board:'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',demo:'<path d="M12 3l1.9 5.8L20 10l-5 3.6L16.5 20 12 16.5 7.5 20 9 13.6 4 10l6.1-1.2z"/>'};
 const PICW=[[/park an idea/,'idea'],[/parking/,'park'],[/^quick add|^new task|^add a person/,'plus'],[/^open task|^all tasks/,'card'],[/^move/,'move'],[/^mark done|^empty done/,'done'],[/today only/,'today'],[/today list/,'list'],[/today/,'today'],[/tomorrow/,'tmr'],[/due/,'due'],[/^high/,'high'],[/^medium/,'med'],[/stale/,'stale'],[/^later/,'later'],[/focus/,'focus'],[/^delete|clear the demo/,'trash'],
- [/archive/,'arch'],[/priorit/,'flag'],[/energy/,'energy'],[/next step/,'step'],[/review/,'review'],[/view$|show all/,'filter'],[/^theme/,'theme'],[/keyboard/,'keys'],[/with AI/,'ai'],[/philosophy/,'philo'],[/^inbox/,'inbox'],[/^people/,'users'],[/report/,'report'],[/^wins/,'trophy'],[/^tag/,'tag'],[/^search/,'search'],[/clear filters/,'x'],[/mode$/,'mode'],[/left panel/,'panel'],[/today list/,'list'],[/timeline/,'tl'],
+ [/archive/,'arch'],[/priorit/,'flag'],[/energy/,'energy'],[/next step/,'step'],[/review/,'review'],[/view$|show all/,'filter'],[/^theme/,'theme'],[/keyboard/,'keys'],[/agents work/,'ai'],[/philosophy/,'philo'],[/^inbox/,'inbox'],[/^people/,'users'],[/report|daily/,'report'],[/^wins/,'trophy'],[/^tag/,'tag'],[/^search/,'search'],[/clear filters/,'x'],[/mode$/,'mode'],[/left panel/,'panel'],[/today list/,'list'],[/timeline/,'tl'],
  [/switch board/,'board'],[/new board/,'plus'],[/settings/,'gear'],[/rename/,'pen'],[/^export/,'down'],[/^import/,'up'],[/demo/,'demo']];
 const palIc=x=>{let k=x.ic;if(!k||!(PIC[k]||MI[k])){const m=PICW.find(([r])=>r.test(x.label));k=m?m[1]:''}const d=PIC[k]||MI[k];return d?`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`:''};
 function palItems(){const st=CP.steps[CP.steps.length-1],q=$('#cki').value;
@@ -324,7 +317,9 @@ each work repo:  .work-assistant  →  "hub: ~/work-assistant, project: infra"</
   <div class="ph-nowc"><b>built today</b><p>this board: cards, columns, due dates and timeline, today list, focus mode, quick add, a quick inbox and people on each board, a what-i-did report, command palette, weekly review, energy, next steps, archive, export to json, and with serve.py, one markdown file per card plus an index for ai.</p></div>
   <div class="ph-planc"><b>the plan</b><p>the shared hub folder, the pointer file in each repo, agents claiming cards, receipts, a daily digest, obsidian notes in the loop. the card for it is first in ready.</p></div></div></section>
  <p class="phfoot">${PH_PRINCIPLE}</p></div>`}
-function philoOpen(){palClose&&CP.on&&palClose(true);fromSave();const el=$('#philo');el.innerHTML=philoHtml();el.hidden=false;document.body.classList.add('philon');el.scrollTop=0;$('#phx').onclick=philoClose;$('#phx').focus()}
+/* a full page over the board: philosophy, and how agents work (js/agents.js) */
+const philoOpen=()=>pageOpen(philoHtml());
+function pageOpen(html){palClose&&CP.on&&palClose(true);fromSave();const el=$('#philo');el.innerHTML=html;el.hidden=false;document.body.classList.add('philon');el.scrollTop=0;$('#phx').onclick=philoClose;$('#phx').focus()}
 function philoClose(){const el=$('#philo');el.hidden=true;el.innerHTML='';document.body.classList.remove('philon');fromBack()}
 document.addEventListener('keydown',e=>{if($('#philo').hidden||CP.on)return;if(e.key==='Escape'){e.stopImmediatePropagation();philoClose()}else if(!e.metaKey&&!e.ctrlKey&&/^[a-z/]$/i.test(e.key))e.stopImmediatePropagation()},true);
 $('#phbtn').onclick=philoOpen;

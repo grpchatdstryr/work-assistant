@@ -138,7 +138,7 @@ function menuWire(mb,mm,wrap){const set=on=>{mm.hidden=!on;mb.setAttribute('aria
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mm.hidden){e.stopImmediatePropagation();set(false);mb.focus()}},true);
  mm.addEventListener('keydown',e=>{if(e.key==='Tab')set(false);else menuKeys(mm,e)});return set}
 menuWire($('#moreb'),$('#morem'),'.more');menuWire($('#appb'),$('#appm'),'.brand');
-$('#aib').onclick=()=>aiDlg();$('#hkb').onclick=()=>hkDlg();
+$('#aib').onclick=()=>agentsOpen();$('#hkb').onclick=()=>hkDlg();
 $('#pkb').onclick=()=>parkDlg();
 document.addEventListener('keydown',e=>{if(e.key!=='t'||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]')||!cur())return;e.preventDefault();tlToggle()});
 

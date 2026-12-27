@@ -117,7 +117,7 @@ function blkAsk(id){const t=S.tasks.get(id);if(!t||t.status!=='blocked'||S.ro||!
  const save=()=>{const v=i.value.trim().slice(0,200),x=S.tasks.get(id);close();if(v&&x){put('t',{...x,blockers:v,people:atAdd(x,x.blockers,v)});toast('blocked on: '+clTxt(v))}};
  $('#blk-go').onclick=save;$('#blk-skip').onclick=close;i.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}})}
 async function put(kind,o){
- if(kind==='t'){const prev=S.tasks.get(o.id),{_imp,...x}=o;o=x;o.updated=Date.now();if(!_imp&&prev&&prev.status==='blocked'&&o.status!=='blocked'&&o.blockers&&o.blockers===prev.blockers){o.blockedWas=o.blockers;o.blockers=''}if(!_imp&&!NOBLK&&o.status==='blocked'&&prev&&prev.status!=='blocked'&&!String(o.blockers||'').trim()){const bid=o.id;setTimeout(()=>blkAsk(bid),150)}if(o.created==null&&prev&&prev.created!=null)o.created=prev.created;if(!prev&&o.created==null&&!_imp)o.created=Date.now();
+ if(kind==='t'){const prev=S.tasks.get(o.id),{_imp,...x}=o;o=x;o.updated=Date.now();if(!_imp&&prev)o.trail=trailMove(prev,o);if(!_imp&&prev&&prev.status==='blocked'&&o.status!=='blocked'&&o.blockers&&o.blockers===prev.blockers){o.blockedWas=o.blockers;o.blockers=''}if(!_imp&&!NOBLK&&o.status==='blocked'&&prev&&prev.status!=='blocked'&&!String(o.blockers||'').trim()){const bid=o.id;setTimeout(()=>blkAsk(bid),150)}if(o.created==null&&prev&&prev.created!=null)o.created=prev.created;if(!prev&&o.created==null&&!_imp)o.created=Date.now();
   if(o.status==='done'){if(!_imp&&(!prev||prev.status!=='done'))o.doneAt=Date.now()}else delete o.doneAt}
  const m=kind==='b'?S.boards:S.tasks;m.set(o.id,o);
  if(!STORE)return;

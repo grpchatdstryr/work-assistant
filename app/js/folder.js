@@ -12,12 +12,12 @@ const COLUMN_NAMES={backlog:'backlog',ready:'ready',progress:'in progress',block
 const STATUS_ALIASES={'in progress':'progress','in-progress':'progress',doing:'progress',wip:'progress','in review':'review','in-review':'review',
  todo:'backlog','to do':'backlog','to-do':'backlog',complete:'done',completed:'done',finished:'done'};
 const TIME_KEYS=new Set(['created','updated','doneAt','archivedAt','at']);
-const CARD_DEFAULTS={summary:'',why:'',goal:'',done:'',next:'',blockers:'',review:'',due:'',energy:'',tmr:'',blockedWas:'',owner:'Unassigned',
+const CARD_DEFAULTS={summary:'',why:'',goal:'',done:'',next:'',blockers:'',review:'',handoff:'',trail:'',due:'',energy:'',tmr:'',blockedWas:'',owner:'Unassigned',
  from:'Lead',to:'Unassigned',tags:[],people:[],staleMark:false,later:false};
 const CARD_ORDER=['id','title','status','priority','tags','people','due','summary','why','next','blockers','energy','owner','from','to','created','updated','doneAt'];
 const BOARD_ORDER=['id','name','created','theme'];
-const SECTIONS=[['done','## done when'],['review','## review']];
-const SECTION_ALIASES={'## done when':'done','## done':'done','## review':'review','## review details':'review','## context':'goal','## goal':'goal','## goal / context':'goal'};
+const SECTIONS=[['handoff','## handoff'],['done','## done when'],['review','## review'],['trail','## trail']];
+const SECTION_ALIASES={'## done when':'done','## done':'done','## review':'review','## review details':'review','## context':'goal','## goal':'goal','## goal / context':'goal','## handoff':'handoff','## trail':'trail'};
 const KINDS={people:'notes',inbox:'text'};
 const KIND_ORDER={people:['id','name','role'],inbox:['id','at']};/* each board keeps these small one-file items in its folder */
 const NUM_RE=/^-?\d+(\.\d+)?([eE][-+]?\d+)?$/;
@@ -96,7 +96,7 @@ const safeId=s=>{s=s===null||s===undefined||s===''||s===false||s===0?'':pyStr(s)
 /* ---------------- cards and boards */
 function timesIn(d){TIME_KEYS.forEach(k=>{if(k in d){const ms=isoToMs(d[k]);if(ms!==null)d[k]=ms}});return d}
 const txt=v=>isStr(v)?v:truthy(v)?String(v):'';
-function cardToMd(t){const f={};Object.keys(t).forEach(k=>{if(!['board','goal','done','review','high','med','low'].includes(k))f[k]=t[k]});
+function cardToMd(t){const f={};Object.keys(t).forEach(k=>{if(!['board','goal','handoff','done','review','trail','high','med','low'].includes(k))f[k]=t[k]});
  const pr=truthy(t.high)?'high':t.med===true?'medium':t.low===true?'low':'';if(pr)f.priority=pr;
  Object.entries(CARD_DEFAULTS).forEach(([k,d])=>{if(k in f&&(pyEq(f[k],d)||f[k]===null))delete f[k]});
  let body='';[['goal','']].concat(SECTIONS).forEach(([key,head])=>{const v=strip(txt(t[key]));if(!v)return;
@@ -104,7 +104,7 @@ function cardToMd(t){const f={};Object.keys(t).forEach(k=>{if(!['board','goal','
   body+=(body?'\n\n':'')+(head?head+'\n\n':'')+v});
  return buildMd(f,CARD_ORDER,body)}
 function mdToCard(text,fallback){const [f,body,warns]=parseMd(text);const t=timesIn({...f});
- const parts={goal:[],done:[],review:[]};let cur='goal';
+ const parts={goal:[],handoff:[],done:[],review:[],trail:[]};let cur='goal';
  body.split('\n').forEach(line=>{const k=SECTION_ALIASES[strip(line).toLowerCase()];if(k){cur=k;return}parts[cur].push(line)});
  if(!truthy(f.title)){const j=parts.goal.findIndex(l=>l.startsWith('# '));if(j>=0){t.title=strip(parts.goal[j].slice(2));parts.goal.splice(j,1)}}
  Object.entries(parts).forEach(([k,v])=>{const x=stripNL(v.join('\n'));if(x||!isStr(t[k]))t[k]=x});
@@ -280,6 +280,7 @@ the short version of the rules (the full ones: https://github.com/grpchatdstryr/
 - new card: a new \`.md\` file in that board's \`cards/\` folder with \`title:\` and \`status:\`. leave out \`rank\`, it goes on top.
 - moving a card: change \`status\` and delete its \`rank:\` line.
 - your finished work goes to \`review\`, with a \`## review\` section. the person moves it to \`done\`.
+- read a card before you start. update its \`## handoff\` and \`next\` before you stop, and add a line at the end of \`## trail\`.
 - never delete files, never write secrets, never edit \`INDEX.md\`.
 - write like a helpful teammate: short, plain, to the point.
   https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
