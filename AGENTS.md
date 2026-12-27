@@ -27,7 +27,7 @@ data/
   boards/<board>/reports/                   what-i-did reports for this board
   reports/                                  what-i-did reports for all boards
   settings.json                             app settings. leave it alone
-  trash/  backup/                           deleted things and old json boards. ignore them
+  trash/  backup/                           deleted things and old json boards. ignore them (the app can put a deleted board back)
 ```
 
 ### a card file
@@ -96,6 +96,7 @@ no build step, no framework, no packages. plain files you can open and read:
 app/              everything the page loads. the paths below are inside it:
 index.html        the page: html only. loads the css and js files below, in order
 css/app.css       every style, in sections marked with comments
+js/first.js       tiny, runs before the page is drawn: last time's colors, so a refresh doesn't flash blue
 js/folder.js      desktop app only: serve.py's file logic in javascript (keep the two in step)
 js/core.js        helpers, settings, dates, theme, toast
 js/icons.js       tag icons and their search words (data only, big: skip it unless you're changing icons)

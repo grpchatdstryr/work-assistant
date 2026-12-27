@@ -126,6 +126,9 @@ function mdToBoard(text,fallback){const [f,body,warns]=parseMd(text);const b=tim
  b.id=b.id!==null&&b.id!==undefined&&b.id!==''?pyStr(b.id):fallback;b.name=truthy(b.name)?pyStr(b.name):fallback;b.desc=strip(body);
  if(isStr(b.today))b.today=b.today.split(',').map(strip).filter(Boolean);return [b,warns]}
 
+/* the id written in a board.md, or one made from its folder name */
+const boardId=(raw,name)=>{if(isStr(raw))try{const [f]=parseMd(raw);if(f.id!==null&&f.id!==undefined&&f.id!==''&&ID_RE.test(pyStr(f.id)))return pyStr(f.id)}catch(e){}return safeId(name)};
+
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`};
 const join=(...p)=>p.filter(x=>x!=='').join('/');
 const base=p=>p.split('/').pop();
@@ -146,8 +149,7 @@ function makeStore(fs,dirLabel){
  async mdFiles(rel){return (await fs.list(rel)).filter(e=>!e.dir&&e.name.endsWith('.md')&&!e.name.startsWith('.')).map(e=>e.name).sort()},
  async folders(){const out={};await fs.mkdir('boards');const names=(await fs.list('boards')).filter(e=>!e.name.startsWith('.')&&e.dir).map(e=>e.name).sort();
   for(const name of names){const path=join('boards',name);let raw;try{raw=await this.readText(join(path,'board.md'))}catch(e){raw=undefined}
-   if(raw===null)continue;let bid=safeId(name);
-   if(raw!==undefined)try{const [f]=parseMd(raw);if(f.id!==null&&f.id!==undefined&&f.id!==''&&ID_RE.test(pyStr(f.id)))bid=pyStr(f.id)}catch(e){}
+   if(raw===null)continue;const bid=boardId(raw,name);
    if(!(bid in out))out[bid]=path}return out},
  async folderVersion(folder){const parts=[];let rels=['board.md'].concat((await this.mdFiles(join(folder,'cards'))).map(n=>'cards/'+n));
   for(const k of Object.keys(KINDS))rels=rels.concat((await this.mdFiles(join(folder,k))).map(n=>k+'/'+n));
@@ -185,7 +187,21 @@ function makeStore(fs,dirLabel){
   await this.refreshIndex(true);this.lastFiles={board:folder,cards:files};return [200,await this.folderVersion(folder)]},
  async deleteBoard(bid,ifMatch){const folder=(await this.folders())[bid];if(!folder)return [200,null];const have=await this.folderVersion(folder);
   if(ifMatch&&ifMatch!==have)return [409,have];let dest=join('trash',today(),'board-'+base(folder)),n=2;
-  while(await fs.exists(dest)){dest=dest.replace(/[-0-9]+$/,'')+'-'+n;n++}await fs.mkdir(join('trash',today()));await fs.move(folder,dest);cache.clear();await this.refreshIndex(true);return [200,null]},
+  while(await fs.exists(dest)){dest=dest.replace(/[-0-9]+$/,'')+'-'+n;n++}await fs.mkdir(join('trash',today()));await fs.move(folder,dest);cache.clear();await this.refreshIndex(true);return [200,dest.slice(6)]},
+ /* deleted boards: trash/<date>/board-<folder>/. same rules as serve.py: a key is only ever looked up in this list, never used as a path */
+ async trashed(){const out=new Map(),days=(await fs.list('trash')).filter(e=>e.dir&&/^\d{4}-\d{2}-\d{2}$/.test(e.name)).map(e=>e.name).sort().reverse();
+  for(const day of days)for(const name of (await fs.list(join('trash',day))).filter(e=>e.dir&&e.name.startsWith('board-')).map(e=>e.name).sort())
+   if(await fs.exists(join('trash',day,name,'board.md')))out.set(day+'/'+name,join('trash',day,name));return out},
+ async boardMd(path){try{return await this.readText(join(path,'board.md'))}catch(e){return null}},
+ async listTrash(){const out=[];for(const [key,path] of await this.trashed()){let name=base(path).slice(6);
+   try{const [f]=parseMd(await this.boardMd(path)||'');if(truthy(f.name))name=pyStr(f.name)}catch(e){}/* still listed, under its folder's name */
+   out.push({key,name,day:key.slice(0,10),cards:(await this.mdFiles(join(path,'cards'))).length})}return out},
+ async restoreBoard(key){const src=(await this.trashed()).get(key);if(!src)return [404,'that board is not in the trash any more'];
+  const name=base(src).slice(6)||'board',bid=boardId(await this.boardMd(src),name),live=await this.folders();if(Object.hasOwn(live,bid))return [409,'that board is already here'];
+  const ids=new Set((await this.scanCards(src)).filter(x=>x[1]).map(x=>x[1].id));
+  for(const f of Object.values(live))if((await this.scanCards(f)).some(x=>x[1]&&ids.has(x[1].id)))return [409,'some of its cards are already on another board'];
+  let dest=join('boards',name),n=2;while(await fs.exists(dest)){dest=join('boards',`${name}-${n}`);n++}
+  await fs.move(src,dest);cache.clear();await this.refreshIndex(true);return [200,bid]},
  async versions(){const o={};for(const [bid,f] of Object.entries(await this.folders()))o[bid]=await this.folderVersion(f);return o},
  async scanItems(folder,kind){const out=[],seen=new Set();let warnings=[];for(const name of await this.mdFiles(join(folder,kind))){let raw,f,body,w;
   try{raw=await this.readText(join(folder,kind,name));if(raw===null)continue;[f,body,w]=parseMd(raw)}catch(e){warnings.push(`${kind}/${name}: ${e.message}, so it was skipped`);continue}
@@ -278,6 +294,7 @@ function makeApi(fs,dirLabel){const st=makeStore(fs,dirLabel);let ready=null,loc
    if(path==='/api/settings'){const [s,v]=await st.loadSettings();return [200,{settings:s,fresh:v===null&&!Object.keys(await st.folders()).length,data:st.dir}]}
    if(path==='/api/versions'){const [,sv]=await st.loadSettings();await st.refreshIndex();return [200,{boards:await st.versions(),settings:sv}]}
    if(path==='/api/boards'){const out=[];for(const [bid,f] of Object.entries(await st.folders())){const [doc,v]=await st.loadBoard(bid,f);if(doc!==null)out.push({id:bid,doc,version:v})}return [200,{boards:out}]}
+   if(path==='/api/trash')return [200,{boards:await st.listTrash()}];
    let m=path.match(/^\/api\/board\/([^/]+)$/);if(m){if(!ID_RE.test(m[1]))return [400,{error:'bad board id'}];const [doc,v]=await st.loadBoard(m[1]);if(doc===null)return [404,{error:'no such board'}];return [200,{id:m[1],doc,version:v}]}
    return [404,{error:'unknown'}]}
   if(method==='PUT'){
@@ -286,13 +303,15 @@ function makeApi(fs,dirLabel){const st=makeStore(fs,dirLabel);let ready=null,loc
    let m=path.match(/^\/api\/board\/([^/]+)$/);if(m){const bid=m[1];if(!ID_RE.test(bid))throw new BadInput('bad board id');const b=parse(body);
     if(!isObj(b)||!Array.isArray(b.tasks)||!isObj(b.board))throw new BadInput('expected {board: {...}, tasks: [...]}');
     const [code,v]=await st.saveBoard(bid,b.board,b.tasks,headers['If-Match']||headers['if-match']||null);if(code===409)return [409,{error:'changed on disk',version:v}];return [200,{version:v,files:st.lastFiles}]}
+   if(path==='/api/trash'){const b=parse(body),key=isObj(b)?b.restore:null;if(!isStr(key))throw new BadInput('expected {restore: key}');/* put a deleted board back */
+    const [code,out]=await st.restoreBoard(key);return [code,code===200?{id:out}:{error:out}]}
    if(path==='/api/report'){const b=parse(body),name=slug(isObj(b)?b.name:'',80),text=isObj(b)?b.text:null;if(!name||!isStr(text))throw new BadInput('expected {name, text}');
     const bd=isObj(b)&&truthy(b.board)?pyStr(b.board):'',folder=ID_RE.test(bd)?(await st.folders())[bd]:null;/* one board's report goes in its folder */
     const rel=join(folder||'','reports',name+'.md');await st.write(rel,text);return [200,{file:rel}]}
    return [404,{error:'unknown'}]}
   if(method==='DELETE'){
    let m=path.match(/^\/api\/board\/([^/]+)$/);if(m){if(!ID_RE.test(m[1]))return [400,{error:'bad board id'}];const [code,v]=await st.deleteBoard(m[1],headers['If-Match']||headers['if-match']||null);
-    return [code,code===200?{version:v}:{error:'changed on disk',version:v}]}
+    return [code,code===200?{version:null,trash:v}:{error:'changed on disk',version:v}]}
    return [404,{error:'unknown'}]}
   return [405,{error:'method not allowed'}]}
  /* one call at a time, like serve.py's LOCK */

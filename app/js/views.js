@@ -166,6 +166,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   ...ZM.map(([n,l])=>({label:`timeline: ${l}`,kw:'zoom range',grp:'view',meta:TL.z===n&&TL.open?'now':'',run:()=>()=>{TL.z=n;ls.set('wa-tz',String(n));tlSet(true)}})),
   {label:'switch board',kw:'change go boards',grp:'board',run:()=>({title:'switch board',ph:'pick a board',items:()=>boards().map(x=>({label:x.name,meta:b&&x.id===b.id?'open now':'',run:()=>()=>{S.cur=x.id;F.t='';render()}}))})},
   {label:'new board',kw:'create add',grp:'board',run:()=>wr(()=>boardDlg(null))},
+  ...(STORE===ServerStore?[{label:'deleted boards',kw:'trash restore undo recover get back bin',grp:'board',run:()=>()=>trashDlg()}]:[]),
   {label:'board settings',kw:'rename name title description delete backup export import theme tags',grp:'board',run:()=>()=>bsDlg(cur())},
   {label:'rename this board',kw:'name title',grp:'board',run:()=>wr(()=>bsDlg(cur()))},
   {label:'export this board',kw:'backup download json save',grp:'board',run:()=>()=>$('#exp').click()},

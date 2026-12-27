@@ -30,6 +30,10 @@ const sapi=async(path,o={})=>{let r;try{r=await wfetch(path,{cache:'no-store',..
  let d={};try{d=await r.json()}catch(e){}if(r.status===409){const x=new Error('changed on disk');x.code='conflict';throw x}if(!r.ok)throw new Error(d.error||('server said '+r.status));return d};
 const bUrl=bid=>'api/board/'+encodeURIComponent(bid);
 const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,polling:0,
+ /* deleted boards wait in trash/. gone: board id -> its key in the trash, for undo. nTrash: how many, for the board menu */
+ gone:{},nTrash:0,
+ async trash(){const l=(await sapi('api/trash')).boards;this.nTrash=l.length;return l},
+ async restore(key){this.busy++;try{const {id}=await sapi('api/trash',{method:'PUT',body:JSON.stringify({restore:key})});this.nTrash=Math.max(0,this.nTrash-1);this.load({...await sapi(bUrl(id)),id});return id}finally{this.busy--}},
  /* put one board file's content into S. cards changed here and not yet written stay as they are */
  apply(bid,doc){const keep=this.chg[bid]||new Set();
   if(!keep.has('b')){if(doc&&doc.board&&typeof doc.board==='object'){const {folder,...b}=doc.board;if(folder)FILES.set('b:'+bid,folder);S.boards.set(bid,{...b,id:bid})}else S.boards.delete(bid)}
@@ -45,7 +49,7 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
  load(x){if(x.doc&&x.doc.error){this.setBad(x.id,true)}else{this.setBad(x.id,false);this.apply(x.id,x.doc)}this.ver[x.id]=x.version},
  async start(){S.mode='files';S.err='';
   try{(await sapi('api/boards')).boards.forEach(x=>this.load(x))}catch(e){S.err='could not read the data folder: '+e.message}
-  S.loaded.b=S.loaded.t=true;
+  S.loaded.b=S.loaded.t=true;this.trash().catch(()=>{});
   const mig=SRV.mig;
   if(!S.boards.size&&mig&&Array.isArray(mig.boards)&&mig.boards.length){mig.boards.forEach(b=>b&&b.id&&S.boards.set(b.id,b));(mig.tasks||[]).forEach(t=>t&&t.id&&S.tasks.set(t.id,t));
    [...S.tasks.values()].forEach(t=>this.tb.set(t.id,t.board));[...S.boards.keys()].forEach(id=>this.touch(id,'b').catch(fail));render();toast('moved the boards saved in this browser into the data folder')}
@@ -63,7 +67,7 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
   const board=S.boards.get(bid),tasks=[...S.tasks.values()].filter(t=>t.board===bid);
   this.busy++;
   try{
-   if(!board&&!tasks.length){if(this.ver[bid])await sapi(bUrl(bid),{method:'DELETE',headers:{'If-Match':this.ver[bid]}});delete this.ver[bid]}
+   if(!board&&!tasks.length){if(this.ver[bid]){const d=await sapi(bUrl(bid),{method:'DELETE',headers:{'If-Match':this.ver[bid]}});if(d.trash){this.gone[bid]=d.trash;this.nTrash++}}delete this.ver[bid]}
    else if(!board){sent.forEach(x=>this.chg[bid].add(x))}/* board is being deleted and its cards are still leaving. the last one deletes the file */
    else{const d=await sapi(bUrl(bid),{method:'PUT',headers:{'If-Match':this.ver[bid]||'none'},body:JSON.stringify({board,tasks})});this.ver[bid]=d.version;
     if(d.files){FILES.set('b:'+bid,d.files.board);Object.entries(d.files.cards||{}).forEach(([k,v])=>FILES.set(k,v))}}

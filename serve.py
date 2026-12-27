@@ -21,7 +21,7 @@ files it writes (default ./data next to this file). AGENTS.md explains them:
     data/boards/<board>/reports/<name>.md       what-i-did reports you saved for that board
     data/reports/<name>.md                      what-i-did reports for all boards
     data/settings.json                          app settings (theme, panels, filters, ...)
-    data/trash/                                 deleted card files, just in case
+    data/trash/                                 deleted cards and boards. the app can put a board back
     data/backup/                                old json boards, kept after moving to markdown
 """
 
@@ -42,6 +42,7 @@ from urllib.parse import urlsplit, unquote
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(ROOT, "app")  # the page: index.html, css/, js/, fonts/. only this folder is served
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_BODY = 8 * 1024 * 1024  # 8 MB per request is plenty for a board
 MARK = "X-Work-Assistant"
 LOCK = threading.Lock()  # one write at a time
@@ -459,15 +460,19 @@ class Store:
             raw = self.read(os.path.join(path, "board.md"))
             if raw is None:
                 continue
-            bid = safe_id(name)
-            try:
-                f, _, _ = parse_md(raw.decode("utf-8"))
-                if f.get("id") not in (None, "") and ID_RE.match(str(f["id"])):
-                    bid = str(f["id"])
-            except (ValueError, UnicodeDecodeError):
-                pass
-            out.setdefault(bid, path)
+            out.setdefault(self.board_id(raw, name), path)
         return out
+
+    @staticmethod
+    def board_id(raw, name):
+        """the id written in a board.md, or one made from its folder name."""
+        try:
+            f, _, _ = parse_md(raw.decode("utf-8"))
+            if f.get("id") not in (None, "") and ID_RE.match(str(f["id"])):
+                return str(f["id"])
+        except (ValueError, UnicodeDecodeError):
+            pass
+        return safe_id(name)
 
     def folder_version(self, folder):
         h = hashlib.sha256()
@@ -586,6 +591,7 @@ class Store:
         return 200, self.folder_version(folder)
 
     def delete_board(self, bid, if_match):
+        """move a board's folder to trash/<date>/. returns (status, version on a clash, else its key in the trash)."""
         folder = self.folders().get(bid)
         if not folder:
             return 200, None
@@ -601,7 +607,55 @@ class Store:
         shutil.move(folder, dest)
         self.cache.clear()
         self.refresh_index(force=True)
-        return 200, None
+        return 200, day + "/" + os.path.basename(dest)
+
+    # ---------- deleted boards: trash/<date>/board-<folder>/
+    def trashed(self):
+        """key -> board folder in the trash, newest day first. a key is "<date>/board-<folder>"."""
+        out, top = {}, os.path.join(self.dir, "trash")
+        days = os.listdir(top) if os.path.isdir(top) else []
+        for day in sorted((d for d in days if DAY_RE.match(d)), reverse=True):
+            folder = os.path.join(top, day)
+            if os.path.islink(folder) or not os.path.isdir(folder):
+                continue
+            for name in sorted(os.listdir(folder)):
+                path = os.path.join(folder, name)
+                if name.startswith("board-") and not os.path.islink(path) and os.path.isfile(os.path.join(path, "board.md")):
+                    out[day + "/" + name] = path
+        return out
+
+    def list_trash(self):
+        out = []
+        for key, path in self.trashed().items():
+            name = key.split("/", 1)[1][6:]
+            try:
+                f, _, _ = parse_md((self.read(os.path.join(path, "board.md")) or b"").decode("utf-8"))
+                name = str(f.get("name") or name)
+            except (ValueError, UnicodeDecodeError):
+                pass  # still listed, under its folder's name
+            out.append({"key": key, "name": name, "day": key[:10], "cards": len(self.md_files(os.path.join(path, "cards")))})
+        return out
+
+    def restore_board(self, key):
+        """move a deleted board back. only a folder trashed() lists can come back, so a key is never used as a path.
+        nothing is overwritten: a taken folder name gets a number, and a board or card that is already here stops it."""
+        src = self.trashed().get(key)
+        if not src:
+            return 404, "that board is not in the trash any more"
+        name = os.path.basename(src)[6:] or "board"
+        bid, live = self.board_id(self.read(os.path.join(src, "board.md")) or b"", name), self.folders()
+        if bid in live:
+            return 409, "that board is already here"
+        ids = {c["id"] for _, c, _ in self.scan_cards(src) if c is not None}
+        if any(c is not None and c["id"] in ids for f in live.values() for _, c, _ in self.scan_cards(f)):
+            return 409, "some of its cards are already on another board"
+        dest, n = os.path.join(self.boards, name), 2
+        while os.path.lexists(dest):
+            dest, n = os.path.join(self.boards, "%s-%d" % (name, n)), n + 1
+        shutil.move(src, dest)
+        self.cache.clear()
+        self.refresh_index(force=True)
+        return 200, bid
 
     def versions(self):
         return {bid: self.folder_version(f) for bid, f in self.folders().items()}
@@ -918,6 +972,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if doc is not None:
                     out.append({"id": bid, "doc": doc, "version": v})
             return self.send_json(200, {"boards": out})
+        if path == "/api/trash":
+            return self.send_json(200, {"boards": st.list_trash()})
         m = re.match(r"^/api/board/([^/]+)$", path)
         if m:
             if not ID_RE.match(m.group(1)):
@@ -977,6 +1033,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if code == 409:
                 return self.send_json(409, {"error": "changed on disk", "version": v})
             return self.send_json(200, {"version": v, "files": st.last_files})
+        if path == "/api/trash":  # put a deleted board back
+            body = self.body_json()
+            key = body.get("restore") if isinstance(body, dict) else None
+            if not isinstance(key, str):
+                raise ValueError("expected {restore: key}")
+            code, out = st.restore_board(key)
+            return self.send_json(code, {"id": out} if code == 200 else {"error": out})
         if path == "/api/report":
             body = self.body_json()
             name = slug(body.get("name") if isinstance(body, dict) else "", 80)
@@ -1001,7 +1064,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 if not ID_RE.match(m.group(1)):
                     return self.send_json(400, {"error": "bad board id"})
                 code, v = st.delete_board(m.group(1), self.headers.get("If-Match"))
-                return self.send_json(code, {"version": v} if code == 200 else {"error": "changed on disk", "version": v})
+                return self.send_json(code, {"version": None, "trash": v} if code == 200 else {"error": "changed on disk", "version": v})
         return self.send_json(404, {"error": "unknown"})
 
     def do_POST(self):

@@ -60,6 +60,21 @@ const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
   r=await call('GET','/api/board/b1');
   await call('PUT','/api/board/b1',{board:{...r.doc.board,inbox:[],people:r.doc.board.people.filter(p=>p.id!=='sam-lee')},tasks:r.doc.tasks},{'If-Match':r.version});
   await call('DELETE','/api/board/b2',null,{'If-Match':(await call('GET','/api/board/b2')).version});
+  /* deleted boards: list, restore, and everything a restore has to refuse */
+  await call('GET','/api/trash');
+  r=await call('GET','/api/trash');const key=r.boards[0].key;
+  for(const k of ['nope','../boards/work-stuff',key+'/../../../boards/work-stuff','/etc','','__proto__'])await call('PUT','/api/trash',{restore:k});
+  await call('PUT','/api/trash',{restore:5});await call('PUT','/api/trash',[key]);
+  await call('PUT','/api/trash',{restore:key});await call('PUT','/api/trash',{restore:key});
+  await call('GET','/api/board/b2');
+  /* the same board, or one of its cards, is already here: say no. a taken folder name: use the next one */
+  const old={'same':'id: b1\nname: old copy','cards':'id: b9\nname: "has: a live card"','work-stuff':'id: b8\nname: twin','noid':'name: no id','broken':null};
+  for(const d of [A,B])for(const [n,t] of Object.entries(old)){const f=path.join(d,'trash/2026-01-02/board-'+n);fs.mkdirSync(path.join(f,'cards'),{recursive:true});fs.writeFileSync(path.join(f,'board.md'),t===null?'---\nno end':`---\n${t}\n---\n`);
+   if(n==='cards')fs.writeFileSync(path.join(f,'cards/x--t1.md'),'---\nid: t1\ntitle: x\n---\n')}
+  for(const d of [A,B]){fs.mkdirSync(path.join(d,'trash/not-a-day/board-x'),{recursive:true});fs.writeFileSync(path.join(d,'trash/not-a-day/board-x/board.md'),'---\nid: bx\n---\n');fs.mkdirSync(path.join(d,'trash/2026-01-02/board-empty'),{recursive:true})}
+  r=await call('GET','/api/trash');check(r.boards.length===5,'trash lists 5 boards: '+JSON.stringify(r.boards));
+  for(const [n,want] of [['same','error'],['cards','error'],['work-stuff','id'],['noid','id'],['broken','id'],['empty','error']]){const x=await call('PUT','/api/trash',{restore:'2026-01-02/board-'+n});check(want in x,`restore ${n}: ${JSON.stringify(x)}`)}
+  await call('GET','/api/boards');
   await call('PUT','/api/board/bad id',{board:{},tasks:[]});await call('PUT','/api/board/b1',[1]);
   await call('GET','/api/versions');
   const ta=tree(A),tb=tree(B);

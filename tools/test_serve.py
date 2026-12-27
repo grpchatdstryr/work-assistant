@@ -83,6 +83,17 @@ try:
     st.cache.clear()
     order = [t["title"] for t in sorted(st.load_board("b1")[0]["tasks"], key=lambda t: t["rank"])]
     check(order == ["from ai", "older ai", "old a", "old b"], "unranked cards go on top, newest first: %r" % order)
+    # a deleted board goes to trash/ and comes back whole, never over another board, never from outside trash/
+    os.makedirs(os.path.join(tmp, "boards", "work-q1", "reports"))
+    open(os.path.join(tmp, "boards", "work-q1", "reports", "r.md"), "w").close()
+    code, key = st.delete_board("b1", None)
+    check(code == 200 and "b1" not in st.folders() and [b["key"] for b in st.list_trash()] == [key], "deleted board is listed")
+    st.save_board("b2", {"name": "Work Q1"}, [{"id": "z", "title": "keep me"}], None)
+    check(st.restore_board(key) == (200, "b1") and st.list_trash() == [], "board comes back")
+    check(os.path.isfile(os.path.join(tmp, "boards", "work-q1-2", "reports", "r.md")), "with every file in it")
+    check(st.load_board("b2")[0]["tasks"][0]["title"] == "keep me", "the board that took its name is untouched")
+    for bad in ("", "..", "../boards/work-q1", key, "/etc", key + "/../../../boards/work-q1"):
+        check(st.restore_board(bad)[0] == 404, "restore refuses %r" % bad)
 finally:
     shutil.rmtree(tmp)
 

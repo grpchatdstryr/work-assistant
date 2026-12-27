@@ -8,10 +8,10 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 `planned` = decided, coming · `idea` = maybe, needs thought · done items move to **shipped**.
 
 ## today
-- **version and updates in the menu (mac app).** the logo menu shows the version you're on, with "check for updates" next to it.
+- **version and updates in the menu (mac app).** the last line of the logo menu: "check for updates", with the version you're on.
 - **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV". still a normal link, and it works offline.
-- **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the app with a restore button. the delete popup stops saying "for good".
-- **fix: "update now" restarts the app by itself.** today you have to quit and open it again.
+- **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the board menu with a restore button. the delete popup stops saying "for good".
+- **fix: "update now" finishes in one go.** it installs exactly the version it showed you, restarts, and then says which version you're on.
 - **fix: no blue flash.** in the browser, a refresh shows your board's colors right away.
 
 ## planned

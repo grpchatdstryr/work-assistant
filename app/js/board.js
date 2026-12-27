@@ -70,10 +70,16 @@ function demoBoards(){if(S.ro)return;const d=n=>isoD(addD(today0(),n)),day=864e5
   ['done','open work assistant for the first time',{...isNew,doneAt:now,summary:'look, one done already.'}]],
   ids=>({people:[{id:'sam',name:'Sam',role:'example person'}],today:[ids[0],ids[START],ids[6]],tagStyle:{start:{c:'green',i:'rocket'},tips:{c:'purple',i:'sparkles'}}}));
  S.cur=demo;render();toast('welcome! "start fresh" in board settings clears these boards any time.')}
-/* start fresh: delete the demo boards and their tasks, with undo. real boards are never touched. */
-function demoClear(){if(S.ro)return;const bs=boards().filter(b=>b.demo);if(!bs.length)return;const ts=bs.flatMap(b=>allTasksOf(b.id));
+/* delete boards and their cards, with undo. with files on disk the folder moves to trash/, and undo moves that same folder back,
+ so nothing in it is lost. in the browser there is no trash, so undo puts back what was on screen. */
+function boardsGone(bs,said){const ts=bs.flatMap(b=>allTasksOf(b.id)),was=S.cur;bs.forEach(b=>{if(STORE===ServerStore)delete ServerStore.gone[b.id]});
  ts.forEach(t=>drop('t',t.id));bs.forEach(b=>drop('b',b.id));S.cur=(boards()[0]||{}).id||null;render();
- toast('demo cleared',()=>{bs.forEach(b=>put('b',b));ts.forEach(t=>put('t',{...t,_imp:1}));S.cur=bs[0].id;render()})}
+ toast(said,async()=>{for(const b of bs){let ok=false;
+   if(STORE===ServerStore){const q=ServerStore.q[b.id];try{await (q&&q.p)}catch(e){}const k=ServerStore.gone[b.id];if(k)try{await ServerStore.restore(k);ok=true}catch(e){toast('could not undo: '+e.message);continue}}
+   if(!ok){put('b',b);ts.filter(t=>t.board===b.id).forEach(t=>put('t',{...t,_imp:1}))}}
+  if(S.boards.has(was))S.cur=was;render()})}
+/* start fresh: delete the demo boards and their tasks, with undo. real boards are never touched. */
+function demoClear(){if(S.ro)return;const bs=boards().filter(b=>b.demo);if(bs.length)boardsGone(bs,'demo cleared')}
 function render(){
  if(D&&D.on){D.pend=true;return}
  sharedMove();pplPanel();
@@ -203,19 +209,28 @@ function boardMenu(on,keep){const m=$('#bmm'),btn=$('#bmb');
  const b=cur(),ck='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
  const dot=x=>`<i class="bdot" style="background:${THEMES[thOf(x)].acc}"></i>`;
  m.innerHTML=`<p class="mh">boards</p>${boards().map(x=>`<button type="button" role="menuitemradio" aria-checked="${!!b&&x.id===b.id}" data-bsw="${esc(x.id)}">${dot(x)}<span>${esc(x.name)}</span>${b&&x.id===b.id?ck:''}</button>`).join('')||'<p class="mh">no boards yet</p>'}
- <hr><button type="button" role="menuitem" data-bact="new">${mi('plus')}<span>new board</span></button>${b?`<button type="button" role="menuitem" data-bact="review">${mi('review')}<span>weekly review</span>${rvDue(b)?'<span class="n">due</span>':''}</button><button type="button" role="menuitem" data-bact="archive">${mi('arch')}<span>archive</span><span class="n">${allTasksOf(b.id).filter(isArch).length}</span></button><button type="button" role="menuitem" data-bact="settings">${mi('gear')}<span>board settings</span></button>`:''}`;
+ <hr><button type="button" role="menuitem" data-bact="new">${mi('plus')}<span>new board</span></button>${STORE===ServerStore&&ServerStore.nTrash?`<button type="button" role="menuitem" data-bact="trash">${mi('fresh')}<span>deleted boards</span><span class="n">${ServerStore.nTrash}</span></button>`:''}${b?`<button type="button" role="menuitem" data-bact="review">${mi('review')}<span>weekly review</span>${rvDue(b)?'<span class="n">due</span>':''}</button><button type="button" role="menuitem" data-bact="archive">${mi('arch')}<span>archive</span><span class="n">${allTasksOf(b.id).filter(isArch).length}</span></button><button type="button" role="menuitem" data-bact="settings">${mi('gear')}<span>board settings</span></button>`:''}`;
  m.hidden=false;btn.setAttribute('aria-expanded','true');if(!keep){const f=m.querySelector('[aria-checked=true]')||m.querySelector('button');f&&f.focus()}}
 $('#bmb').onclick=e=>{e.stopPropagation();boardMenu($('#bmm').hidden)};
 $('#bmm').addEventListener('click',e=>{const x=e.target.closest('button');if(!x)return;e.stopPropagation();
  boardMenu(false);
  if(x.dataset.bsw){S.cur=x.dataset.bsw;F.t='';render();return}
- const a=x.dataset.bact;if(a==='new')boardDlg(null);else if(a==='rename')boardDlg(cur());else if(a==='export')$('#exp').click();else if(a==='import')$('#imp').click();else if(a==='delete')delBoardDlg(cur());else if(a==='archive')archiveDlg();else if(a==='review')reviewDlg();else if(a==='theme')themesDlg();else if(a==='tags')tagsOpen();else if(a==='desc'){boardMenu(false);boardDlg(cur());setTimeout(()=>{const d=$('#bdesc');d&&d.focus()},50)}else if(a==='hbl')hcToggle('all');else if(a==='demox')demoClear();else if(a==='settings')bsDlg(cur())});
+ const a=x.dataset.bact;if(a==='new')boardDlg(null);else if(a==='trash')trashDlg();else if(a==='rename')boardDlg(cur());else if(a==='export')$('#exp').click();else if(a==='import')$('#imp').click();else if(a==='delete')delBoardDlg(cur());else if(a==='archive')archiveDlg();else if(a==='review')reviewDlg();else if(a==='theme')themesDlg();else if(a==='tags')tagsOpen();else if(a==='desc'){boardMenu(false);boardDlg(cur());setTimeout(()=>{const d=$('#bdesc');d&&d.focus()},50)}else if(a==='hbl')hcToggle('all');else if(a==='demox')demoClear();else if(a==='settings')bsDlg(cur())});
 $('#bmm').addEventListener('keydown',e=>{if(menuKeys($('#bmm'),e))return;
  if(e.key==='Escape'){e.stopPropagation();boardMenu(false);$('#bmb').focus()}else if(e.key==='Tab')boardMenu(false)});
 document.addEventListener('click',e=>{if(!$('#bmm').hidden&&!e.target.closest('.bm'))boardMenu(false)});
 function delBoardDlg(b){if(!b)return;const n=allTasksOf(b.id).length;
- open(`<h2>delete "${esc(b.name)}"?</h2><p class="sm">this deletes the board and its ${n} task${n===1?'':'s'} for good. export the board first if you want a backup.</p>${bar('',`${xBtn('dx','cancel',' data-safe')}<button type="button" id="dok" class="fb del">delete board</button>`)}`,'sm');
- $('#dx').onclick=close;$('#dok').onclick=()=>{close();allTasksOf(b.id).forEach(t=>drop('t',t.id));drop('b',b.id);S.cur=null;toast('board deleted')}}
+ open(`<h2>delete "${esc(b.name)}"?</h2><p class="sm">${STORE===ServerStore?`the board and its ${n} task${n===1?'':'s'} move to the trash folder. get them back any time: board menu, deleted boards.`:`this deletes the board and its ${n} task${n===1?'':'s'}. you can undo right after, but this browser keeps no trash. export the board first if you want a backup.`}</p>${bar('',`${xBtn('dx','cancel',' data-safe')}<button type="button" id="dok" class="fb del">delete board</button>`)}`,'sm');
+ $('#dx').onclick=close;$('#dok').onclick=()=>{close();boardsGone([S.boards.get(b.id)||b],'board deleted')}}
+/* deleted boards: what waits in trash/, newest first, each with a restore button. only when boards are files on disk */
+async function trashDlg(){if(STORE!==ServerStore)return;let l;try{l=await ServerStore.trash()}catch(e){toast('could not read the trash: '+e.message);return}
+ open(`<h2>deleted boards</h2><p class="tlx">deleting a board only moves its folder to trash/ in your data folder. restore puts the board back with all its cards.</p>
+ ${l.length?`<ul class="ibl">${l.map(x=>`<li><div><div class="ibt">${esc(x.name)}</div><div class="tlx">deleted ${esc(fmtD(x.day)||x.day)} · ${x.cards} card${x.cards===1?'':'s'}</div></div><button type="button" data-tr="${esc(x.key)}" aria-label="restore ${esc(x.name)}">restore</button></li>`).join('')}</ul>`:'<p class="tdempty">no deleted boards.</p>'}
+ ${bar('',xBtn('trx'))}`);
+ $('#trx').onclick=close;
+ $('#dlg').querySelectorAll('[data-tr]').forEach(x=>x.onclick=async()=>{x.disabled=true;
+  try{const id=await ServerStore.restore(x.dataset.tr);S.cur=id;F.t='';close();render();toast('board is back: '+((S.boards.get(id)||{}).name||''))}
+  catch(e){x.disabled=false;toast('not restored: '+e.message)}})}
 $('#tnew').onclick=()=>qaDlg();
 document.addEventListener('keydown',e=>{if((e.key!=='n'&&e.key!=='N')||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]')||!cur()||S.ro)return;e.preventDefault();qaDlg()});
 $('#qx').onclick=e=>{e.preventDefault();e.stopPropagation();$('#fclr').click();if(TOUCH())$('#q').blur()};
