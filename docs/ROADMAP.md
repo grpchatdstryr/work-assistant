@@ -13,6 +13,9 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the board menu with a restore button. the delete popup stops saying "for good".
 - **fix: "update now" finishes in one go.** it installs exactly the version it showed you, restarts, and then says which version you're on.
 - **fix: no blue flash.** in the browser, a refresh shows your board's colors right away.
+- **fix: you and an AI on the same card.** both changes stay, also when the card is open while the AI writes to it. same field at the same moment? yours wins.
+- **fix: nothing typed gets lost.** ticking a checklist box no longer makes other unsaved text look saved. a save that fails (server stopped) is tried again until it works. long notes survive export and import. deleting a card from its editor has an undo.
+- **safer in the browser.** the page only runs its own files and can't be shown inside another site.
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.

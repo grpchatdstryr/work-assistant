@@ -34,11 +34,19 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
  gone:{},nTrash:0,
  async trash(){const l=(await sapi('api/trash')).boards;this.nTrash=l.length;return l},
  async restore(key){this.busy++;try{const {id}=await sapi('api/trash',{method:'PUT',body:JSON.stringify({restore:key})});this.nTrash=Math.max(0,this.nTrash-1);this.load({...await sapi(bUrl(id)),id});return id}finally{this.busy--}},
- /* put one board file's content into S. cards changed here and not yet written stay as they are */
+ /* the last version of each card and board seen on disk. when you and an AI change the same one at the same moment, each field
+  is compared with it: what only they changed is taken over, what you changed stays yours */
+ base:new Map(),
+ merge(mine,was,theirs){if(!mine||!was)return mine||theirs;const j=JSON.stringify,out={...mine};
+  for(const k of new Set([...Object.keys(was),...Object.keys(theirs)]))if(j(theirs[k])!==j(was[k])&&j(mine[k])===j(was[k])){if(theirs[k]===undefined)delete out[k];else out[k]=theirs[k]}return out},
+ /* put one board file's content into S. changes made here and not yet written are kept, on top of what is in the file */
  apply(bid,doc){const keep=this.chg[bid]||new Set();
-  if(!keep.has('b')){if(doc&&doc.board&&typeof doc.board==='object'){const {folder,...b}=doc.board;if(folder)FILES.set('b:'+bid,folder);S.boards.set(bid,{...b,id:bid})}else S.boards.delete(bid)}
+  if(!keep.has('b')){if(doc&&doc.board&&typeof doc.board==='object'){const {folder,...b}=doc.board,x={...b,id:bid};if(folder)FILES.set('b:'+bid,folder);S.boards.set(bid,x);this.base.set('b:'+bid,x)}else S.boards.delete(bid)}
+  else if(doc&&doc.board&&S.boards.has(bid)){const {folder,...b}=doc.board,x={...b,id:bid},k='b:'+bid;S.boards.set(bid,this.merge(S.boards.get(bid),this.base.get(k),x));this.base.set(k,x)}
   [...S.tasks.values()].forEach(t=>{if(t.board===bid&&!keep.has(t.id)){S.tasks.delete(t.id);this.tb.delete(t.id)}});
-  (doc&&Array.isArray(doc.tasks)?doc.tasks:[]).forEach(x=>{if(!x||typeof x.id!=='string'||!x.id||keep.has(x.id))return;const {file,...t}=x;if(file)FILES.set(t.id,file);S.tasks.set(t.id,{...t,board:bid});this.tb.set(t.id,bid)});
+  (doc&&Array.isArray(doc.tasks)?doc.tasks:[]).forEach(x=>{if(!x||typeof x.id!=='string'||!x.id)return;const {file,...r}=x,t={...r,board:bid},m=S.tasks.get(t.id);
+   if(keep.has(t.id)){if(m&&m.board===bid)S.tasks.set(t.id,this.merge(m,this.base.get(t.id),t));this.base.set(t.id,t);return}
+   if(file)FILES.set(t.id,file);S.tasks.set(t.id,t);this.base.set(t.id,t);this.tb.set(t.id,bid)});
   this.warn(bid,doc&&doc.warnings)},
  /* a card file the server could not read is skipped, not lost: say so until it is fixed */
  warns:{},
@@ -69,7 +77,7 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
   try{
    if(!board&&!tasks.length){if(this.ver[bid]){const d=await sapi(bUrl(bid),{method:'DELETE',headers:{'If-Match':this.ver[bid]}});if(d.trash){this.gone[bid]=d.trash;this.nTrash++}}delete this.ver[bid]}
    else if(!board){sent.forEach(x=>this.chg[bid].add(x))}/* board is being deleted and its cards are still leaving. the last one deletes the file */
-   else{const d=await sapi(bUrl(bid),{method:'PUT',headers:{'If-Match':this.ver[bid]||'none'},body:JSON.stringify({board,tasks})});this.ver[bid]=d.version;
+   else{const d=await sapi(bUrl(bid),{method:'PUT',headers:{'If-Match':this.ver[bid]||'none'},body:JSON.stringify({board,tasks})});this.ver[bid]=d.version;this.base.set('b:'+bid,board);tasks.forEach(t=>this.base.set(t.id,t));
     if(d.files){FILES.set('b:'+bid,d.files.board);Object.entries(d.files.cards||{}).forEach(([k,v])=>FILES.set(k,v))}}
    if(/^not saved/.test(S.err)){S.err='';render()}
   }catch(e){
@@ -77,11 +85,14 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
    if(e.code!=='conflict'||tries>=3)throw e;
    /* the file changed on disk (you or an AI edited it): take the file, put this change on top, write again */
    let d=null;try{d=await sapi(bUrl(bid))}catch(x){}
-   if(d){if(d.doc&&d.doc.error){this.load({...d,id:bid});throw new Error(this.badMsg(bid))}this.apply(bid,d.doc);this.ver[bid]=d.version}else delete this.ver[bid];
+   if(d){if(d.doc&&d.doc.error){this.load({...d,id:bid});throw new Error(this.badMsg(bid))}this.apply(bid,d.doc);this.ver[bid]=d.version;
+    if(!S.boards.has(bid))[...S.tasks.values()].forEach(t=>{if(t.board===bid)S.tasks.delete(t.id)})/* you deleted the board: a card added to it meanwhile goes to the trash with it */}else delete this.ver[bid];
    render();return this.write(bid,tries+1)
   }finally{this.busy--}},
  /* pick up edits made to the files outside the app */
- async poll(){const pend=()=>this.busy||Object.values(this.q).some(q=>q.w)||Object.values(this.chg).some(s=>s.size);if(this.polling||pend())return;this.polling=1;
+ async poll(){const wait=()=>Object.keys(this.chg).filter(b=>this.chg[b].size&&!this.bad[b]),act=()=>this.busy||Object.values(this.q).some(q=>q.w),pend=()=>act()||wait().length;
+  if(!act())wait().forEach(b=>this.sched(b).catch(()=>{}));/* a save that failed (server stopped, folder away) is tried again until it works */
+  if(this.polling||pend())return;this.polling=1;
   try{const v=await sapi('api/versions');let ch=0,n=0;
    for(const [bid,vv] of Object.entries(v.boards||{})){if(this.ver[bid]===vv)continue;let d=null;try{d=await sapi(bUrl(bid))}catch(e){}if(!d||pend())continue;this.load({...d,id:bid});ch=1;n++}
    for(const bid of Object.keys(this.ver))if(!(bid in (v.boards||{}))&&!pend()){this.apply(bid,null);delete this.ver[bid];this.setBad(bid,false);ch=1}

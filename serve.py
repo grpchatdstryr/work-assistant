@@ -45,6 +45,11 @@ ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 MAX_BODY = 8 * 1024 * 1024  # 8 MB per request is plenty for a board
 MARK = "X-Work-Assistant"
+# what the page may load: its own files only, nothing from the web, and no other page may show it in a frame.
+# the same rules as the desktop app (src-tauri/tauri.conf.json)
+CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+       "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
+       "frame-src 'none'; frame-ancestors 'none'")
 LOCK = threading.Lock()  # one write at a time
 
 COLUMNS = ["backlog", "ready", "progress", "blocked", "review", "done"]
@@ -914,6 +919,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", CSP)
+        self.send_header("X-Frame-Options", "DENY")
+        if not getattr(self, "path", "").startswith("/api/"):
+            self.send_header("Cache-Control", "no-cache")  # ask again each time, so a git pull never mixes old and new files
         super().end_headers()
 
     def log_message(self, fmt, *args):

@@ -15,6 +15,7 @@ work assistant is built to be boring and safe to run at work. what it does and d
 - **writes only from the app.** every write needs a custom header and a json body, and a web page from any other site is refused. a random site you visit can't change your files.
 - **writes stay inside `data/`.** board, card, person and inbox ids are checked against a short safe pattern, file names are made from safe characters only, and report names are cleaned, so no request can write outside the folder.
 - **not served:** `data/` itself, `serve.py`, dot files and folders (like `.git` and `.env`), and folder listings.
+- **locked-down page.** the browser is told to run only the app's own files, load nothing from the web, and never show the app inside another site's page.
 - **never half-written files.** each file is written to a temp file and swapped in.
 - **nothing is lost by accident.** deleted cards and boards go to `data/trash/`. the app can put a board back: only one that is listed in the trash, and never on top of a board you have. files the app can't read are skipped and named, never overwritten.
 - **out of git.** `data/` is in `.gitignore`, so your boards, people and reports are never pushed.

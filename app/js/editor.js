@@ -158,7 +158,7 @@ function mdEditAt(ta,v,e){const pos=mdCaret(ta,v,e),y0=e?e.clientY:null;v.hidden
 function mdWire(tid){['t-goal','t-done','t-review'].forEach(id=>{const ta=document.getElementById(id);if(!ta)return;const v=document.createElement('div');v.className='mdv';v.tabIndex=0;v.setAttribute('role','button');v.setAttribute('aria-label','formatted text, click to edit');ta.after(v);
   const show=()=>{if(!ta.value.trim()){v.hidden=true;ta.hidden=false;return}v.innerHTML=mdHtml(ta.value);v.hidden=false;ta.hidden=true};
   const edit=e=>mdEditAt(ta,v,e);
-  v.addEventListener('click',e=>{if(e.target.closest('a'))return;const cb=e.target.closest('input[data-ln]');if(cb){ta.value=mdToggle(ta.value,+cb.dataset.ln);show();const field={'t-goal':'goal','t-done':'done','t-review':'review'}[id],t=tid&&S.tasks.get(tid);if(t&&!S.ro)put('t',{...t,[field]:ta.value});RESNAP&&RESNAP();return}e.preventDefault();edit(e)});
+  v.addEventListener('click',e=>{if(e.target.closest('a'))return;const cb=e.target.closest('input[data-ln]');if(cb){ta.value=mdToggle(ta.value,+cb.dataset.ln);show();const field={'t-goal':'goal','t-done':'done','t-review':'review'}[id],t=tid&&S.tasks.get(tid);if(t&&!S.ro){put('t',{...t,[field]:ta.value});RESNAP&&RESNAP(field)}return}e.preventDefault();edit(e)});
   v.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target===v){e.preventDefault();edit()}});
   ta.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==ta&&document.contains(ta))show()},80));show()})}
 function taskDlg(id,pre,back){
@@ -210,7 +210,9 @@ function taskDlg(id,pre,back){
  {const bx=$('#dlg .box'),tone=()=>{const c=k=>$(k).checked,v=c('#t-later')?'later':c('#t-stale')?'stale':c('#t-high')?'hi':c('#t-med')?'md':c('#t-low')?'lo':'';bx.dataset.tone=v};document.querySelectorAll('#dlg .togs input').forEach(x=>x.addEventListener('change',tone));tone()}
  document.querySelectorAll('#dlg [data-eg]').forEach(x=>x.onclick=()=>{const v=x.classList.contains('on')?'':x.dataset.eg;$('#t-energy').value=v;document.querySelectorAll('#dlg [data-eg]').forEach(y=>{const on=y.dataset.eg===v;y.classList.toggle('on',on);y.setAttribute('aria-checked',on)})});
  $('#tx').onclick=()=>tryClose();
- {const snap=()=>JSON.stringify(read())+$('#t-today').checked;let s0=snap();DIRTY=()=>snap()!==s0;RESNAP=()=>{s0=snap()}}
+ /* what you changed since the popup opened. only that is saved, so something an AI wrote on the card meanwhile stays */
+ const v0=read(),td0=$('#t-today').checked,diff=v=>Object.fromEntries(Object.entries(v).filter(([k,x])=>JSON.stringify(x)!==JSON.stringify(v0[k])));
+ DIRTY=()=>Object.keys(diff(read())).length>0||$('#t-today').checked!==td0;RESNAP=f=>{v0[f]=read()[f]};
  {const g=()=>document.querySelectorAll('#dlg textarea[id]').forEach(taGrow);g();requestAnimationFrame(g)}
  mdWire(id);clWire(['t-summary','t-why','t-next','t-blockers']);
  {const x=$('#t-x'),xs=$('#t-xs'),sum=()=>{const f=[[$('#t-done').value.trim(),'done when'],[$('#t-review').value.trim(),'review'],...(document.body.classList.contains('no-own')?[]:[[$('#t-from').value!=='Lead'||$('#t-to').value!=='Unassigned','handoff']])].filter(a=>a[0]).map(a=>a[1]);xs.textContent=f.length?f.join(' · '):''};
@@ -219,13 +221,13 @@ function taskDlg(id,pre,back){
  $('#t-status').addEventListener('change',()=>{const bl=$('#t-blk');if($('#t-status').value==='blocked'&&bl.hidden){bl.hidden=false;$('#t-blockers').focus()}});
  $('#tcopy').onclick=async()=>{const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}
   const txt=handoff({...t,...v},b);try{await navigator.clipboard.writeText(txt);toast(document.body.classList.contains('no-own')||v.to==='Unassigned'?'copied. paste it in a chat, an email or an AI':'copied. paste it to '+v.to.toLowerCase())}catch(e){$('#terr').textContent='copy was blocked. select and copy this:';const p=document.createElement('textarea');p.rows=8;p.value=txt;$('#terr').after(p);p.select()}};
- $('#tf').onsubmit=e=>{e.preventDefault();if(id&&DIRTY&&!DIRTY()){close();return}const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}v.people=pplIds([...v.people,...atIds(CLKEYS.map(k=>v[k]).join('\n'),b.id).filter(i=>!atWas.includes(i)&&!tf._at.has(i))],b);
-  if(id){const moved=v.status!==t.status;NOBLK=true;put('t',{...t,...v,...(moved?{rank:rankAt(inCol(b.id,v.status),inCol(b.id,v.status).length)}:{})});NOBLK=false}
+ $('#tf').onsubmit=e=>{e.preventDefault();if(id&&DIRTY&&!DIRTY()){close();return}const v=read();if(!v.title){$('#terr').textContent='add a title first.';return}const c=diff(v),named=atIds(CLKEYS.map(k=>v[k]).join('\n'),b.id).filter(i=>!atWas.includes(i)&&!tf._at.has(i));if(!id||c.people||named.length)c.people=v.people=pplIds([...v.people,...named],b);
+  if(id){const moved='status' in c;NOBLK=true;put('t',{...(S.tasks.get(id)||t),...c,...(moved?{rank:rankAt(inCol(b.id,v.status),inCol(b.id,v.status).length)}:{})});NOBLK=false}
   const want=$('#t-today').checked;let tid=id;
   if(!id){tid=nid('t');const cs=inCol(b.id,v.status);put('t',{id:tid,board:b.id,...v,rank:rankAt(cs,0)});if(pre&&pre.inbox){const bb=S.boards.get(b.id)||b;inboxSet(bb,inboxOf(bb).filter(x=>x.id!==pre.inbox))}}
   const l=todayIds(S.boards.get(b.id)||b);if(want!==l.includes(tid))setToday(b,want?[...l,tid]:l.filter(x=>x!==tid));close()};
  if(id)$('#tarc').onclick=()=>{close();isArch(t)?restoreTask(t):archiveTask(t)};
- if(id)$('#tdel').onclick=()=>{const x=$('#tdel');if(!x.dataset.sure){x.dataset.sure=1;x.lastChild.textContent='tap again to delete';x.classList.add('sure');return}close();drop('t',id);toast('task deleted')};
+ if(id)$('#tdel').onclick=()=>{const x=$('#tdel');if(!x.dataset.sure){x.dataset.sure=1;x.lastChild.textContent='tap again to delete';x.classList.add('sure');return}close();deleteTask(S.tasks.get(id)||t)};
 }
 /* the row of buttons at the bottom of an editor: quiet ones on the left, cancel and save on the right */
 /* tags and people in the card editor: pills you can remove, a box to add one, suggestions while you type.
@@ -306,17 +308,18 @@ $('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;
  <p class="sm">add keeps every current task. replace deletes the ${have} current tasks first, so export a backup before you use it.</p>
  ${bar(`<button type="button" id="irep" class="fb del" ${have?'':'hidden'}>replace</button>`,`${xBtn('ix','cancel',' data-safe')}<button type="button" id="iadd" class="go fb">add ${list.length} tasks</button>`)}`,'sm');
  $('#ix').onclick=close;
- const run=async rep=>{close();if(rep)for(const t of allTasksOf(b.id))await drop('t',t.id);
+ const run=async rep=>{close();const w=[];/* the writes, sent together: one save, not one per card */if(rep)for(const t of allTasksOf(b.id))w.push(drop('t',t.id));
   /* people in the file: match by id or name, add the ones you don't have yet */
-  const pmap={};(Array.isArray(d.people)?d.people.slice(0,500):[]).forEach(x=>{if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name.trim())return;const have=pplGet(x.id,b)||pplGet(x.name,b);if(have){pmap[x.id]=have.id;return}const np={id:pplNewId(x.name,b),name:x.name.trim().slice(0,80),role:typeof x.role==='string'?x.role.slice(0,160):'',notes:typeof x.notes==='string'?x.notes.slice(0,4000):''};pplPut(b,np);pmap[x.id]=np.id});
+  const pmap={};(Array.isArray(d.people)?d.people.slice(0,500):[]).forEach(x=>{if(!x||typeof x!=='object'||typeof x.name!=='string'||!x.name.trim())return;const have=pplGet(x.id,b)||pplGet(x.name,b);if(have){pmap[x.id]=have.id;return}const np={id:pplNewId(x.name,b),name:x.name.trim().slice(0,80),role:typeof x.role==='string'?x.role.slice(0,160):'',notes:typeof x.notes==='string'?x.notes.slice(0,1e5):''};pplPut(b,np);pmap[x.id]=np.id});
   list.forEach(t=>{t.people=pplIds(t.people.map(k=>pmap[k]||k),b)});
   /* imported cards get new ids, so links between them are pointed at the new ones */
   const byRaw={},idm={};list.forEach(t=>{byRaw[t._i]=nid('t')+t._i.toString(36);if(t._id)idm[t._id]=byRaw[t._i]});
   const relink=s=>s.replace(/\[\[([^\[\]|\n]{1,120})(?=\||\]\])/g,(m,k)=>Object.hasOwn(idm,k)?'[['+idm[k]:m).replace(/t[a-z0-9]{9,15}/g,k=>Object.hasOwn(idm,k)?idm[k]:k).replace(/(^|[^\w.@\/\-])@([\w\-]*[A-Za-z0-9])/g,(m,a,k)=>Object.hasOwn(pmap,k)?a+'@'+pmap[k]:m);
-  for(const {_i,_id,...t} of list){const cs=inCol(b.id,t.status),nidv=byRaw[_i];CLKEYS.forEach(k=>{t[k]=relink(t[k]||'')});await put('t',{...t,_imp:1,id:nidv,board:b.id,rank:rankAt(cs,cs.length)})}
+  for(const {_i,_id,...t} of list){const cs=inCol(b.id,t.status),nidv=byRaw[_i];CLKEYS.forEach(k=>{t[k]=relink(t[k]||'')});w.push(put('t',{...t,_imp:1,id:nidv,board:b.id,rank:rankAt(cs,cs.length)}))}
+  await Promise.all(w);
   const ti=Array.isArray(d.today)?d.today.filter(i=>Number.isInteger(i)&&byRaw[i]).map(i=>byRaw[i]):[];
   if(ti.length||rep){const bb=S.boards.get(b.id)||b;setToday(bb,[...(rep?[]:todayIds(bb)),...ti])}
-  const inb=Array.isArray(d.inbox)?d.inbox.slice(0,500).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:nid('i'),text:x.text.slice(0,300),at:Number.isFinite(x.at)?x.at:Date.now()})):[];
+  const inb=Array.isArray(d.inbox)?d.inbox.slice(0,500).filter(x=>x&&typeof x.text==='string'&&x.text.trim()).map(x=>({id:nid('i'),text:x.text.slice(0,2000),at:Number.isFinite(x.at)?x.at:Date.now()})):[];
   if(d.tagStyle&&typeof d.tagStyle==='object'){const ts={};for(const [g,m] of Object.entries(d.tagStyle)){if(!m||typeof m!=='object'||/^(__proto__|constructor|prototype)$/.test(g))continue;const x={};if(TCOL.includes(m.c))x.c=m.c;if(typeof m.i==='string'&&Object.hasOwn(LUCIDE,m.i))x.i=m.i;if(typeof m.d==='string'&&m.d.trim())x.d=m.d.trim().slice(0,120);if(Object.keys(x).length)ts[String(g).toLowerCase().slice(0,40)]=x}
    if(Object.keys(ts).length){const bb=S.boards.get(b.id)||b;await put('b',{...bb,tagStyle:{...(bb.tagStyle||{}),...ts}})}}
   {const th=d.board&&typeof d.board.theme==='string'&&Object.hasOwn(THEMES,d.board.theme)?d.board.theme:'';const bb=S.boards.get(b.id)||b;if(th&&!bb.theme)await put('b',{...bb,theme:th})}
@@ -332,7 +335,7 @@ function parseImport(d){
  const old={backlog:'backlog',doing:'progress',test:'review',done:'done'};
  const st=s=>CN[s]?s:(old[s]||(COLS.find(c=>c[1]===s)||[])[0]||'backlog');
  const ow=o=>OWNERS.includes(o)?o:'Unassigned';
- const str=v=>typeof v==='string'?v.slice(0,4000):'';
+ const str=v=>typeof v==='string'?v.slice(0,1e5):'';/* a backup has to come back whole, long notes too */
  let raw=[];
  if(Array.isArray(d?.tasks))raw=d.tasks;
  else if(Array.isArray(d?.cards))raw=d.cards.map(c=>({title:c.title,status:c.col,goal:c.note,tags:c.tag?[c.tag]:[]}));
