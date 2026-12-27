@@ -1,43 +1,46 @@
 # roadmap
 
-where work assistant is going. features only. nothing here is a promise or a date.
+where work assistant is going, and the one list of what to build. the owner adds ideas here, and AI helpers read it before they build.
+nothing here is a promise or a date.
 ideas and votes welcome in issues. the app's **roadmap** demo board shows the short version.
 
 **status:** `today` = in the current daily batch (branch `claude/daily`, merged at the end of the day) ·
 `planned` = decided, coming · `idea` = maybe, needs thought · done items move to **shipped**.
 
 ## today
-- **card id in the editor.** next to "edit task". click it to copy, then point an AI at that card.
-- **links between cards.** type `[[` and pick a card, or start typing its name in "blocked on". the name shows, click to open it, and a rename follows. the other card lists who links to it. good for "blocked on this" and "part of this goal". plain text in the file, same board only.
-- **@people in cards.** type `@` in any of a card's text boxes and pick someone from that board. their name shows, a click opens them, and they join the card's people by themselves. plain `@mike-jones` in the file.
-- **later.** one more pill next to today and tomorrow: "not now". the card fades to gray and never gets flagged as stale. stale got its own look, warm and dusty, so you can tell them apart.
-- **the editor shows the priority.** high turns the edge red, medium yellow, live as you click. stale and later tint the whole editor.
-- **tag and people autofill.** type a few letters, press enter or tab to take the match. in quick add too: `#tag` and `@person`.
-- **bold and italic keys.** highlight text, press ctrl/cmd + b or i. the same keys take it off.
-- **more tag colors and icons.** 16 colors, 300 icons, and icon search by meaning (type "money" or "music").
-- **one look everywhere.** every popup and menu now looks and works the same: X top right, buttons along the bottom with the blue one last, esc or a click outside closes, ctrl/cmd + enter presses the blue button, and you land back where you were. learn one, know them all.
-- **welcome board.** the first board you see now teaches the app: every card shows one feature by using it, with a small "getting started" checklist.
+- **version and updates in the menu (mac app).** the logo menu shows the version you're on, with "check for updates" next to it.
+- **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV". still a normal link, and it works offline.
+- **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the app with a restore button. the delete popup stops saying "for good".
+- **fix: "update now" restarts the app by itself.** today you have to quit and open it again.
+- **fix: no blue flash.** in the browser, a refresh shows your board's colors right away.
 
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
 - **memory for AI helpers (needs design first).** things every AI helper should know, kept as plain files in your data folder, never in the repo. ideas so far: a `memory/` folder with one `.md` per topic (about me, the tools I use, one per contract or client), a `/wa-memory` command that saves to the right file, notes about a person in that board's people file, and maybe a `memory/` per board.
-- **obsidian plugin.** use the board inside obsidian, on the same markdown files.
+- **desktop apps for everyone, in this order.** all built from the same code, all on the same markdown files, all free to use.
+  1. **mac:** out now. next: apple signing, so it opens without the "damaged" warning.
+  2. **windows:** test builds first, then the microsoft store.
+  3. **linux:** one file you download and run (AppImage).
+  4. **obsidian plugin:** a slim one, board and card editor only, in an obsidian tab, with obsidian's theme and menus. shares its core code with the app, so a fix is made once. starts when the app settles.
 - **AI-friendly cards.** a "done means" line, handoff notes and AI notes on each card, so an AI knows the rules. only you mark work done.
 - **"needs you" review lane.** a place for work an AI finished that waits on your ok.
-- **board and tag descriptions.** a line or two that says what a board or tag is for (helps people and AIs).
-- **swipe to close on phones.** pull a popup down to close it.
+- **a better archive.** looking back matters as much as the board: the same smart search as the board, grouped by time.
 - **theming editor.** make your own colors, plus a few new presets.
-- **how it works page.** one picture that shows you and your AI side by side, working from the same folder, and what each one sees.
 - **project website (workassistant.org), later.** the homepage is one line, a download button, and the welcome board right under it, live, to play with. a refresh puts it back the way it was. plus the philosophy and this roadmap.
 
 ## idea
-- **iPhone app, step 1.** the same app on iPhone, saving to its own folder on the phone.
-- **iPhone app, step 2.** sync that folder through iCloud Drive, so phone and mac share cards.
+- **how it works page (parked).** one picture that shows you and your AI side by side, working from the same folder, and what each one sees.
+- **iPhone and iPad app, step 1.** the same app, saving to its own folder on the phone.
+- **iPhone and iPad app, step 2.** sync that folder through iCloud Drive, so phone and mac share cards. the obsidian plugin may turn out to be the easier way to a phone.
 - **calendar (ICS).** read-only: see your meetings next to your tasks.
 - **someday board.** a calm place for "not now, maybe later" ideas, away from the real boards.
 - **image attachments.** drop a picture or screenshot on a card.
+- **icon and color per card.** make one card stand out, for the ones that stay a while.
+- **notes for a week.** something to remember in a certain week, that isn't a task.
+- **live markdown.** text formats while you type, like obsidian. big job, only if click to edit gets annoying.
 - **activity grid.** a little grid of days showing when work got done.
 - **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
+- **a checker for AI work.** one agent does the work, a second one checks it against the card's "done means". they go back and forth on the card, and you only get the calls that are yours.
 - **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
 - **more commands, only if they earn it.** like `/wa-week` (a short weekly review) or `/wa-inbox` (sort the quick inbox into cards).
 - **commands as a plugin.** install the `/wa-` commands from claude's or vs code's plugin list, no script needed.
@@ -50,9 +53,21 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **phone "today" screen.** a simple today view made for phones.
 - **easier first open on mac.** ad-hoc signing in the build, so right-click → Open works without the "damaged" warning.
 - **build upkeep.** bump `actions/checkout` and `actions/upload-artifact` to the newest versions (node 20 warning).
-- **windows app.** should build already, not tried yet.
 
 ## shipped
+
+### v0.2.13 (december 2026)
+- **card id in the editor.** next to "edit task". click it to copy, then point an AI at that card.
+- **links between cards.** type `[[` and pick a card, or start typing its name in "blocked on". the name shows, click to open it, and a rename follows. the other card lists who links to it. good for "blocked on this" and "part of this goal". plain text in the file, same board only.
+- **@people in cards.** type `@` in any of a card's text boxes and pick someone from that board. their name shows, a click opens them, and they join the card's people by themselves. plain `@mike-jones` in the file.
+- **later.** one more pill next to today and tomorrow: "not now". the card fades to gray and never gets flagged as stale. stale got its own look, warm and dusty, so you can tell them apart.
+- **the editor shows the priority.** high turns the edge red, medium yellow, live as you click. stale and later tint the whole editor.
+- **tag and people autofill.** type a few letters, press enter or tab to take the match. in quick add too: `#tag` and `@person`.
+- **bold and italic keys.** highlight text, press ctrl/cmd + b or i. the same keys take it off.
+- **more tag colors and icons.** 16 colors, 300 icons, and icon search by meaning (type "money" or "music").
+- **one look everywhere.** every popup and menu now looks and works the same: X top right, buttons along the bottom with the blue one last, esc or a click outside closes, ctrl/cmd + enter presses the blue button, and you land back where you were. learn one, know them all.
+- **welcome board.** the first board you see now teaches the app: every card shows one feature by using it, with a small "getting started" checklist.
+- **glass mac icon.** the icon matches the dock in the clear and tinted looks, and keeps its colors in the normal one.
 
 ### v0.2.9 (december 2026)
 - **update now (mac app).** the app checks github for a newer signed version, shows a quiet note, and updates itself with one click. also: app menu → check for updates.
@@ -81,6 +96,8 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - people on each board, linked to cards
 - "what I did" report
 - today only button
+- board and tag descriptions
+- swipe down to close popups on phones
 - smart search (tag, priority, energy, due date)
 - blocked reason
 - zoomable timeline
@@ -93,4 +110,5 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 
 <!-- for AI assistants: this file is the feature list for work assistant. when the owner asks for a feature by end of day,
 add it under "today" and build it on claude/daily. when a batch merges to main, move its items to "shipped".
-features only: no personal details, no private notes. the file is public. -->
+check this list before you suggest or build something, and keep it true: built things go to "shipped", dropped things come out.
+no personal details, no private notes. the file is public. -->

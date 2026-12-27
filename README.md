@@ -96,16 +96,14 @@ read the short version in [docs/philosophy.md](docs/philosophy.md).
 
 ## roadmap
 
-with `serve.py` the board already reads and writes a plain folder of markdown files, one file per card. next, that folder becomes a hub you and your AI agents share, with a review lane where only you mark work done.
+the full list lives in **[docs/ROADMAP.md](docs/ROADMAP.md)**. the short version:
 
-![the roadmap demo board](screenshots/roadmap-dark.png)
+- **now:** version and "check for updates" in the menu, bible links, a smoother "update now"
+- **next:** windows, linux and a slim obsidian plugin (same files everywhere), routines next to today's cards, a better archive, AI-friendly cards with a "needs you" lane, custom themes
+- **maybe later:** iphone and ipad, calendar, image attachments, repeating tasks, [a shared folder for AI agents](docs/hub-design.md) (draft, sample in [example-hub/](example-hub/))
+- **just shipped:** links between cards, @people, the "later" pill, one look for every popup, the welcome board
 
-- now, next, later: [docs/ROADMAP.md](docs/ROADMAP.md) (also the roadmap board in the app)
-- the plan: [docs/hub-design.md](docs/hub-design.md) (draft, not built yet)
-- what the files will look like: [example-hub/](example-hub/) (sample only, the app doesn't read it yet)
-- reading a real folder works today through `serve.py` (markdown files, localhost only).
-
-ideas and bugs: open an issue.
+got an idea? open an issue.
 
 ## repo layout
 
