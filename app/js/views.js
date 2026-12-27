@@ -71,7 +71,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='?'||e.metaKey||e.ctrlKey||e.
 /* dark mode themes, one per board. light mode keeps one look */
 const THEMES={"neutral": {"bg": "#18191a", "card": "#2e2f31", "acc": "#d4d7dc"}, "blue": {"bg": "#0a1628", "card": "#172c48", "acc": "#6aa6ff"}, "brown": {"bg": "#1d1915", "card": "#352f2a", "acc": "#d2bfa8"}, "purple": {"bg": "#16131f", "card": "#2b253a", "acc": "#b3a5e6"}},THN={neutral:'neutral',blue:'blue',brown:'brown',purple:'purple'};
 const thOf=b=>b&&b.theme&&Object.hasOwn(THEMES,b.theme)?b.theme:'blue';
-function accApply(k){if(k&&k!=='blue'&&Object.hasOwn(THEMES,k))document.documentElement.dataset.acc=k;else delete document.documentElement.dataset.acc}
+function accApply(k){if(k&&k!=='blue'&&Object.hasOwn(THEMES,k))document.documentElement.dataset.acc=k;else delete document.documentElement.dataset.acc;lookKeep()}
 /* one theme popup: light or dark for the whole app on top, this board's dark colors under it */
 function themesDlg(){const b=cur(),was=thOf(b);let picked=false;const md=ls.get('wa-theme')||'';
  open(`<div class="thd"><h2>theme</h2>

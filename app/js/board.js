@@ -80,7 +80,7 @@ function render(){
  TONLY=false;$('#wrap').classList.remove('tonly');
  tmrRoll();const b=cur();if(b)S.cur=b.id,ls.set('wa-board',b.id);
  TL.open=tlGet(b);{const x=$('#tlb');if(x){x.setAttribute('aria-pressed',TL.open);x.setAttribute('aria-label',TL.open?'hide timeline':'show timeline')}}
- if(!document.querySelector('#dlg .thbox'))accApply(thOf(b));
+ if((b||S.loaded.b)&&!document.querySelector('#dlg .thbox'))accApply(thOf(b));/* while boards load, keep the look js/first.js set */
  $('#bmn').textContent=b?b.name:'no boards yet';$('#bmn').title=b&&b.demo?(b.name==='roadmap'?'where work assistant is going: in progress = now, ready = next, backlog = later, done = shipped':'a board to learn on. "start fresh" in board settings clears it'):'';if(!$('#bmm').hidden)boardMenu(true,true);
  const ts=b?tasksOf(b.id):[];const tags=[...new Set(ts.flatMap(t=>t.tags||[]))].sort();
  if(F.t&&!tags.includes(F.t))F.t='';

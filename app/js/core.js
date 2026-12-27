@@ -3,10 +3,19 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* microsoft 365 links (word, excel, powerpoint, onenote, teams, outlook, sharepoint) get a small app badge and a readable name, like obsidian links do.
    a plain letter tile in the app's color, not the real logo. msInfo(url object) -> {k: key, l: letter, n: name} or null */
-const MSA={w:['W','word'],x:['X','excel'],p:['P','powerpoint'],o:['N','onenote'],v:['V','visio'],t:['T','teams'],m:['O','outlook'],s:['S','sharepoint'],l:['L','loop'],f:['F','forms'],b:['PDF','pdf']};
+const MSA={w:['W','word'],x:['X','excel'],p:['P','powerpoint'],o:['N','onenote'],v:['V','visio'],t:['T','teams'],m:['O','outlook'],s:['S','sharepoint'],l:['L','loop'],f:['F','forms'],b:['PDF','pdf'],r:['B','bible']};
+/* bible.com links show the passage: /bible/111/JHN.3.16-18.NIV is "John 3:16-18 NIV". read from the address, nothing is fetched.
+   bibRef(url object) -> the name, or '' when the link has no passage in it (then it stays a plain link) */
+const BIB=('GEN Genesis,EXO Exodus,LEV Leviticus,NUM Numbers,DEU Deuteronomy,JOS Joshua,JDG Judges,RUT Ruth,1SA 1 Samuel,2SA 2 Samuel,1KI 1 Kings,2KI 2 Kings,1CH 1 Chronicles,2CH 2 Chronicles,EZR Ezra,NEH Nehemiah,EST Esther,JOB Job,PSA Psalm,PRO Proverbs,ECC Ecclesiastes,SNG Song of Songs,ISA Isaiah,JER Jeremiah,LAM Lamentations,EZK Ezekiel,DAN Daniel,HOS Hosea,JOL Joel,AMO Amos,OBA Obadiah,JON Jonah,MIC Micah,NAM Nahum,HAB Habakkuk,ZEP Zephaniah,HAG Haggai,ZEC Zechariah,MAL Malachi,'
+ +'MAT Matthew,MRK Mark,LUK Luke,JHN John,ACT Acts,ROM Romans,1CO 1 Corinthians,2CO 2 Corinthians,GAL Galatians,EPH Ephesians,PHP Philippians,COL Colossians,1TH 1 Thessalonians,2TH 2 Thessalonians,1TI 1 Timothy,2TI 2 Timothy,TIT Titus,PHM Philemon,HEB Hebrews,JAS James,1PE 1 Peter,2PE 2 Peter,1JN 1 John,2JN 2 John,3JN 3 John,JUD Jude,REV Revelation').split(',').reduce((o,x)=>{o[x.slice(0,3)]=x.slice(4);return o},{});
+function bibRef(x){if(!/^((www|m|my)\.)?bible\.com$/i.test(x.hostname))return '';let p=x.pathname;try{p=decodeURIComponent(p)}catch(e){}
+ for(const s of p.split('/')){const m=/^([1-3]?[a-z]{2,3})\.(\d{1,3})(?:\.(\d{1,3}(?:[-,+]\d{1,3})*))?(?:\.([\p{L}\p{N}-]{1,20}))?$/iu.exec(s),b=m&&BIB[m[1].toUpperCase()];
+  if(b)return b+' '+m[2]+(m[3]?':'+m[3].replace(/[,+]/g,', '):'')+(m[4]?' '+m[4].toUpperCase():'')}
+ return ''}
 const MSEXT={doc:'w',docx:'w',dotx:'w',docm:'w',xls:'x',xlsx:'x',xlsm:'x',xlsb:'x',csv:'x',ppt:'p',pptx:'p',ppsx:'p',pptm:'p',one:'o',vsdx:'v',pdf:'b',loop:'l'};
 function msInfo(x){if(!x||!/^https?:$/.test(x.protocol))return null;const h=x.hostname.toLowerCase();let path='';try{path=decodeURIComponent(x.pathname)}catch(e){path=x.pathname}const lp=path.toLowerCase();
  const nm=k=>({k,l:MSA[k][0],n:MSA[k][1]});
+ const bib=bibRef(x);if(bib)return {...nm('r'),n:bib};
  if(/(^|\.)teams\.(microsoft|live)\.com$|^teams\.cloud\.microsoft$/.test(h)){const r=nm('t');
   if(/\/l\/meetup-join\//.test(lp))r.n='teams meeting';else if(/\/l\/message\//.test(lp))r.n='teams message';else if(/\/l\/chat\//.test(lp))r.n='teams chat';
   else if(/\/l\/channel\//.test(lp)){const seg=path.split('/').filter(Boolean);r.n=seg.length>3?'# '+seg[3]:'teams channel'}else if(/\/l\/(team|entity|app)\//.test(lp))r.n='teams';return r}
@@ -100,8 +109,11 @@ const PRW={high:3,medium:2,normal:1,low:0};
 const isStale=t=>t.status!=='done'&&t.status!=='blocked'&&!t.later&&(!!t.staleMark||(typeof t.updated==='number'&&Date.now()-t.updated>7*864e5));
 const isOD=t=>{const d=pd(t.due);return !!d&&t.status!=='done'&&d<today0()};
 
+/* the look on screen right now, kept in this browser so js/first.js can use it before the next first paint. only a copy:
+   the real theme lives in the settings and the board. (no wa- in the name, so it's never moved into the settings) */
+function lookKeep(){const d=document.documentElement.dataset;try{localStorage.setItem('last-look',(d.theme||'')+' '+(d.acc||''))}catch(e){}}
 function theme(t){if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
- const dark=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;const dm=$('#dm');dm.innerHTML=dark?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';dm.title='theme: light or dark, and this board\'s colors';dm.setAttribute('aria-label','theme')}
+ const dark=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;const dm=$('#dm');dm.innerHTML=dark?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>';dm.title='theme: light or dark, and this board\'s colors';dm.setAttribute('aria-label','theme');lookKeep()}
 theme(ls.get('wa-theme'));
 function modeFlip(){const now=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const t=now==='dark'?'light':'dark';ls.set('wa-theme',t);theme(t)}
 $('#dm').onclick=()=>themesDlg();
