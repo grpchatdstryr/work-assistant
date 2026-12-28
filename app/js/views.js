@@ -49,7 +49,7 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
 /* keyboard shortcuts sheet: press ? */
 function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' ')).join('<i>+</i>');
  const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','inbox: dump a thought, sort it later'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
-  ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
+  ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['c','copy its id, to point an AI or another card at it'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
   ['while you write in a card',[[(MAC?'⌘':'ctrl')+'+b','bold what you highlighted, again to undo'],[(MAC?'⌘':'ctrl')+'+i','italic, same way'],['[[','link another card on this board'],['@','name a person, they join the card'],[(MAC?'⌘':'ctrl')+'+enter','save']]],
   ['in the palette',[['↑ ↓','pick a command'],['enter','run it'],['backspace','go back a step, or drop the card'],['esc','close']]],
   ['everywhere else',[['esc','close the open window'],['enter','save in quick add and small questions'],[(MAC?'⌘':'ctrl')+'+enter','press the blue button in any popup']]]];

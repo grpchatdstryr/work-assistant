@@ -18,6 +18,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **safer in the browser.** the page only runs its own files and can't be shown inside another site.
 - **how agents work.** collect, sort, work, check, done: four roles any AI can play, three new commands (`/wa-inbox`, `/wa-work`, `/wa-check`), and a page in the app that explains it with the same text as [the guide](../agents/how-it-works.md).
 - **handoff and trail on a card.** who has it now, the latest ask word for word, what's decided, and one line for every change with who and why.
+- **copy a card's id with one key.** put the mouse on a card and press `c`. paste the id in a chat to point an AI at that card, or in another card to link them.
 - **daily summary.** what needs you, what came in, what changed, what got done. made from the cards, no AI needed.
 
 ## planned

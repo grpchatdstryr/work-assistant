@@ -86,6 +86,7 @@ the first time you open it, you get two small demo boards: **welcome**, where ev
 | `d` | move the card under the mouse to done (with undo) |
 | `a` | archive it (with undo) |
 | `shift d` | delete it (with undo) |
+| `c` | copy its id, to point an AI or another card at it |
 | `enter` | open it |
 | `alt + arrows` | move it to another column, or up and down |
 | `ctrl b` / `ctrl i` (`cmd` on mac) | in a card's notes: bold, italic. again to undo |

@@ -124,6 +124,12 @@ document.addEventListener('keydown',e=>{if(e.key!=='d'||e.shiftKey||e.metaKey||e
  const id=actCard(),t=id&&S.tasks.get(id);if(!t||t.status==='done')return;if(S.ro){toast('this board is read only');return}e.preventDefault();moveTo(t,'done')});
 document.addEventListener('keydown',e=>{if((e.key!=='a'&&e.key!=='A')||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]'))return;
  const id=actCard(),t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();hovId=null;archiveTask(t)});
+/* c on a hovered or focused card: copy its id, to point an AI at it or paste it in another card. ctrl+c and cmd+c stay a normal copy */
+async function copyId(t){try{await navigator.clipboard.writeText(t.id);toast(`card id copied: ${t.id} (${noOb(t.title)||t.title})`)}catch(e){
+ if(!$('#dlg').hidden){toast('copy was blocked. the card id is '+t.id);return}
+ open(`<h2>card id</h2><p class="sm">copy was blocked. the id is selected, press ${MAC?'⌘':'ctrl'}+c to copy it.</p><input id="cidv" readonly aria-label="card id" value="${esc(t.id)}">${bar('',xBtn('cidx'))}`);$('#cidx').onclick=close;$('#cidv').select()}}
+document.addEventListener('keydown',e=>{if((e.key!=='c'&&e.key!=='C')||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]'))return;
+ const id=actCard(),t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();copyId(t)});
 /* tag colors and icons. icons: Lucide (lucide.dev), ISC license, a curated set bundled inline */
 const TCOL=['red','orange','amber','yellow','lime','green','mint','teal','sky','blue','indigo','purple','plum','pink','brown','gray'];
 const tagSt=(g,b)=>{b=b||cur();const m=b&&b.tagStyle&&typeof b.tagStyle==='object'&&Object.hasOwn(b.tagStyle,g)?b.tagStyle[g]:null;return m&&typeof m==='object'?m:{}};
