@@ -46,8 +46,8 @@ from urllib.parse import urlsplit, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP = os.path.join(ROOT, "app")  # the page: index.html, css/, js/, fonts/. only this folder is served
-ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
-DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}\Z")
+DAY_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\Z")
 MAX_BODY = 8 * 1024 * 1024  # 8 MB per request is plenty for a board
 MARK = "X-Work-Assistant"
 # what the page may load: its own files only, nothing from the web, and no other page may show it in a frame.
@@ -123,11 +123,11 @@ def iso_to_ms(s):
         return None
     try:
         d = datetime.datetime.fromisoformat(s.strip().replace("Z", "+00:00"))
-    except ValueError:
+        if d.tzinfo is None:
+            d = d.astimezone()  # no offset written: this computer's local time
+        return int(round(d.timestamp() * 1000))
+    except (ValueError, OverflowError, OSError):  # not a date, or one this computer can't count with (year 1)
         return None
-    if d.tzinfo is None:
-        d = d.astimezone()  # no offset written: this computer's local time
-    return int(round(d.timestamp() * 1000))
 
 
 def enc(key, v):
@@ -172,14 +172,31 @@ def split_flow(s):
     return out
 
 
+HALF_RE = re.compile(r"\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|\\(u[dD][89a-fA-F][0-9a-fA-F]{2})|\\.", re.S)
+
+
+def whole(s):
+    """json text where half an emoji (cut by a length limit) is a replacement mark: half of one can't be written to a file"""
+    return HALF_RE.sub(lambda m: "\ufffd" if m.group(1) else m.group(0), s)
+
+
+def no_json(x):
+    raise ValueError("not a number json can hold: " + x)
+
+
+def small_float(x):
+    v = float(x)
+    return v if abs(v) != float("inf") else no_json(x)
+
+
 def dec(s):
     s = s.strip()
     if not s:
         return None
     if s[0] in "\"[{":
         try:
-            return json.loads(s)
-        except ValueError:
+            return json.loads(whole(s), parse_constant=no_json, parse_float=small_float)
+        except (ValueError, RecursionError):
             if s.startswith("[[") and s.endswith("]]"):  # a link to another card, written without quotes: text
                 return s
             if s[0] == "[" and s.endswith("]"):  # [a, b, "c, d"] written by hand
@@ -196,8 +213,9 @@ def dec(s):
         return False
     if low in ("null", "~"):
         return None
-    if NUM_RE.match(s):
-        return float(s) if ("." in s or "e" in low) else int(s)
+    if NUM_RE.match(s) and len(s) < 300:
+        v = float(s) if ("." in s or "e" in low) else int(s)
+        return s if abs(v) == float("inf") else v
     return s
 
 
@@ -267,6 +285,11 @@ def safe_id(s):
     return s if ID_RE.match(s) else (slug(s, 80) or "x")
 
 
+def file_ok(name):
+    """windows can't make a file or folder called con, aux, nul, com1... so those get a dash"""
+    return name + "-" if re.match(r"^(con|prn|aux|nul|com\d|lpt\d)$", name, re.I) else name
+
+
 # ---------------------------------------------------------------- cards and boards
 
 def times_in(d):
@@ -288,7 +311,7 @@ def card_to_md(t):
             del f[k]
     body = ""
     for key, head in [("goal", "")] + SECTIONS:
-        v = (t.get(key) or "").strip()
+        v = str(t.get(key) or "").strip()
         if not v:
             continue
         if any(SECTION_ALIASES.get(line.strip().lower()) for line in v.split("\n")):
@@ -393,6 +416,7 @@ class Store:
         self.cache = {}  # path -> (mtime, size, bytes)
         self.index_key = None
         self.last_files = {}
+        self.ids = {}  # board folder -> its id, for when board.md can't be read for a moment
         self.write(os.path.join(self.dir, "README.md"), DATA_README.encode("utf-8"), only_if_changed=True)
         self.migrate_json()
         self.migrate_shared_items()
@@ -400,7 +424,8 @@ class Store:
 
     # ---------- plain file helpers
     def read(self, path):
-        """file bytes, or None. cached by modified time and size, so polling stays cheap."""
+        """file bytes, or None when it isn't there. cached by modified time and size, so polling stays cheap.
+        a file another program holds (onedrive, a virus scan) is tried for half a second, then it's an OSError: never "gone"."""
         try:
             st = os.stat(path)
         except (FileNotFoundError, NotADirectoryError):
@@ -409,11 +434,17 @@ class Store:
         c = self.cache.get(path)
         if c and c[0] == st.st_mtime_ns and c[1] == st.st_size:
             return c[2]
-        try:
-            with open(path, "rb") as f:
-                data = f.read()
-        except (FileNotFoundError, PermissionError):
-            return None
+        for i in range(10):
+            try:
+                with open(path, "rb") as f:
+                    data = f.read()
+                break
+            except FileNotFoundError:
+                return None
+            except PermissionError:
+                if i == 9:
+                    raise
+                time.sleep(0.05)
         self.cache[path] = (st.st_mtime_ns, st.st_size, data)
         return data
 
@@ -473,10 +504,15 @@ class Store:
             path = os.path.join(self.boards, name)
             if name.startswith(".") or not os.path.isdir(path):
                 continue
-            raw = self.read(os.path.join(path, "board.md"))
-            if raw is None:
-                continue
-            out.setdefault(self.board_id(raw, name), path)
+            try:
+                raw = self.read(os.path.join(path, "board.md"))
+                if raw is None:
+                    continue
+                parse_md(raw.decode("utf-8"))
+                self.ids[path] = self.board_id(raw, name)
+            except (OSError, ValueError):  # locked or broken right now: it's still the same board
+                raw = b""
+            out.setdefault(self.ids.get(path) or self.board_id(raw, name), path)
         return out
 
     @staticmethod
@@ -496,7 +532,10 @@ class Store:
         for kind in KINDS:
             rels += [kind + "/" + n for n in self.md_files(os.path.join(folder, kind))]
         for rel in rels:
-            raw = self.read(os.path.join(folder, rel))
+            try:
+                raw = self.read(os.path.join(folder, rel))
+            except OSError:
+                raw = b"\xff can't be opened"
             if raw is not None:
                 h.update(rel.encode("utf-8") + b"\0" + raw + b"\0")
         return h.hexdigest()[:16]
@@ -505,16 +544,16 @@ class Store:
         """every card file in a board folder -> list of (file name, card or None, warnings)."""
         out = []
         for name in self.md_files(os.path.join(folder, "cards")):
-            raw = self.read(os.path.join(folder, "cards", name))
-            if raw is None:
-                continue
             stem = name[:-3]
             fallback = stem.rsplit("--", 1)[1] if "--" in stem else stem
             try:
+                raw = self.read(os.path.join(folder, "cards", name))
+                if raw is None:
+                    continue
                 card, warns = md_to_card(raw.decode("utf-8"), safe_id(fallback))
                 out.append((name, card, warns))
-            except (ValueError, UnicodeDecodeError) as e:
-                out.append((name, None, [str(e)]))
+            except Exception as e:  # whatever is wrong with one card, the others still show
+                out.append((name, None, ["can't be opened right now" if isinstance(e, OSError) else str(e)]))
         return out
 
     def load_board(self, bid, folder=None):
@@ -526,8 +565,9 @@ class Store:
         try:
             board, w = md_to_board(self.read(os.path.join(folder, "board.md")).decode("utf-8"), bid)
             warnings += ["%s/board.md: %s" % (rel, x) for x in w]
-        except (ValueError, UnicodeDecodeError) as e:
-            return {"error": "%s/board.md can't be read: %s" % (rel, e)}, self.folder_version(folder)
+        except (ValueError, AttributeError, OSError) as e:
+            why = "another program has it open" if isinstance(e, OSError) else "it's gone" if isinstance(e, AttributeError) else e
+            return {"error": "%s/board.md can't be read: %s" % (rel, why)}, self.folder_version(folder)
         board["id"] = bid
         board["folder"] = rel
         for kind in KINDS:  # people and inbox notes of this board
@@ -554,7 +594,7 @@ class Store:
         return doc, self.folder_version(folder)
 
     def new_folder(self, board):
-        base = slug(board.get("name")) or "board"
+        base = file_ok(slug(board.get("name")) or "board")
         name, n = base, 2
         while os.path.exists(os.path.join(self.boards, name)):
             name, n = "%s-%d" % (base, n), n + 1
@@ -593,9 +633,15 @@ class Store:
             old = on_disk.get(tid)
             name = old if old and (old == want or old[:-3] == safe_id(tid)) else want
             path = os.path.join(cards_dir, name)
-            if old and old != name:  # title changed: the file follows it
-                os.remove(os.path.join(cards_dir, old))
-                self.cache.pop(os.path.join(cards_dir, old), None)
+            if old and old != name:  # title changed: the file follows it. renamed, never deleted first
+                if os.path.exists(path):
+                    name, path = old, os.path.join(cards_dir, old)
+                else:
+                    os.rename(os.path.join(cards_dir, old), path)
+                    self.cache.pop(os.path.join(cards_dir, old), None)
+            elif not old and os.path.exists(path):  # a file with this name that could not be read: keep it, in the trash
+                self.trash(path)
+                on_disk = {k: v for k, v in on_disk.items() if v != name}
             self.write(path, data, only_if_changed=True)
             keep.add(name)
             files[tid] = "%s/cards/%s" % (rel, name)
@@ -681,13 +727,14 @@ class Store:
         """people/ or inbox/ of one board -> (list of items, warnings). each item knows its file name."""
         out, warnings, seen = [], [], set()
         for name in self.md_files(os.path.join(folder, kind)):
-            raw = self.read(os.path.join(folder, kind, name))
-            if raw is None:
-                continue
             try:
+                raw = self.read(os.path.join(folder, kind, name))
+                if raw is None:
+                    continue
                 f, body, w = parse_md(raw.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError) as e:
-                warnings.append("%s/%s: %s, so it was skipped" % (kind, name, e))
+            except Exception as e:
+                why = "can't be opened right now" if isinstance(e, OSError) else e
+                warnings.append("%s/%s: %s, so it was skipped" % (kind, name, why))
                 continue
             d = times_in(dict(f))
             d["id"] = str(d["id"]) if ID_RE.match(str(d.get("id") or "")) else safe_id(name[:-3])
@@ -714,7 +761,7 @@ class Store:
             iid = str(doc["id"])
             f = {k: v for k, v in doc.items() if k not in (KINDS[kind], "file", "board") and v not in (None, "")}
             text = build_md(f, KIND_ORDER[kind], str(doc.get(KINDS[kind]) or ""))
-            name = on_disk.get(iid) or iid + ".md"  # an AI may have named the file differently: keep its name
+            name = on_disk.get(iid) or file_ok(iid) + ".md"  # an AI may have named the file differently: keep its name
             self.write(os.path.join(folder, kind, name), text.encode("utf-8"), only_if_changed=True)
             keep.add(name)
         for name in on_disk.values():
@@ -974,6 +1021,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     port = 0
     server_version = "work-assistant"
     sys_version = ""
+    timeout = 30  # a request that never finishes is dropped
+    # said here, because on windows other programs can change what python thinks these are, and then the page won't load
+    extensions_map = {"": "application/octet-stream", ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+                      ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
+                      ".woff2": "font/woff2", ".json": "application/json", ".txt": "text/plain; charset=utf-8"}
 
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=APP, **kw)
@@ -990,20 +1042,23 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return origin.lower() in ("http://127.0.0.1:%d" % self.port, "http://localhost:%d" % self.port)
 
     def send_json(self, code, obj):
-        data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header(MARK, "1")
-        self.end_headers()
-        self.wfile.write(data)
+        data = json.dumps(obj, ensure_ascii=False).encode("utf-8", "replace")
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header(MARK, "1")
+            self.end_headers()
+            self.wfile.write(data)
+        except ConnectionError:
+            pass  # the page was closed or reloaded before the answer
 
-    def body_json(self):
+    def read_body(self):
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_BODY:
             raise ValueError("body missing or too big")
-        return json.loads(self.rfile.read(n).decode("utf-8"))
+        return json.loads(whole(self.rfile.read(n).decode("utf-8")))
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -1023,6 +1078,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.host_ok():
             self.send_error(403, "only http://127.0.0.1 or http://localhost")
             return False
+        # the page says which folder it was opened on. started again with another --data? then nothing it still holds may land there
+        want = self.headers.get(MARK + "-Folder")
+        if want is not None and unquote(want) != self.store.dir:
+            self.send_json(412, {"error": "the server uses another folder now", "data": self.store.dir})
+            return False
         return True
 
     # ---------- static files
@@ -1033,20 +1093,34 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if path == "/api/version" and self.headers.get(MARK) == "1":
             return self.send_json(200, my_version())
         if path.startswith("/api/"):
-            with LOCK:
-                return self.api_get(path)
-        parts = [p for p in path.replace("\\", "/").split("/") if p]
-        # no dotfiles (.git, .env), no server code, no data folder over http (any letter case: windows)
-        if any(p.startswith(".") for p in parts) or (parts and parts[0].lower() in ("serve.py", "data", "__pycache__")):
-            return self.send_error(404)
-        if os.path.isdir(self.translate_path(path)) and path not in ("/",):
-            return self.send_error(404)  # no folder listings
-        return super().do_GET()
+            return self.locked(self.api_get, path)
+        if self.may_serve(path):
+            return super().do_GET()
 
     def do_HEAD(self):
-        if not self.guard():
-            return
-        return super().do_HEAD()
+        if self.guard() and self.may_serve(unquote(urlsplit(self.path).path)):
+            return super().do_HEAD()
+
+    def may_serve(self, path):
+        parts = [p for p in path.replace("\\", "/").split("/") if p]
+        # no dotfiles (.git, .env), no server code, no data folder over http (any letter case: windows)
+        if any(p.startswith(".") for p in parts) or (parts and parts[0].lower() in ("serve.py", "data", "__pycache__")) \
+                or "\0" in path or (path != "/" and os.path.isdir(self.translate_path(path))):  # and no folder listings
+            self.send_error(404)
+            return False
+        return True
+
+    def locked(self, fn, *a):
+        """one at a time. whatever goes wrong is an answer the app can show, and it tries a save again"""
+        with LOCK:
+            try:
+                return fn(*a)
+            except ValueError as e:
+                code, msg = 400, str(e)
+            except Exception as e:
+                code, msg = 500, "%s: %s" % (type(e).__name__, e)
+                sys.stderr.write("  %s\n" % msg)
+        self.send_json(code, {"error": msg})
 
     def list_directory(self, path):
         self.send_error(404)
@@ -1058,7 +1132,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if self.headers.get(MARK) != "1":
             return self.send_json(400, {"error": "missing %s header" % MARK})
         if path == "/api/settings":
-            s, v = st.load_settings()
+            try:
+                s, v = st.load_settings()
+            except OSError:  # held by another program right now: start with the normal look
+                s, v = {}, "?"
             fresh = v is None and not st.folders()
             return self.send_json(200, {"settings": s, "fresh": fresh, "data": st.dir})
         if path == "/api/versions":
@@ -1099,11 +1176,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_PUT(self):
         if not self.write_guard():
             return
-        with LOCK:
-            try:
-                return self.put_locked(unquote(urlsplit(self.path).path))
-            except (ValueError, UnicodeDecodeError) as e:
-                return self.send_json(400, {"error": str(e)})
+        try:
+            self.body = self.read_body()  # before the lock, so a slow one doesn't hold up the rest
+        except (ValueError, RecursionError) as e:
+            return self.send_json(400, {"error": "bad request: %s" % str(e)[:200]})
+        self.locked(self.put_locked, unquote(urlsplit(self.path).path))
+
+    def body_json(self):
+        return self.body
 
     def put_locked(self, path):
         st = self.store
@@ -1156,16 +1236,16 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_DELETE(self):
         if not self.write_guard():
             return
-        st = self.store
-        path = unquote(urlsplit(self.path).path)
-        with LOCK:
-            m = re.match(r"^/api/board/([^/]+)$", path)
-            if m:
-                if not ID_RE.match(m.group(1)):
-                    return self.send_json(400, {"error": "bad board id"})
-                code, v = st.delete_board(m.group(1), self.headers.get("If-Match"))
-                return self.send_json(code, {"version": None, "trash": v} if code == 200 else {"error": "changed on disk", "version": v})
-        return self.send_json(404, {"error": "unknown"})
+        self.locked(self.delete_locked, unquote(urlsplit(self.path).path))
+
+    def delete_locked(self, path):
+        m = re.match(r"^/api/board/([^/]+)$", path)
+        if not m:
+            return self.send_json(404, {"error": "unknown"})
+        if not ID_RE.match(m.group(1)):
+            return self.send_json(400, {"error": "bad board id"})
+        code, v = self.store.delete_board(m.group(1), self.headers.get("If-Match"))
+        return self.send_json(code, {"version": None, "trash": v} if code == 200 else {"error": "changed on disk", "version": v})
 
     def do_POST(self):
         if urlsplit(self.path).path != "/api/update":
@@ -1174,7 +1254,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_json(200, check_updates())
 
 
+class Server(http.server.ThreadingHTTPServer):
+    allow_reuse_address = os.name != "nt"  # on windows this would let two servers share one port, each with its own folder
+
+
 def main():
+    for out in (sys.stdout, sys.stderr):
+        if hasattr(out, "reconfigure"):
+            out.reconfigure(errors="replace")  # a folder name the terminal can't show is no reason to stop
     ap = argparse.ArgumentParser(description="work assistant: serve the app and save everything as markdown files")
     ap.add_argument("--port", type=int, default=8765, help="port on 127.0.0.1 (default 8765)")
     ap.add_argument("--data", default=os.path.join(ROOT, "data"), help="folder for the files (default ./data)")
@@ -1183,7 +1270,12 @@ def main():
     sys.dont_write_bytecode = True
     Handler.store = Store(a.data)
     Handler.port = a.port
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), Handler)
+    try:
+        httpd = Server(("127.0.0.1", a.port), Handler)
+    except OSError as e:
+        print("could not start on port %d: %s" % (a.port, e))
+        print("is work assistant already running? stop that one first (ctrl c), or use another port: --port %d" % (a.port + 1))
+        sys.exit(1)
 
     def keep_index_fresh():  # an AI may edit cards while the app is closed: rebuild INDEX.md every few seconds
         while True:

@@ -76,6 +76,17 @@ const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
   for(const [n,want] of [['same','error'],['cards','error'],['work-stuff','id'],['noid','id'],['broken','id'],['empty','error']]){const x=await call('PUT','/api/trash',{restore:'2026-01-02/board-'+n});check(want in x,`restore ${n}: ${JSON.stringify(x)}`)}
   await call('GET','/api/boards');
   await call('PUT','/api/board/bad id',{board:{},tasks:[]});await call('PUT','/api/board/b1',[1]);
+  /* odd values, names windows can't use, half an emoji, and a card file nobody can read: same answers, nothing lost */
+  const odd={'boards/con-/cards/inf.md':'---\ntitle: inf\nrank: 1e999\n---\n','boards/con-/cards/half.md':'---\ntitle: half\nsummary: "a \\ud83d b"\nnext: "\\ud83d\\ude00"\n---\n','boards/con-/cards/one--c1.md':'---\nhalf typed'};
+  await call('PUT','/api/board/bc',{board:{name:'Con',people:[{id:'aux',name:'Aux'}]},tasks:[{id:'c0',title:'cut \ud83d'}]},{'If-Match':'none'});
+  for(const [rel,t] of Object.entries(odd))for(const d of [A,B])fs.writeFileSync(path.join(d,rel),t);
+  r=await call('GET','/api/board/bc');check(r.doc.tasks.length===3,'odd cards show: '+JSON.stringify(r.doc.tasks.map(t=>t.title)));
+  r=await call('PUT','/api/board/bc',{board:r.doc.board,tasks:r.doc.tasks.concat({id:'c1',title:'one'})},{'If-Match':r.version});
+  r=await call('GET','/api/board/bc');check(r.doc.tasks.length===4,'the new card is there');
+  /* a title change renames the file. a file that has the new name already is never overwritten */
+  for(const d of [A,B])fs.writeFileSync(path.join(d,'boards/con-/cards/two--c1.md'),'---\nid: other\ntitle: in the way\n---\n');
+  r=await call('GET','/api/board/bc');r=await call('PUT','/api/board/bc',{board:r.doc.board,tasks:r.doc.tasks.map(t=>t.id==='c1'?{...t,title:'two'}:t)},{'If-Match':r.version});
+  r=await call('GET','/api/board/bc');check(r.doc.tasks.length===5,'both cards are there');
   await call('GET','/api/versions');
   const ta=tree(A),tb=tree(B);
   check(JSON.stringify(Object.keys(ta))===JSON.stringify(Object.keys(tb)),'same files: serve.py '+Object.keys(ta).join(', ')+' / folder.js '+Object.keys(tb).join(', '));
@@ -93,6 +104,15 @@ const strip=o=>JSON.parse(JSON.stringify(o,(k,v)=>k==='data'?undefined:v));
   check(JSON.stringify(ka)===JSON.stringify(kb),'migration, same files: serve.py '+ka.join(', ')+' / folder.js '+kb.join(', '));
   for(const k of ka)if(k in b2)check(a2[k]===b2[k],`migration: ${k} differs:\n--- serve.py\n${a2[k]}\n--- folder.js\n${b2[k]}`);
   check(ka.includes('boards/work/people/mike.md')&&ka.includes('boards/home/inbox/n2.md')&&Object.keys(b2).some(k=>k.startsWith('backup/people-shared-')),'old people and inbox moved into boards');
+  /* mac app: a file icloud has not fetched yet can't be opened. it's never "gone", and never a second board */
+  const C=path.join(tmp,'locked'),nf=nodeFs(C);let shut='';fs.mkdirSync(C);
+  const lk=W.makeApi({...nf,read:async(r,s)=>{if(shut&&r.endsWith(shut))throw new Error('timed out');return nf.read(r,s)}},C),go=async(m,p,b,h={})=>{const x=await lk.handle(m,p,h,b==null?null:JSON.stringify(b));return {status:x.status,...x.body}};
+  let v=(await go('PUT','/api/board/bk',{board:{name:'Work'},tasks:[{id:'k1',title:'one'},{id:'k2',title:'two'}]},{'If-Match':'none'})).version;
+  shut='board.md';let x=await go('GET','/api/versions');check(x.status===200&&Object.keys(x.boards).join()==='bk','a locked board.md is still the same board: '+JSON.stringify(x));
+  check((await go('PUT','/api/board/bk',{board:{name:'Work'},tasks:[]},{'If-Match':v})).status===409,'a save on top of it is refused');
+  shut='one--k1.md';x=await go('GET','/api/board/bk');check(x.status===200&&x.doc.tasks.length===1&&x.doc.warnings.length>0,'only the locked card is missing');
+  await go('PUT','/api/board/bk',{board:x.doc.board,tasks:x.doc.tasks},{'If-Match':x.version});shut='';
+  check((await go('GET','/api/board/bk')).doc.tasks.length===2&&fs.readdirSync(path.join(C,'boards')).length===1,'saving the others never touched it');
  }catch(e){fails.push('crashed: '+(e.stack||e))}
  finally{py.kill();fs.rmSync(tmp,{recursive:true,force:true})}
  if(fails.length){console.log('FAILED:\n- '+fails.join('\n- '));process.exit(1)}console.log('ok');

@@ -114,10 +114,16 @@ function folderDlg(bid){const dir=DIR();if(!dir)return;const b=S.boards.get(bid)
  <p class="sm" id="foerr" role="alert"></p>
  ${bar('',xBtn('fox')+(DESK?'<button type="button" class="go fb" id="fopick">choose another folder</button>':`<button type="button" class="fb" data-fo="${esc(cmd)}">copy the command</button>`))}`);
  $('#fox').onclick=close;$('#dlg').querySelectorAll('[data-fo]').forEach(x=>x.onclick=()=>copyText(x.dataset.fo,'copied'));
- if(DESK)$('#fopick').onclick=async e=>{const x=e.currentTarget,er=$('#foerr'),say=s=>{if(er.isConnected)er.textContent=s;else toast(s)};x.disabled=true;er.textContent='';
-  /* what you just changed goes into the old folder first. then no write starts until you picked, so nothing lands in the wrong one */
-  srvFlush();if(!await ServerStore.settled()){say('some changes are not saved yet. fix that first, then try again.');x.disabled=false;return}
-  try{if(!await DESK.chooseFolder())x.disabled=false}catch(err){say('that did not work: '+(err&&err.message||err)+'. quit the app and open it again.')}}}
+ if(DESK)$('#fopick').onclick=()=>folderPick()}
+/* mac app: open another folder. the Folder menu calls this too (main.rs). the worst that could happen is a change landing in the
+ wrong folder, so: what you just changed is saved to the old one first, and while you pick, the page can't change or write anything */
+async function folderPick(){if(!DESK)return;
+ if(!$('#fopick')){if(!$('#dlg').hidden&&DIRTY&&DIRTY()){toast('save or close what you are editing first, then switch folders');return}if(!$('#dlg').hidden)close();folderDlg()}
+ const x=$('#fopick'),er=$('#foerr'),say=s=>{if(er.isConnected)er.textContent=s;else toast(s)};if(x.disabled)return;x.disabled=true;say('');srvFlush();
+ if(!await ServerStore.settled()&&!x.dataset.lose){say('some changes could not be saved in this folder. if you pick another one now, those are lost.');x.dataset.lose='1';x.textContent='choose anyway';x.disabled=false;return}
+ document.body.inert=true;let ok=false;
+ try{ok=await DESK.chooseFolder()}catch(err){say('that did not work: '+(err&&err.message||err)+'. you are still in the old folder.')}
+ if(!ok){document.body.inert=false;x.disabled=false}}
 /* after you make your first board: the app's one line, once, until you close it */
 function philoToast(){if(ls.get('wa-phtoast')||$('#phtoast'))return;ls.set('wa-phtoast','1');const e=document.createElement('div');e.id='phtoast';e.className='phtoast';e.setAttribute('role','status');
  e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg><span><b>one folder is the truth. everything else is a window.</b><button type="button" class="lnk" data-philo>read the philosophy →</button></span><button type="button" class="ib phx" aria-label="close" title="close">${XSVG}</button>`;

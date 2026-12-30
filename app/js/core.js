@@ -59,10 +59,12 @@ const SRV=(()=>{if(DESK){const r={set:{},q:{},t:0,fresh:!!DESK.fresh,mig:null,de
   if(r.fresh){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^wa-/.test(k))continue;const v=localStorage.getItem(k);if(k==='wa-local'){try{r.mig=JSON.parse(v)}catch(e){}}else{r.set[k]=v;r.q[k]=v}}}catch(e){}}
   return r}catch(e){return null}})();
 const srvFlush=keep=>{if(!SRV)return;clearTimeout(SRV.t);const q=SRV.q;if(!Object.keys(q).length)return;SRV.q={};
- wfetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'},body:JSON.stringify({set:q})})
+ wfetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1',...DIRH()},body:JSON.stringify({set:q})})
   .then(r=>{if(!r.ok)throw new Error('settings not saved')}).catch(e=>{SRV.q={...q,...SRV.q};S.err='not saved: '+NOSRV();render()})};
 /* the folder everything is saved in, in full. '' when there is none (browser only, claude) */
 const DIR=()=>DESK?String(DESK.folder||''):SRV&&SRV.dir||'';
+/* every call says which folder this page was opened on, so a server started again with another one says no */
+const DIRH=()=>SRV&&SRV.dir?{'X-Work-Assistant-Folder':encodeURIComponent(SRV.dir)}:{};
 const ls=SRV?{get(k){return Object.prototype.hasOwnProperty.call(SRV.set,k)?SRV.set[k]:null},set(k,v){v=String(v);if(SRV.set[k]===v)return;SRV.set[k]=v;SRV.q[k]=v;if(DESK)try{sessionStorage.setItem('wa-desk',JSON.stringify({boot:DESK.boot,set:SRV.set}))}catch(e){}clearTimeout(SRV.t);SRV.t=setTimeout(srvFlush,300)}}
  :{get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 if(SRV){addEventListener('pagehide',()=>srvFlush(true));if(Object.keys(SRV.q).length)SRV.t=setTimeout(srvFlush,300)}

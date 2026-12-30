@@ -231,6 +231,7 @@ def main(argv):
         bf, board = bf or keep("board folder"), opts.get("--board") or keep("board")  # keep what's already filled in
         what = add_block(am, tracking_block(bf, board, opts.get("--coordinator") or keep("coordinator")))
         print("%s AGENTS.md: the task tracking block" % what)
+        print("note: it names your board folder. other people can see that repo? leave the block out of the commit.")
         cl = os.path.join(proj, "CLAUDE.md")
         if not os.path.exists(cl):
             write(cl, "@AGENTS.md\n")

@@ -20,6 +20,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **fix: you and an AI on the same card.** both changes stay, also when the card is open while the AI writes to it. same field at the same moment? yours wins.
 - **fix: nothing typed gets lost.** ticking a checklist box no longer makes other unsaved text look saved. a save that fails (server stopped) is tried again until it works. long notes survive export and import. deleting a card from its editor has an undo.
 - **safer in the browser.** the page only runs its own files and can't be shown inside another site.
+- **fix: one odd file can't stop the rest.** a card file that's broken, or that a sync tool has open for a moment, no longer hides other cards or makes a second copy of a board. starting the server twice, or with another folder, can't mix boards.
 - **how agents work.** collect, sort, work, check, done: four roles any AI can play, three new commands (`/wa-inbox`, `/wa-work`, `/wa-check`), and a page in the app that explains it with the same text as [the guide](../agents/how-it-works.md).
 - **handoff and trail on a card.** who has it now, the latest ask word for word, what's decided, and one line for every change with who and why.
 - **copy a card's id with one key.** put the mouse on a card and press `c`. paste the id in a chat to point an AI at that card, or in another card to link them.

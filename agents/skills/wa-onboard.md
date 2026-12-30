@@ -37,6 +37,8 @@ the board is a folder of markdown files the person owns. you do the work here, a
    - commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-coordinate, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
    <!-- work-assistant:end -->
    ```
+   the block names a folder on this computer, the board and a session. other people can see this repo? say so before you add it. they may want it in a file git leaves out
+   (claude code reads `CLAUDE.local.md`. other tools: ask, or keep the block out of the commit).
 5. **say what you'll do,** in 3 short lines: how you'll track work, which board, and that you'll ask before anything big.
 6. **offer one card** for what they're working on right now. make it only if they say yes.
 

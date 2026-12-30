@@ -97,7 +97,7 @@ then drag the new `Work Assistant.app` into Applications again (replace).
 
 ## using it
 
-- **Folder menu → Choose Another Folder** (cmd shift O): switch folders. board settings (board menu) show the folder you're in, and can switch it too. your boards stay where they are: nothing is moved, copied or deleted.
+- **Folder menu → Choose Another Folder** (cmd shift O): switch folders. board settings (board menu) show the folder you're in, and can switch it too. your boards stay where they are: nothing is moved, copied or deleted. what you just changed is saved first, and the page is locked while you pick.
 - **Folder menu → Show Folder**: open the folder in Finder.
 - **export** in board settings (board menu) saves into `exports/` inside your folder.
 - links in cards open in your normal browser.

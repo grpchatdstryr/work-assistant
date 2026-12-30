@@ -229,15 +229,28 @@ fn pick_folder(app: &AppHandle) -> Res<bool> {
         return Ok(false);
     };
     let path = picked.into_path().map_err(err)?;
+    remember(app, &path)?;
+    let state = app.state::<Folder>();
+    let old = state.0.lock().unwrap().replace(path);
+    if let Err(e) = open_main(app) {
+        // the window that is still open shows the old folder, so its saves have to keep going there
+        if let Some(o) = &old {
+            let _ = remember(app, o);
+        }
+        *state.0.lock().unwrap() = old;
+        return Err(e);
+    }
+    Ok(true)
+}
+
+fn remember(app: &AppHandle, path: &Path) -> Res<()> {
     if let Some(cf) = config_file(app) {
         if let Some(d) = cf.parent() {
             fs::create_dir_all(d).map_err(err)?;
         }
         fs::write(cf, path.to_string_lossy().as_bytes()).map_err(err)?;
     }
-    *app.state::<Folder>().0.lock().unwrap() = Some(path);
-    open_main(app)?;
-    Ok(true)
+    Ok(())
 }
 
 // settings.json and "is this folder empty" go into the page before any of its scripts run,
@@ -347,10 +360,16 @@ fn main() {
             app.on_menu_event(|app, e| {
                 let app = app.clone();
                 match e.id().0.as_str() {
+                    // with a board window open, the page does it: it saves first and writes nothing while you pick
                     "choose-folder" => {
-                        tauri::async_runtime::spawn_blocking(move || {
-                            let _ = pick_folder(&app);
-                        });
+                        let open = app.webview_windows().into_iter().find(|(l, _)| l.starts_with("main-"));
+                        if let Some((_, w)) = open {
+                            let _ = w.eval("folderPick()");
+                        } else {
+                            tauri::async_runtime::spawn_blocking(move || {
+                                let _ = pick_folder(&app);
+                            });
+                        }
                     }
                     "show-folder" => {
                         if let Some(f) = app.state::<Folder>().0.lock().unwrap().clone() {

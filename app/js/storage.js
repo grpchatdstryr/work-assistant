@@ -26,8 +26,8 @@ const ClaudeStore={name:'db',db:null,
  save(kind,id,body){return this.db.collection(colOf(kind)).doc(id).set(body)},
  remove(kind,id){return this.db.collection(colOf(kind)).doc(id).delete()}};
 const SH={'Content-Type':'application/json','X-Work-Assistant':'1'};
-const sapi=async(path,o={})=>{let r;try{r=await wfetch(path,{cache:'no-store',...o,headers:{...SH,...(o.headers||{})}})}catch(e){throw new Error(NOSRV())}
- let d={};try{d=await r.json()}catch(e){}if(r.status===409){const x=new Error('changed on disk');x.code='conflict';throw x}if(!r.ok)throw new Error(d.error||('server said '+r.status));return d};
+const sapi=async(path,o={})=>{let r;try{r=await wfetch(path,{cache:'no-store',...o,headers:{...SH,...DIRH(),...(o.headers||{})}})}catch(e){throw new Error(NOSRV())}
+ let d={};try{d=await r.json()}catch(e){}if(r.status===412)throw ServerStore.moved(d.data,!!o.method);if(r.status===409){const x=new Error('changed on disk');x.code='conflict';throw x}if(!r.ok)throw new Error(d.error||('server said '+r.status));return d};
 const bUrl=bid=>'api/board/'+encodeURIComponent(bid);
 const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,polling:0,
  /* deleted boards wait in trash/. gone: board id -> its key in the trash, for undo. nTrash: how many, for the board menu */
@@ -80,7 +80,7 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
    else if(!board){sent.forEach(x=>this.chg[bid].add(x))}/* board is being deleted and its cards are still leaving. the last one deletes the file */
    else{const d=await sapi(bUrl(bid),{method:'PUT',headers:{'If-Match':this.ver[bid]||'none'},body:JSON.stringify({board,tasks})});this.ver[bid]=d.version;this.base.set('b:'+bid,board);tasks.forEach(t=>this.base.set(t.id,t));
     if(d.files){FILES.set('b:'+bid,d.files.board);Object.entries(d.files.cards||{}).forEach(([k,v])=>FILES.set(k,v))}}
-   if(/^not saved/.test(S.err)){S.err='';render()}
+   if(/^(not saved|the server uses another)/.test(S.err)){S.err='';this.told=0;render()}
   }catch(e){
    sent.forEach(x=>this.chg[bid].add(x));
    if(e.code!=='conflict'||tries>=3)throw e;
@@ -93,6 +93,11 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
  /* true once every change is in its file, false when something still isn't after a few seconds */
  async settled(){const open=()=>this.busy||Object.values(this.q).some(q=>q.w)||Object.values(this.chg).some(s=>s.size)||Object.keys(SRV.q).length;
   for(let i=0;open()&&i<40;i++)await new Promise(r=>setTimeout(r,100));return !open()},
+ /* the server was started again with another folder. nothing of this page may go in there. nothing waiting? show the new folder */
+ moved(dir,writing){const wait=writing||Object.values(this.chg).some(s=>s.size);
+  if(!wait&&$('#dlg').hidden&&!this.leaving){this.leaving=1;setTimeout(()=>location.reload(),50)}
+  S.err=`the server uses another folder now (${dir}). reload this page to see it.${wait?' what you changed since then is not saved.':''}`;if(!this.told){this.told=1;setTimeout(render)}
+  const e=new Error(S.err);e.code='moved';return e},
  /* pick up edits made to the files outside the app */
  async poll(){const wait=()=>Object.keys(this.chg).filter(b=>this.chg[b].size&&!this.bad[b]),act=()=>this.busy||Object.values(this.q).some(q=>q.w),pend=()=>act()||wait().length;
   if(!act())wait().forEach(b=>this.sched(b).catch(()=>{}));/* a save that failed (server stopped, folder away) is tried again until it works */

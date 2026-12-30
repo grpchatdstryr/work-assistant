@@ -5,6 +5,7 @@
 
 prints ok when everything round-trips. run it after you change serve.py.
 """
+import json
 import os
 import shutil
 import subprocess
@@ -111,6 +112,61 @@ try:
         check(st.restore_board(bad)[0] == 404, "restore refuses %r" % bad)
 finally:
     shutil.rmtree(tmp)
+
+# one odd or locked file never hides the others, and never makes a second copy of a board
+tmp = tempfile.mkdtemp()
+real_open = open
+held = set()
+
+
+def fake_open(path, *a, **kw):
+    if not isinstance(path, int) and os.path.basename(str(path)) in held:
+        raise PermissionError(13, "held by another program", path)
+    return real_open(path, *a, **kw)
+
+
+try:
+    st = serve.Store(tmp)
+    st.save_board("b1", {"name": "Con"}, [{"id": "t1", "title": "one"}, {"id": "t2", "title": "two"}], "none")
+    folder = os.path.join(tmp, "boards", "con-")
+    cards = os.path.join(folder, "cards")
+    check(os.path.isdir(folder), "a board called con gets a folder windows can make")
+    for name, line in (("inf", "rank: 1e999"), ("nan", "extra: [NaN]"), ("deep", "extra: " + "[" * 5000), ("half", 'summary: "a \\ud83d b"'),
+                       ("pair", 'summary: "\\ud83d\\ude00"'), ("year", "created: 0001-01-01T00:00:00")):
+        with open(os.path.join(cards, name + ".md"), "w") as fh:
+            fh.write("---\ntitle: %s\n%s\n---\n" % (name, line))
+    doc, v = st.load_board("b1")
+    json.dumps(doc, allow_nan=False).encode("utf-8")
+    by = {t["title"]: t for t in doc["tasks"]}
+    check(len(by) == 8, "odd values are kept as text: %s" % sorted(by))
+    check(by["half"]["summary"] == "a \ufffd b" and by["pair"]["summary"] == "\U0001f600", "half an emoji becomes a mark, a whole one stays")
+    serve.open = fake_open  # like windows, when onedrive or a virus scan has the file
+    held.update(["board.md", "one--t1.md"])
+    st.cache.clear()
+    check(list(st.folders()) == ["b1"], "a locked board.md is still the same board")
+    doc2, v2 = st.load_board("b1")
+    check("error" in doc2 and v2 != v, "and it says so")
+    check(st.save_board("b1", {"name": "Con"}, [], v)[0] == 409, "a save on top of a locked board is refused")
+    held.discard("board.md")
+    doc2, v2 = st.load_board("b1")
+    check(len(doc2["tasks"]) == 7 and any("can't be opened" in w for w in doc2["warnings"]), "only the locked card is missing")
+    st.save_board("b1", doc2["board"], doc2["tasks"], v2)
+    held.clear()
+    check(len(st.load_board("b1")[0]["tasks"]) == 8, "saving the others never touched it")
+    # a broken board.md (someone is editing it) doesn't turn into a new board either
+    good = real_open(os.path.join(folder, "board.md")).read()
+    real_open(os.path.join(folder, "board.md"), "w").write("---\nid: b1\nno end")
+    check(list(st.folders()) == ["b1"] and os.listdir(st.boards) == ["con-"], "a broken board.md keeps its id")
+    real_open(os.path.join(folder, "board.md"), "w").write(good)
+    # a card file that can't be read is kept, also when a card with its name is saved
+    real_open(os.path.join(cards, "one--t1.md"), "w").write("---\nmine, half typed")
+    doc, v = st.load_board("b1")
+    st.save_board("b1", doc["board"], doc["tasks"] + [{"id": "t1", "title": "one"}], v)
+    kept = [f for r, _, fs in os.walk(os.path.join(tmp, "trash")) for f in fs if "half typed" in real_open(os.path.join(r, f)).read()]
+    check(kept == ["one--t1.md"] and any(t["id"] == "t1" for t in st.load_board("b1")[0]["tasks"]), "the unreadable file is in the trash: %s" % kept)
+finally:
+    serve.__dict__.pop("open", None)
+    shutil.rmtree(tmp, ignore_errors=True)
 
 # which version this folder is, and what "check for updates" says. a real little git repo, and a pretend github
 tmp, root, zipc = tempfile.mkdtemp(), serve.ROOT, serve.ZIP_COMMIT

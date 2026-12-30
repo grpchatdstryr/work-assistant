@@ -46,6 +46,8 @@ async function sha16(parts){const te=new TextEncoder(),bufs=parts.map(p=>isStr(p
  const h=new Uint8Array(await g.crypto.subtle.digest('SHA-256',all));return [...h].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,16)}
 
 /* ---------------- frontmatter (see serve.py for the rules) */
+/* json text where half an emoji (cut by a length limit) is a replacement mark: half of one can't be written to a file */
+const whole=s=>s.replace(/\\u[dD][89abAB][0-9a-fA-F]{2}\\u[dD][c-fC-F][0-9a-fA-F]{2}|\\(u[dD][89a-fA-F][0-9a-fA-F]{2})|\\[\s\S]/g,(m,half)=>half?'\ufffd':m);
 function plainOk(s,inList){if(s!==strip(s)||/[\n\r]/.test(s)||RESERVED.has(s.toLowerCase())||NUM_RE.test(s))return false;
  if('-?:,[]{}#&*!|>\'"%@`'.includes(s[0])||s.includes(': ')||s.includes(' #')||s.endsWith(':'))return false;
  if(inList&&/[,[\]{}]/.test(s))return false;return true}
@@ -68,13 +70,13 @@ function splitFlow(s){const out=[];let cur='',q=null;for(let i=0;i<s.length;i++)
  else if((c==='"'||c==="'")&&!strip(cur)){q=c;cur+=c}else if(c===','){out.push(cur);cur=''}else cur+=c}
  out.push(cur);return out}
 function dec(s){s=strip(s);if(!s)return null;
- if('"[{'.includes(s[0])){try{return JSON.parse(s)}catch(e){
+ if('"[{'.includes(s[0])){try{return JSON.parse(whole(s))}catch(e){
   if(s.startsWith('[[')&&s.endsWith(']]'))return s;/* a link to another card, written without quotes: text */
   if(s[0]==='['&&s.endsWith(']'))return splitFlow(s.slice(1,-1)).filter(x=>strip(x)).map(dec);
   if(s[0]==='"'&&s.endsWith('"')&&s.length>1)return s.slice(1,-1);return s}}
  if(s[0]==="'"&&s.endsWith("'")&&s.length>1)return s.slice(1,-1).split("''").join("'");
  const low=s.toLowerCase();if(low==='true')return true;if(low==='false')return false;if(low==='null'||low==='~')return null;
- if(NUM_RE.test(s))return Number(s);return s}
+ if(NUM_RE.test(s)&&s.length<300&&Number.isFinite(Number(s)))return Number(s);return s}
 function parseMd(text){const warns=[];text=text.replace(/^\ufeff+/,'').replace(/\r\n/g,'\n').replace(/\r/g,'\n');const lines=text.split('\n');
  if(!lines.length||strip(lines[0])!=='---')return [{},stripNL(text),warns];
  let end=null;for(let i=1;i<lines.length;i++)if(strip(lines[i])==='---'||strip(lines[i])==='...'){end=i;break}
@@ -91,6 +93,8 @@ function parseMd(text){const warns=[];text=text.replace(/^\ufeff+/,'').replace(/
 function buildMd(fields,order,body){const keys=order.filter(k=>k in fields).concat(sortKeys(fields).filter(k=>!order.includes(k)));
  let text=['---',...keys.map(k=>k+': '+enc(k,fields[k])),'---'].join('\n')+'\n';if(body)text+='\n'+stripNL(body)+'\n';return text}
 function slug(s,n=60){s=truthy(s)?pyStr(s):'';return s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,n).replace(/^-+|-+$/g,'')}
+/* windows can't make a file or folder called con, aux, nul, com1... so those get a dash */
+const fileOk=n=>/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(n)?n+'-':n;
 const safeId=s=>{s=s===null||s===undefined||s===''||s===false||s===0?'':pyStr(s);return ID_RE.test(s)?s:(slug(s,80)||'x')};
 
 /* ---------------- cards and boards */
@@ -139,7 +143,7 @@ const extOf=n=>{const i=n.lastIndexOf('.');return i>0?[n.slice(0,i),n.slice(i)]:
  exists(rel), remove(rel), move(from,to), mkdir(rel). src-tauri/src/main.rs has the real one. */
 function makeStore(fs,dirLabel){
  const cache=new Map();/* rel -> {stamp,text,bad} */
- const S={dir:dirLabel,indexKey:null,lastFiles:{},
+ const S={dir:dirLabel,indexKey:null,lastFiles:{},ids:{},/* ids: board folder -> its id, for when board.md can't be read for a moment (icloud still fetching it) */
  async read(rel){const c=cache.get(rel);const r=await fs.read(rel,c?c.stamp:null);if(!r){cache.delete(rel);return null}
   if(r.same&&c)return c;const e={stamp:r.stamp,text:r.bad?null:r.text,bad:!!r.bad};cache.set(rel,e);return e},
  async readText(rel){const r=await this.read(rel);if(!r)return null;if(r.bad)throw new BadInput("can't be read as utf-8 text");return r.text},
@@ -147,14 +151,15 @@ function makeStore(fs,dirLabel){
  async trash(rel){const dest=join('trash',today());await fs.mkdir(dest);const name=base(rel);let target=join(dest,name),n=2;const [st,ex]=extOf(name);
   while(await fs.exists(target)){target=join(dest,`${st}-${n}${ex}`);n++}await fs.move(rel,target);cache.delete(rel)},
  async mdFiles(rel){return (await fs.list(rel)).filter(e=>!e.dir&&e.name.endsWith('.md')&&!e.name.startsWith('.')).map(e=>e.name).sort()},
- async folders(){const out={};await fs.mkdir('boards');const names=(await fs.list('boards')).filter(e=>!e.name.startsWith('.')&&e.dir).map(e=>e.name).sort();
-  for(const name of names){const path=join('boards',name);let raw;try{raw=await this.readText(join(path,'board.md'))}catch(e){raw=undefined}
-   if(raw===null)continue;const bid=boardId(raw,name);
+ async folders(){const out=Object.create(null);await fs.mkdir('boards');const names=(await fs.list('boards')).filter(e=>!e.name.startsWith('.')&&e.dir).map(e=>e.name).sort();
+  for(const name of names){const path=join('boards',name);let raw;
+   try{raw=await this.readText(join(path,'board.md'));if(raw===null)continue;parseMd(raw);this.ids[path]=boardId(raw,name)}catch(e){raw=undefined}/* locked or broken right now: it's still the same board */
+   const bid=this.ids[path]||boardId(raw,name);
    if(!(bid in out))out[bid]=path}return out},
  async folderVersion(folder){const parts=[];let rels=['board.md'].concat((await this.mdFiles(join(folder,'cards'))).map(n=>'cards/'+n));
   for(const k of Object.keys(KINDS))rels=rels.concat((await this.mdFiles(join(folder,k))).map(n=>k+'/'+n));
   for(const rel of rels){
-  const r=await this.read(join(folder,rel));if(r)parts.push(rel,'\0',r.bad?'\ufffdbad:'+r.stamp:r.text,'\0')}return sha16(parts)},
+  let r;try{r=await this.read(join(folder,rel))}catch(e){r={bad:true,stamp:'closed'}}if(r)parts.push(rel,'\0',r.bad?'\ufffdbad:'+r.stamp:r.text,'\0')}return sha16(parts)},
  async scanCards(folder){const out=[];for(const name of await this.mdFiles(join(folder,'cards'))){let raw;
   try{raw=await this.readText(join(folder,'cards',name))}catch(e){out.push([name,null,[e.message]]);continue}if(raw===null)continue;
   const stem=name.slice(0,-3),fb=stem.includes('--')?stem.slice(stem.lastIndexOf('--')+2):stem;
@@ -170,18 +175,19 @@ function makeStore(fs,dirLabel){
    if(seen.has(card.id)){warnings.push(`${rel}/cards/${name} has the same id as another card, so it was skipped`);continue}
    seen.add(card.id);card.board=bid;card.file=`${rel}/cards/${name}`;tasks.push(card)}
   rankNewOnTop(tasks);const doc={board,tasks};if(warnings.length)doc.warnings=warnings.slice(0,20);return [doc,await this.folderVersion(folder)]},
- async newFolder(board){const b=slug(board.name)||'board';let name=b,n=2;while(await fs.exists(join('boards',name))){name=`${b}-${n}`;n++}return join('boards',name)},
+ async newFolder(board){const b=fileOk(slug(board.name)||'board');let name=b,n=2;while(await fs.exists(join('boards',name))){name=`${b}-${n}`;n++}return join('boards',name)},
  async saveBoard(bid,board,tasks,ifMatch){const fo=await this.folders();let folder=fo[bid];const have=folder?await this.folderVersion(folder):'none';
   if(ifMatch&&ifMatch!==have)return [409,have];if(!folder)folder=await this.newFolder(board);
   const nb={};Object.keys(board).forEach(k=>{if(k!=='id'&&k!=='folder')nb[k]=board[k]});nb.id=bid;board=nb;
   await this.write(join(folder,'board.md'),boardToMd(board),true);
   for(const k of Object.keys(KINDS))if(Array.isArray(board[k]))await this.saveItems(folder,k,board[k]);const cards=join(folder,'cards');await fs.mkdir(cards);
-  const onDisk={};for(const [name,card] of await this.scanCards(folder))if(card!==null&&!(card.id in onDisk))onDisk[card.id]=name;
+  const onDisk=Object.create(null);for(const [name,card] of await this.scanCards(folder))if(card!==null&&!(card.id in onDisk))onDisk[card.id]=name;
   const keep=new Set(),files={};
   for(let t of tasks){if(!t||typeof t!=='object'||Array.isArray(t)||!truthy(t.id))continue;const x={};Object.keys(t).forEach(k=>{if(k!=='board'&&k!=='file')x[k]=t[k]});t=x;
    const tid=pyStr(t.id),data=cardToMd(t),want=`${slug(t.title,50)||'card'}--${safeId(tid)}.md`,old=onDisk[tid];
-   const name=old&&(old===want||old.slice(0,-3)===safeId(tid))?old:want;
-   if(old&&old!==name){await fs.remove(join(cards,old));cache.delete(join(cards,old))}
+   let name=old&&(old===want||old.slice(0,-3)===safeId(tid))?old:want;
+   if(old&&old!==name){if(await fs.exists(join(cards,name)))name=old;else{await fs.move(join(cards,old),join(cards,name));cache.delete(join(cards,old))}}/* title changed: the file follows it. renamed, never deleted first */
+   else if(!old&&await fs.exists(join(cards,name))){await this.trash(join(cards,name));Object.keys(onDisk).forEach(k=>{if(onDisk[k]===name)delete onDisk[k]})}/* a file with this name that could not be read: keep it, in the trash */
    await this.write(join(cards,name),data,true);keep.add(name);files[tid]=`${folder}/cards/${name}`}
   for(const name of Object.values(onDisk))if(!keep.has(name)&&await fs.exists(join(cards,name)))await this.trash(join(cards,name));
   await this.refreshIndex(true);this.lastFiles={board:folder,cards:files};return [200,await this.folderVersion(folder)]},
@@ -209,10 +215,10 @@ function makeStore(fs,dirLabel){
   if(seen.has(d.id)){warnings.push(`${kind}/${name} has the same id as another file, so it was skipped`);continue}seen.add(d.id);
   if(kind==='people'&&!truthy(d.name)&&body.startsWith('# ')){const i=body.indexOf('\n'),first=i<0?body:body.slice(0,i);body=i<0?'':body.slice(i+1);d.name=strip(first.slice(2))}
   d[KINDS[kind]]=strip(body);d.file=`${kind}/${name}`;warnings=warnings.concat(w.map(x=>`${kind}/${name}: ${x}`));out.push(d)}return [out,warnings]},
- async saveItems(folder,kind,items){const onDisk={};(await this.scanItems(folder,kind))[0].forEach(d=>{onDisk[d.id]=d.file.slice(d.file.indexOf('/')+1)});const keep=new Set();
+ async saveItems(folder,kind,items){const onDisk=Object.create(null);(await this.scanItems(folder,kind))[0].forEach(d=>{onDisk[d.id]=d.file.slice(d.file.indexOf('/')+1)});const keep=new Set();
   for(const doc of items){if(!doc||typeof doc!=='object'||Array.isArray(doc)||!ID_RE.test(pyStr(truthy(doc.id)?doc.id:'')))continue;const iid=pyStr(doc.id),f={};
    Object.keys(doc).forEach(k=>{const v=doc[k];if(k!==KINDS[kind]&&k!=='file'&&k!=='board'&&v!==null&&v!==undefined&&v!=='')f[k]=v});
-   const body=doc[KINDS[kind]],name=onDisk[iid]||iid+'.md';/* an AI may have named the file differently: keep its name */
+   const body=doc[KINDS[kind]],name=onDisk[iid]||fileOk(iid)+'.md';/* an AI may have named the file differently: keep its name */
    await this.write(join(folder,kind,name),buildMd(f,KIND_ORDER[kind],truthy(body)?pyStr(body):''),true);keep.add(name)}
   for(const name of Object.values(onDisk)){const p=join(folder,kind,name);if(!keep.has(name)&&await fs.exists(p)){if(kind==='inbox'){await fs.remove(p);cache.delete(p)}else await this.trash(p)}}},
  /* people and inbox from before they were per board (people/, inbox/ at the top): inbox notes go to the board they came from,
@@ -289,7 +295,7 @@ the short version of the rules (the full ones: https://github.com/grpchatdstryr/
 /* the api: same paths, answers and errors as serve.py's Handler. returns {status, body} */
 function makeApi(fs,dirLabel){const st=makeStore(fs,dirLabel);let ready=null,lock=Promise.resolve();
  const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
- const parse=b=>{if(!b)throw new BadInput('body missing or too big');try{return JSON.parse(b)}catch(e){throw new BadInput('bad json: '+e.message)}};
+ const parse=b=>{if(!b)throw new BadInput('body missing or too big');try{return JSON.parse(whole(b))}catch(e){throw new BadInput('bad json: '+e.message)}};
  async function route(method,path,headers,body){
   if(method==='GET'){
    if(path==='/api/settings'){const [s,v]=await st.loadSettings();return [200,{settings:s,fresh:v===null&&!Object.keys(await st.folders()).length,data:st.dir}]}
@@ -336,8 +342,8 @@ D.fetch=async(url,o={})=>{if(hold)await hold;const path='/'+String(url).replace(
  const r=await api.handle((o.method||'GET').toUpperCase(),decodeURIComponent(path),o.headers||{},o.body==null?null:String(o.body));
  return new Response(JSON.stringify(r.body),{status:r.status,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'}})};
 /* opens the folder picker. picked one: main.rs opens a new window on it and closes this one, so this one stays on hold for good */
-D.chooseFolder=async()=>{let go;await api.handle('GET','/api/settings');/* waits for the call that is still running */hold=new Promise(r=>{go=r});
- const ok=await inv('choose_folder');if(!ok){hold=null;go()}return ok};
+D.chooseFolder=async()=>{let go;hold=new Promise(r=>{go=r});await api.handle('GET','/api/settings');/* waits for the call that is still running */
+ let ok=false;try{ok=await inv('choose_folder')}finally{if(!ok){hold=null;go()}}return ok};
 /* board exports land in exports/ inside your folder (a desktop window has no downloads bar) */
 D.downloads={save:async({filename,data})=>{const n=String(filename||'export').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[.-]+/,'')||'export';await fs.write('exports/'+n,String(data))}};
 })(typeof window!=='undefined'?window:globalThis);

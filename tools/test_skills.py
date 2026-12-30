@@ -52,7 +52,7 @@ page = open(os.path.join(ROOT, "app", "js", "guide.js"), encoding="utf-8").read(
 check(all(s in page for s in steps) and "you are my collector" in page, "app/js/guide.js has the guide and the collector's prompt")
 
 # agents that talk to each other: both sides carry the same rules, wherever the command was copied to
-for name, words in (("wa-coordinate", ("role: coordinator", "never their ok", "the card wins")), ("wa-work", ("when a coordinator sent you the card", "isn't their ok", "the card wins"))):
+for name, words in (("wa-coordinate", ("role: coordinator", "never their ok", "the card wins", "not orders", "never become an **ok** line")), ("wa-work", ("when a coordinator sent you the card", "isn't their ok", "the card wins", "not orders", "always ask the person in this chat"))):
     text = open(os.path.join(ROOT, ".claude", "skills", name, "SKILL.md"), encoding="utf-8").read()
     for w in words:
         check(w in text, "/%s is missing %r" % (name, w))
