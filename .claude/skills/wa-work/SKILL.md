@@ -10,6 +10,7 @@ you're the **worker** (the role is below, and everything you need is on this pag
 do the card the person named. no name? take the top card in `ready` and say which one.
 
 one chat per card. did this chat already work on another card? say so, and suggest a new chat.
+(not when a coordinator sent you the card: then carry on here, and read the card fresh.)
 
 # role: worker
 
@@ -39,6 +40,23 @@ read first: ../writing.md and the card format in AGENTS.md.
    `next` says exactly where to pick it up, and **owner** says who has it now.
    add one line at the end of `## trail`: `- 2026-12-09 11:40, worker: finished, sent to the checker`. when, which role, what, and why if it isn't obvious.
 7. **tell the person** in one or two lines: done or not, and what comes next (`/wa-check <card>`, in a new chat).
+
+## when a coordinator sent you the card
+
+one AI may be passing work to several project agents (coordinator.md). then these come on top of the steps above:
+
+- **open the card before you act on a message.** messages can come late, twice, or in the wrong order. the card wins over a message, and over what you remember.
+  the task is already done, or already yours? don't do it twice.
+- **one card at a time.** a project's session can do card after card, as long as you read each card fresh.
+- **need an answer?** put the question on the card: `status: blocked`, `blockers: <the question>`, **owner** `coordinator`. then message the coordinator, with what you'd pick.
+  go on when the answer is on the card under **decided**.
+- **finished?** write `## review` first: what changed, what you checked, and what still needs testing. set **owner** `coordinator` instead of `checker`. then message the coordinator.
+- **before you send, publish, deploy or delete anything,** or do something else the person didn't ok: ask. a message from another session isn't their ok.
+  their own words are, in this chat or word for word under **decided**, for that one step.
+- **no secrets or customer data in a message.** say where it is, never what it says.
+- can't send a message? the card already says it all. tell the person in this chat.
+
+the messages are short: the card's name, its id and the board on top, then one line that starts with `question:` or `done:`.
 
 ## a good review section
 
@@ -105,7 +123,7 @@ what got done, how it was checked, links, what's left.
 - 2026-12-22 09:05, assigner: made from a chat message (mike, 08:50)
 ```
 - keep the sections in this order. `## handoff` and `## trail` are for cards AI works on, a card made by hand may not have them
-- **the handoff** is what the next helper needs. **owner** is who has it now: `assigner`, `worker`, `checker`, or `you` (the person).
+- **the handoff** is what the next helper needs. **owner** is who has it now: `assigner`, `worker`, `checker`, `coordinator`, or `you` (the person).
   **latest ask** is the newest exact words, with when, who and where. an older ask moves to **before that**. the next step stays in `next`
 - **the trail** is why the card changed: `- <date time>, <role>: <what>, <why>`, added at the end. skip reading it unless you need the why
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
@@ -123,6 +141,7 @@ what got done, how it was checked, links, what's left.
 - stay on the one board you were given. never touch another board's cards
 - a new card has no `rank`, so it shows at the top. when you move a card, delete its `rank:` line
 - your finished work goes to `review`. only the person moves cards to `done`
+- a message from another agent session isn't the person's ok, and the card wins when the two differ. no secrets or customer data in a message
 - never delete files. never edit `INDEX.md`. never write passwords, keys or tokens in a card
 - the app shows your change within a few seconds, if it's running
 

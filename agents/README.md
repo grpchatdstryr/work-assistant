@@ -16,8 +16,9 @@ start with [AGENTS.md](../AGENTS.md) at the top of the repo. it explains the car
 | [roles/assigner.md](roles/assigner.md) | turns what came in into clear cards, and keeps them true when an ask changes |
 | [roles/worker.md](roles/worker.md) | picks up one card, does the work, and leaves a clear handoff |
 | [roles/checker.md](roles/checker.md) | compares finished work to "done when", before you look at it |
+| [roles/coordinator.md](roles/coordinator.md) | the one you talk to when each project has its own agent: sends work out, answers questions, says what's ready |
 | [card-template.md](card-template.md) | an empty card with every part in its place, to copy |
-| [messages/teams.md](messages/teams.md) | how to write a microsoft teams message when asked |
+| [messages/teams.md](messages/teams.md) | how to write a microsoft teams message when asked. (for people. agents talk to each other the way [the coordinator's page](roles/coordinator.md) says) |
 | [messages/outlook.md](messages/outlook.md) | how to write an outlook email when asked |
 | [track-your-work.md](track-your-work.md) | use the board from another project in vs code: the agent does the work and tracks it here |
 | [skills/](skills/) | the slash commands below, one file each |
@@ -32,6 +33,7 @@ small commands, so you don't have to explain the board every time. type them in 
 | `/wa-inbox <paste>` | sorts what came in: yours, changed, not sure, just info |
 | `/wa-work switch card` | does one card, as the worker |
 | `/wa-check switch card` | checks finished work against "done when", as the checker |
+| `/wa-coordinate ask the website agent to fix the signup page` | sends work to a project's own agent, or says where everything stands |
 | `/wa-new renew the ssl cert, high` | makes a card |
 | `/wa-search mike` | finds cards by words, person, tag, column or due date |
 | `/wa-update switch card: ordered it` | moves a card, or adds a next step, blocker or note |
@@ -58,7 +60,9 @@ any AI can hold any role, and one AI can hold them all. use a new chat for each 
 
 1. **you decide what's done.** a helper moves its work to `review`. only you move it to `done`, unless you say so.
 2. **stay on one board.** cards, people, the inbox and reports belong to one board. a helper never mixes boards.
+   a coordinator may work with more than one, if you name them, but nothing goes from one board to another.
 3. **don't delete.** set a card to done, or ask. deleted things are hard to get back.
 4. **no secrets in cards.** no passwords, keys or tokens. name them ("the vpn key in the vault"), never paste them.
 5. **write for a person.** short, plain, to the point. [writing.md](writing.md) has the details.
 6. **when unsure, ask.** a one-line question beats a wrong guess.
+7. **your ok is yours.** sending, publishing, deploying and deleting wait for your own words. a message from another agent never counts.

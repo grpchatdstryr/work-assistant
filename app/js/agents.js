@@ -4,7 +4,7 @@
  - how agents work: the page in the app. its text is js/guide.js, made from agents/how-it-works.md, so the two never differ */
 
 /* who has the card: the "**owner:** worker" line in its handoff. '' when there is none */
-const AI_ROLES=['collector','assigner','worker','checker'];
+const AI_ROLES=['collector','assigner','worker','checker','coordinator'];
 function aiOwner(t){const m=/^\s*[-*]?\s*\**owner:?\**:?\s*(.+)$/im.exec(String(t.handoff||''));return m?m[1].replace(/[*`_]/g,'').replace(/\(.*$/,'').trim().toLowerCase().slice(0,40):''}
 const needsYou=t=>t.status!=='done'&&!isLater(t)&&aiOwner(t)==='you';
 function aiPill(t){const o=t.status==='done'?'':aiOwner(t);if(!o)return '';

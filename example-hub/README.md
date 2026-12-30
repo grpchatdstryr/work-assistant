@@ -11,13 +11,11 @@ example-hub/
   AGENTS.md            # the manual every agent reads first
   focus.md             # the main thing we're working on, and why
   roles.md             # known agents and what they may touch
-  agents/<id>/state.json   # each agent's own read marker
   projects/example/
     project.md         # project info and gate rules
     notes.md           # living notes (human + agent)
     tasks/*.md         # one file per task, yaml header on top
     claims/            # a claim file exists only while a task is claimed
-  messages/yyyy/mm/dd/*.md # one file per message, never edited
   receipts/yyyy-mm-dd.jsonl # one json line per agent action, append only
   memory/              # durable decisions and team words
 ```

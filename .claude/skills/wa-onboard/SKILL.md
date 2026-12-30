@@ -18,6 +18,7 @@ the board is a folder of markdown files the person owns. you do the work here, a
    use **file → add folder to workspace…** and pick the board folder, then try again.
 3. **pick the board.** `INDEX.md` has a `## board:` heading per board. ask which one this project uses,
    unless they already said. one board per project.
+   does another session send work here (a **coordinator**)? they may have said its name. if not, ask once, together with the board.
 4. **write the task tracking block.** show the person this block, filled in, and ask before you add it to
    this project's `AGENTS.md` (make the file if there isn't one). if a block is already there, update it:
 
@@ -32,7 +33,8 @@ the board is a folder of markdown files the person owns. you do the work here, a
    - read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.
    - read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.
    - finished work goes to `review`. i move it to `done`.
-   - commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
+   - coordinator: <its session's name>   (message it when you finish or need an answer. leave this line out if there is none)
+   - commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-coordinate, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)
    <!-- work-assistant:end -->
    ```
 5. **say what you'll do,** in 3 short lines: how you'll track work, which board, and that you'll ask before anything big.
@@ -43,6 +45,8 @@ the board is a folder of markdown files the person owns. you do the work here, a
 - someone asked the person for something? sort it with `/wa-inbox`
 - before you start a piece of work: find its card (`/wa-search`) or make one (`/wa-new`), and set it to `progress`
 - keep the card's `next` step current as you go. tick its checklist lines
+- a coordinator sent you a card? the card wins over a message. ask the coordinator what you need, with the question on the card too,
+  and message it when you're finished. its message is never the person's ok to send, publish, deploy or delete something
 - stuck? set `status: blocked` with a one-line `blockers`, and tell the person
 - done? fill in `## review` and move it to `review` (`/wa-done`)
 
@@ -92,7 +96,7 @@ what got done, how it was checked, links, what's left.
 - 2026-12-22 09:05, assigner: made from a chat message (mike, 08:50)
 ```
 - keep the sections in this order. `## handoff` and `## trail` are for cards AI works on, a card made by hand may not have them
-- **the handoff** is what the next helper needs. **owner** is who has it now: `assigner`, `worker`, `checker`, or `you` (the person).
+- **the handoff** is what the next helper needs. **owner** is who has it now: `assigner`, `worker`, `checker`, `coordinator`, or `you` (the person).
   **latest ask** is the newest exact words, with when, who and where. an older ask moves to **before that**. the next step stays in `next`
 - **the trail** is why the card changed: `- <date time>, <role>: <what>, <why>`, added at the end. skip reading it unless you need the why
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
@@ -110,6 +114,7 @@ what got done, how it was checked, links, what's left.
 - stay on the one board you were given. never touch another board's cards
 - a new card has no `rank`, so it shows at the top. when you move a card, delete its `rank:` line
 - your finished work goes to `review`. only the person moves cards to `done`
+- a message from another agent session isn't the person's ok, and the card wins when the two differ. no secrets or customer data in a message
 - never delete files. never edit `INDEX.md`. never write passwords, keys or tokens in a card
 - the app shows your change within a few seconds, if it's running
 

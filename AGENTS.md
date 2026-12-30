@@ -4,11 +4,11 @@ you're an AI working in this repo. read this file first, then only the files you
 it's short on purpose, so you spend as few tokens as possible getting oriented.
 
 **before you write anything a person will read** (card text, a report, a message), read [agents/writing.md](agents/writing.md).
-if the person gave you a role (collector, assigner, worker, checker), read its file in [agents/roles/](agents/roles/).
+if the person gave you a role (collector, assigner, worker, checker, coordinator), read its file in [agents/roles/](agents/roles/).
 **two rules for every card:** read it before you start, and update its `## handoff` and `next` before you stop. the next helper can't see your chat.
 the whole flow is on one page: [agents/how-it-works.md](agents/how-it-works.md).
 [agents/README.md](agents/README.md) lists them all, plus how to track work from another project in vs code.
-there are slash commands too (`/wa-help` lists them: board ones like `/wa-inbox`, `/wa-work`, `/wa-check` and `/wa-today`, and writing ones, `/wa-draft` and `/wa-polish`): their text is in `agents/skills/`.
+there are slash commands too (`/wa-help` lists them: board ones like `/wa-inbox`, `/wa-work`, `/wa-check`, `/wa-coordinate` and `/wa-today`, and writing ones, `/wa-draft` and `/wa-polish`): their text is in `agents/skills/`.
 
 ## 1. if your job is the user's work (cards, people, inbox)
 
@@ -78,7 +78,7 @@ results, links, what was checked.
 ```
 
 - keep the sections in this order. each one is optional. a line that starts with `## handoff`, `## done when`, `## review` or `## trail` begins it.
-- **handoff:** what the next helper needs. **owner** is who has the card now: `assigner`, `worker`, `checker`, or `you` (the person). the card shows it.
+- **handoff:** what the next helper needs. **owner** is who has the card now: `assigner`, `worker`, `checker`, `coordinator`, or `you` (the person). the card shows it.
   **latest ask** is the newest exact words, with when, who and where. older ones move to **before that**.
 - **trail:** why the card changed, one line each, newest last: `- <date time>, <role>: <what>, <why>`. the app adds one when the person moves a card that has a trail.
   the daily summary is made from these lines. you don't need to read them to do the work.
@@ -142,7 +142,7 @@ tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test
 tools/test_folder.js checks js/folder.js writes the same files as serve.py: node tools/test_folder.js
 src-tauri/        the mac desktop app wrapper (rust). docs/desktop-app.md explains it
 docs/             philosophy, roadmap, hub design, security notes
-agents/           for AI helpers: how the flow works, how to write, roles (collector, assigner, worker, checker), teams and outlook messages
+agents/           for AI helpers: how the flow works, how to write, roles (collector, assigner, worker, checker, coordinator), teams and outlook messages
 CLAUDE.md         points claude code at this file
 .claude/skills/   claude code slash commands  } both made from agents/skills/ by tools/skills.py build.
 .github/prompts/  copilot slash commands      } change agents/skills/, then run it. never edit these by hand.

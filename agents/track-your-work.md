@@ -49,10 +49,22 @@ my tasks for this project live on my work assistant board, not in this repo.
 - write card text the way this guide says:
   https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
 - when you finish, put your work in `review`. i move it to done.
+- coordinator: <its session's name>          (only if one sends you work. message it when you finish or need an answer)
 ```
 
-fill in the two `<...>` lines. if your agent can't open web links, copy the `agents/` folder
+fill in the `<...>` lines, and take out the coordinator line if you don't have one. if your agent can't open web links, copy the `agents/` folder
 from this repo next to your board folder and point at those files instead.
+
+## more than one project? add a coordinator
+
+one more session, that you talk to instead of all of them. it passes work to each project's agent and tells you what's ready.
+
+1. set up each project as above, and give its session a clear name, like "website agent".
+2. open one more session on your work assistant folder, name it "work assistant coordinator", and type `/wa-coordinate`.
+3. tell each project agent that name: run `/wa-onboard` again, or add `--coordinator "work assistant coordinator"` to the install line on top.
+
+then say what you want in the coordinator's chat. it needs an AI tool that can send messages between sessions.
+the rules, the messages and the limits: [roles/coordinator.md](roles/coordinator.md).
 
 ## what it looks like day to day
 

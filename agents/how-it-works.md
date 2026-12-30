@@ -75,12 +75,34 @@ collecting signups is only useful if the team can see them go up or down.
 under all that sits the **trail**: one line per change, with when, who and why. open it when you wonder "why did this move?".
 
 two rules make it work: **read the card before you start, update the handoff before you stop.**
-and one habit: **one chat per card.** long old chats are where things get lost.
+and one habit: **one chat per card.** long old chats are where things get lost. (a project's own agent can take card after card, if it reads each card fresh.)
 
 ## when the ask changes
 
 run steps 1 and 2 again. the assigner puts the new ask on top, keeps the old one with its date, and adds a trail line that says who said it.
 work already started? the card's next step says stop, and what to look at again.
+
+## many projects, one place to talk
+
+each project can have its own agent. then you don't want to run between chats: you talk to one, the **coordinator**, and it passes the work on.
+
+```text
+you  <->  coordinator  <->  project agents
+               |                  |
+               +--- your board ---+
+```
+
+1. you say: "ask the website agent to fix the signup page".
+2. the coordinator writes the ask on a card, finds that project's session, and sends it a short message.
+3. the website agent works in its project, and keeps its card up to date.
+4. it needs an answer? it asks the coordinator. an answer that's written down somewhere, it gets. for anything else, the coordinator asks you.
+5. finished? it writes what changed and what it checked on the card, then tells the coordinator.
+6. the coordinator tells you what's ready to look at, and what still needs testing.
+
+they send the messages with **your AI tool's own messaging** between sessions. the card keeps the task, the answers and the results, so a message that comes late, or never, loses nothing.
+sending, publishing, deploying and deleting still wait for your ok, in your own words. another agent's message never counts as yours.
+
+start it with `/wa-coordinate`. how a project joins, the messages, and what it can't do: [the coordinator's page](roles/coordinator.md).
 
 ## your day in one look
 
@@ -97,8 +119,9 @@ a role is a job, not a product. any AI can hold any role, and one AI can hold th
 | assigner | can edit your board's folder |
 | worker | can edit your board's folder, and the files the work is in |
 | checker | the same as the worker, in its own chat |
+| coordinator | can edit your board's folder, and send messages to your other AI sessions. only for more than one project agent |
 
-write down who plays what in `roles.md` in your board's folder, with their names if you gave them any. that file is only for you.
+write down who plays what in `roles.md` in your board's folder, with their names if you gave them any. the coordinator keeps its list of project sessions there too.
 
 ## set it up once
 

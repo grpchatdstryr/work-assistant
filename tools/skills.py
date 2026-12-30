@@ -10,6 +10,7 @@ it also puts agents/how-it-works.md into app/js/guide.js, so the app's "how agen
     python3 tools/skills.py check                 fails if this repo's copies are out of date
     python3 tools/skills.py install <project>     add the commands to another project, plus the AGENTS.md
                 [--board-folder <path>] [--board <name>]   block that says where your board is
+                [--coordinator <session name>]             and which session sends this project work, if any
     python3 tools/skills.py install --user        add the commands for every project on this computer
 
 python standard library only.
@@ -121,8 +122,8 @@ def write(path, text):
     return True
 
 
-def tracking_block(board_folder, board):
-    return "\n".join([
+def tracking_block(board_folder, board, coordinator=None):
+    return "\n".join(x for x in [
         START,
         "## task tracking (work assistant)",
         "",
@@ -133,9 +134,10 @@ def tracking_block(board_folder, board):
         "- read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.",
         "- read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.",
         "- finished work goes to `review`. i move it to `done`.",
-        "- commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)",
+        coordinator and "- coordinator: %s   (message it when you finish or need an answer)" % coordinator,
+        "- commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-coordinate, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)",
         END,
-    ]) + "\n"
+    ] if x is not None) + "\n"
 
 
 def add_block(path, block):
@@ -189,7 +191,7 @@ def main(argv):
     if cmd == "install":
         opts, pos, i = {}, [], 0
         while i < len(rest):
-            if rest[i] in ("--board-folder", "--board") and i + 1 < len(rest):
+            if rest[i] in ("--board-folder", "--board", "--coordinator") and i + 1 < len(rest):
                 opts[rest[i]] = rest[i + 1]
                 i += 2
             elif rest[i] == "--user":
@@ -225,9 +227,9 @@ def main(argv):
                 print("note: %s isn't a folder on this computer. check the path in AGENTS.md." % bf)
         am = os.path.join(proj, "AGENTS.md")
         old = open(am, encoding="utf-8").read() if os.path.exists(am) else ""
-        keep = lambda key: (re.search(r"^- %s: (?!<)(.+?)(?:   \(only use this board\))?$" % key, old[old.find(START):], re.M) or [None, None])[1] if START in old else None
+        keep = lambda key: (re.search(r"^- %s: (?!<)(.+?)(?:   \(.*\))?$" % key, old[old.find(START):], re.M) or [None, None])[1] if START in old else None
         bf, board = bf or keep("board folder"), opts.get("--board") or keep("board")  # keep what's already filled in
-        what = add_block(am, tracking_block(bf, board))
+        what = add_block(am, tracking_block(bf, board, opts.get("--coordinator") or keep("coordinator")))
         print("%s AGENTS.md: the task tracking block" % what)
         cl = os.path.join(proj, "CLAUDE.md")
         if not os.path.exists(cl):

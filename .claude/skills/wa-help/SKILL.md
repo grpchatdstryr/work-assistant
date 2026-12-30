@@ -20,6 +20,7 @@ if they typed a command name after `/wa-help`, explain just that one in two or t
 | command | what it does | example |
 | --- | --- | --- |
 | `/wa-check` | check finished work against the card's "done when", as the checker. passes it to the person or sends it back with what's missing | `/wa-check send the signup numbers` |
+| `/wa-coordinate` | be the coordinator. sends work to each project's own agent session, answers their questions, and tells you what's ready | `/wa-coordinate ask the website agent to fix the signup page` |
 | `/wa-done` | finish a work assistant card. writes the review notes and moves it to review, for the person to check | `/wa-done switch card` |
 | `/wa-inbox` | sort a collected note, a pasted message or the board's inbox into cards, as the assigner. finds what's yours, what changed, and what's unclear | `/wa-inbox <paste what your collector found>` |
 | `/wa-new` | make a new card on the work assistant board from a short description | `/wa-new renew the ssl cert before jan, high` |
