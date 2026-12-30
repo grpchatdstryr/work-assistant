@@ -9,7 +9,8 @@ can read them, diff them and edit them.
     py serve.py                   # windows
     python3 serve.py --port 8765 --data ./data
 
-python 3.8+ standard library only. no packages, no network calls out.
+python 3.8+ standard library only. no packages. it goes online for one thing only: when you press
+"check for updates", it asks github for the newest version. nothing from your boards is sent.
 it listens on 127.0.0.1 only, so other computers can't reach it.
 
 files it writes (default ./data next to this file). AGENTS.md explains them:
@@ -28,15 +29,19 @@ files it writes (default ./data next to this file). AGENTS.md explains them:
 import argparse
 import datetime
 import hashlib
+import http.client
 import http.server
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 from urllib.parse import urlsplit, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -51,6 +56,11 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
        "frame-src 'none'; frame-ancestors 'none'")
 LOCK = threading.Lock()  # one write at a time
+REPO = "grpchatdstryr/work-assistant"  # where new versions come from
+# a zip from github has no .git folder, so github writes the commit in here when it makes the zip
+# (.gitattributes, export-subst). in a git clone this stays as it is
+ZIP_COMMIT = "$Format:%H$"
+COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 
 COLUMNS = ["backlog", "ready", "progress", "blocked", "review", "done"]
 COLUMN_NAMES = {"backlog": "backlog", "ready": "ready", "progress": "in progress",
@@ -882,6 +892,83 @@ the short version of the rules (the full ones: https://github.com/grpchatdstryr/
 """
 
 
+# ---------- which version is this, and is there a newer one
+def git(*args):
+    """a read-only git question about this folder. "" when there is no git here, or it can't say"""
+    exe = shutil.which("git") if os.path.exists(os.path.join(ROOT, ".git")) else None
+    if not exe:
+        return ""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    try:
+        r = subprocess.run([exe, "-C", ROOT] + list(args), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.DEVNULL, timeout=10, env=env)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.decode("utf-8", "replace").strip() if r.returncode == 0 else ""
+
+
+def self_hash():
+    try:
+        with open(os.path.abspath(__file__), "rb") as f:
+            return hashlib.sha256(f.read()).hexdigest()
+    except OSError:
+        return ""
+
+
+STARTED = self_hash()
+
+
+def my_version():
+    """what this folder holds. every release is a git tag (v0.2.13), so: the last release in here, and how many
+    changes came after it. version is "" when git doesn't know, commit is "" when nothing does. never a guess."""
+    m = re.match(r"^v(\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]{40})$",
+                 git("describe", "--tags", "--long", "--abbrev=40", "--match", "v[0-9]*"))
+    out = {"version": m.group(1) if m else "", "after": int(m.group(2)) if m else 0,
+           "commit": m.group(3) if m else git("rev-parse", "HEAD"), "branch": "",
+           "how": "git" if os.path.exists(os.path.join(ROOT, ".git")) else "zip"}
+    if COMMIT_RE.match(out["commit"]):
+        out["branch"] = git("rev-parse", "--abbrev-ref", "HEAD")
+    else:
+        out.update(commit=ZIP_COMMIT if out["how"] == "zip" and COMMIT_RE.match(ZIP_COMMIT) else "")
+    out["restart"] = self_hash() != STARTED  # serve.py changed since it was started: the old one still runs
+    return out
+
+
+def ask_github(path):
+    req = urllib.request.Request("https://api.github.com/repos/%s/%s" % (REPO, path),
+                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "work-assistant"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        return json.loads(r.read(4 * 1024 * 1024).decode("utf-8"))
+
+
+def check_updates(ask=ask_github):
+    """only runs when the person presses "check for updates". state: newest, ahead, behind, or unknown (can't tell)"""
+    me = my_version()
+    try:
+        m = re.match(r"^v(\d+\.\d+\.\d+)$", str(ask("releases/latest").get("tag_name")))
+        if not m:
+            return dict(me, error="odd")
+        out = dict(me, newest=m.group(1), state="unknown", own=0)
+        if me["version"] == out["newest"]:
+            out.update(state="ahead" if me["after"] else "newest", own=me["after"])
+        elif me["commit"]:
+            # not in this folder's history as far as git knows here: let github compare the two commits
+            try:  # page 2 leaves out the long list of changed files
+                c = ask("compare/%s...v%s?per_page=1&page=2" % (me["commit"], out["newest"]))
+                out.update(state={"identical": "newest", "behind": "ahead", "ahead": "behind", "diverged": "behind"}
+                           .get(c.get("status"), "unknown"), own=int(c.get("behind_by") or 0))
+            except urllib.error.HTTPError as e:
+                if e.code != 404:  # 404: a commit github has never seen, like your own local change
+                    raise
+        return out
+    except urllib.error.HTTPError as e:
+        return dict(me, error="busy" if e.code in (403, 429) else "odd")
+    except (OSError, http.client.HTTPException) as e:  # no internet, no answer in time, or a certificate problem
+        return dict(me, error="cert" if "CERTIFICATE" in str(e).upper() else "offline")
+    except (ValueError, AttributeError, TypeError):
+        return dict(me, error="odd")
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     store = None
     port = 0
@@ -943,6 +1030,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         if not self.guard():
             return
         path = unquote(urlsplit(self.path).path)
+        if path == "/api/version" and self.headers.get(MARK) == "1":
+            return self.send_json(200, my_version())
         if path.startswith("/api/"):
             with LOCK:
                 return self.api_get(path)
@@ -1079,7 +1168,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         return self.send_json(404, {"error": "unknown"})
 
     def do_POST(self):
-        self.send_error(405)
+        if urlsplit(self.path).path != "/api/update":
+            return self.send_error(405)
+        if self.write_guard():  # only this app may make it go online. no LOCK: saving goes on while github answers
+            self.send_json(200, check_updates())
 
 
 def main():

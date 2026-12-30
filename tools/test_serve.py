@@ -7,8 +7,10 @@ prints ok when everything round-trips. run it after you change serve.py.
 """
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
+from urllib.error import HTTPError, URLError
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -109,6 +111,69 @@ try:
         check(st.restore_board(bad)[0] == 404, "restore refuses %r" % bad)
 finally:
     shutil.rmtree(tmp)
+
+# which version this folder is, and what "check for updates" says. a real little git repo, and a pretend github
+tmp, root, zipc = tempfile.mkdtemp(), serve.ROOT, serve.ZIP_COMMIT
+
+
+def g(*args):
+    subprocess.run(["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+                   + list(args), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def hub(newest="v0.2.13", compare=None, fail=None):
+    """github's answers. compare: its status word, or an http code. fail: an error for every question"""
+    asked = []
+
+    def ask(path):
+        asked.append(path)
+        if fail:
+            raise fail
+        if path == "releases/latest":
+            return {"tag_name": newest}
+        if isinstance(compare, int):
+            raise HTTPError("u", compare, "no", {}, None)
+        return {"status": compare, "ahead_by": 3, "behind_by": 2 if compare in ("behind", "diverged") else 0}
+    ask.asked = asked
+    return ask
+
+
+def says(**kw):
+    ask = hub(**kw)
+    r = serve.check_updates(ask)
+    return r.get("error") or r["state"], r.get("own"), len(ask.asked)
+
+
+try:
+    serve.ROOT = tmp
+    m = serve.my_version()
+    check((m["version"], m["commit"], m["how"]) == ("", "", "zip"), "no git: the version is not known, and it says so")
+    check(says() == ("unknown", 0, 1), "no git: never says newest")
+    serve.ZIP_COMMIT = "a" * 40
+    check(says(compare="identical")[0] == "newest" and says(compare="ahead")[0] == "behind", "a zip knows its commit")
+    if shutil.which("git"):
+        g("init", "-q", "-b", "main")
+        g("commit", "-q", "--allow-empty", "-m", "one")
+        check(serve.my_version()["commit"] not in ("", "a" * 40) and serve.my_version()["version"] == "", "a clone with no release yet")
+        g("tag", "v0.2.13")
+        m = serve.my_version()
+        check((m["version"], m["after"], m["branch"], m["how"]) == ("0.2.13", 0, "main", "git"), "on a release: %r" % m)
+        check(says() == ("newest", 0, 1), "newest: one question to github")
+        check(says(newest="v0.2.16", compare="ahead") == ("behind", 0, 2), "behind")
+        g("commit", "-q", "--allow-empty", "-m", "two")
+        check(serve.my_version()["after"] == 1 and says() == ("ahead", 1, 1), "ahead of the newest release")
+        check(says(newest="v0.2.16", compare="diverged") == ("behind", 2, 2), "behind, with own changes")
+        check(says(newest="v0.2.16", compare="behind") == ("ahead", 2, 2), "has it, but the tag was never fetched")
+        check(says(newest="v0.2.16", compare=404)[0] == "unknown", "a commit github never saw: can't tell")
+        check(says(newest="v0.2.16", compare="new word")[0] == "unknown", "a status it doesn't know: can't tell")
+        check(says(newest="v0.2.16", compare=403)[0] == "busy", "too many checks, on the second question")
+    check(says(fail=URLError("no net"))[0] == "offline" and says(fail=TimeoutError())[0] == "offline", "offline or too slow")
+    check(says(fail=URLError("CERTIFICATE_VERIFY_FAILED"))[0] == "cert", "certificate problem has its own words")
+    check(says(fail=HTTPError("u", 429, "no", {}, None))[0] == "busy" and says(fail=HTTPError("u", 500, "no", {}, None))[0] == "odd", "github says no")
+    check(says(newest="<b>1</b>")[0] == "odd" and says(newest=None)[0] == "odd" and says(fail=ValueError("not json"))[0] == "odd", "a strange answer")
+finally:
+    serve.ROOT, serve.ZIP_COMMIT = root, zipc
+    shutil.rmtree(tmp, ignore_errors=True)
 
 if fails:
     print("FAILED:\n- " + "\n- ".join(fails))

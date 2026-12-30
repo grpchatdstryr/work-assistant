@@ -1,0 +1,2 @@
+# a zip downloaded from github gets its commit written into serve.py, so it knows which version it is
+serve.py export-subst

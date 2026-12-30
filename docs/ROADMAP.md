@@ -9,6 +9,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 
 ## today
 - **version and updates in the menu (mac app).** the last line of the logo menu: "check for updates", with the version you're on.
+- **version and updates in the menu (web app).** the same line when you run `serve.py`. press it and it asks github for the newest version, then says if you have it, and shows the commands if you don't. only when you press it, and it never updates by itself.
 - **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV". still a normal link, and it works offline.
 - **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the board menu with a restore button. the delete popup stops saying "for good".
 - **fix: "update now" finishes in one go.** it installs exactly the version it showed you, restarts, and then says which version you're on.

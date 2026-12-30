@@ -29,7 +29,9 @@ then open http://127.0.0.1:8765/. every change you make saves right away as plai
 - `data/boards/<board>/people/`, `inbox/`, `reports/`: that board's people, quick inbox notes and saved reports. everything belongs to one board
 - `data/settings.json`: theme, panels and other settings
 
-[AGENTS.md](AGENTS.md) explains the format for AI assistants. edits made to those files (by you or an AI) show up in the app within a few seconds, with a small "refreshed" note. a file the app can't read is skipped and named, never deleted, and deleted cards go to `data/trash/`. the server listens on this computer only (`127.0.0.1`), makes no outside calls, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files, and boards saved as json by an older `serve.py` move to markdown by themselves (the json is kept in `data/backup/`). boards from another copy come over with export and import.
+[AGENTS.md](AGENTS.md) explains the format for AI assistants. edits made to those files (by you or an AI) show up in the app within a few seconds, with a small "refreshed" note. a file the app can't read is skipped and named, never deleted, and deleted cards go to `data/trash/`. the server listens on this computer only (`127.0.0.1`), goes online only when you press **check for updates**, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files, and boards saved as json by an older `serve.py` move to markdown by themselves (the json is kept in `data/backup/`). boards from another copy come over with export and import.
+
+**get a newer version:** the logo menu → **check for updates**. it shows the version you have, asks github for the newest one, and if there is one, shows the commands to run (`git pull`, then start the server again). it never updates by itself, and your boards in `data/` stay as they are. `0.2.13 +8` means version 0.2.13 plus 8 changes made after it.
 
 **option 3: the mac app.** build a real mac app from this repo and pick a folder (iCloud Drive, OneDrive, or `data/`). it saves the same markdown files as `serve.py`, with no python and no server. step by step, about 15 minutes the first time: [docs/desktop-app.md](docs/desktop-app.md).
 
@@ -134,7 +136,7 @@ CONTRIBUTING.md   how the code is laid out, how changes flow
 
 ## security
 
-short version: nothing leaves your computer. details in [docs/security.md](docs/security.md).
+short version: your boards never leave your computer. the only thing that goes online is the check for updates. details in [docs/security.md](docs/security.md).
 
 ## license
 

@@ -109,7 +109,7 @@ then drag the new `Work Assistant.app` into Applications again (replace).
 - `src-tauri/` is the wrapper. `src/main.rs` is about 300 lines: a folder picker, and 7 tiny file commands
   (read, write, list, exists, remove, move, make folder). every path is checked to stay inside your folder.
 - `capabilities/main.json` allows the window those 7 commands, the picker, and `update_check` / `update_install`. nothing else: no shell, no web, no other files.
-- updates use tauri's updater plugin, in rust. `app/js/update.js` shows the note; it does nothing in the browser (`serve.py`).
+- updates use tauri's updater plugin, in rust. `app/js/update.js` shows the note. in the browser the same file shows the version and "check for updates" for `serve.py`, which only looks when you press it and never updates by itself.
 - `app/js/folder.js` is a copy of `serve.py`'s file logic in javascript. the app talks to it the same way it talks to `serve.py`.
 - `tools/test_folder.js` runs `serve.py` and `app/js/folder.js` side by side and checks they write the exact same files.
   run it after changing either one: `node tools/test_folder.js`.

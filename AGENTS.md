@@ -133,10 +133,10 @@ js/report.js      what i did report
 js/agents.js      the AI side: how agents work page, who has a card, the trail, daily summary
 js/guide.js       the text of the how agents work page. made from agents/how-it-works.md by tools/skills.py build, never edit it
 js/main.js        starts the app
-js/update.js      mac app only: the quiet "update now" note and the menu's check for updates (loaded last)
+js/update.js      the version and "check for updates" in the logo menu. mac app: "update now" too (loaded last)
 
 the repo root:
-serve.py          the local server: serves app/, reads and writes data/ as markdown
+serve.py          the local server: serves app/, reads and writes data/ as markdown, answers "check for updates"
 tools/onefile.py  makes a one-file copy of the app (for a claude artifact)
 tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test_serve.py
 tools/test_folder.js checks js/folder.js writes the same files as serve.py: node tools/test_folder.js

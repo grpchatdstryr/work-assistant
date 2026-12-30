@@ -1,19 +1,26 @@
-/* work assistant: "update now", mac app only. in the browser (serve.py) this file does nothing.
+/* work assistant: the version you're on and "check for updates", the last line of the logo menu.
+   two ways, one look. opened as a file, hosted, or inside claude: no server to ask, so none of this shows.
+
+   with serve.py: it only looks when you press it. serve.py asks github for the newest release and compares.
+   nothing updates by itself: a newer version shows the commands to run. see check_updates() in serve.py.
+
+   mac app: "update now".
    main.rs asks github for latest.json on the newest release. a newer version shows a quiet note at the bottom left.
    "update now" downloads it, checks its signature, swaps the app and restarts. your cards stay in your folder.
-   after the restart a note says if it worked. the version and "check for updates" sit at the bottom of the logo menu,
-   and the mac's own app menu has "check for updates…" too. both call WAUpdate.check(true). */
+   after the restart a note says if it worked. the mac's own app menu has "check for updates…" too. that and the logo menu both call WAUpdate.check(true). */
 (function(g){
 'use strict';
 const D=g.__WA_DESK__,inv=g.__TAURI__&&g.__TAURI__.core&&g.__TAURI__.core.invoke;
-if(!D||!inv)return;
-const SKIP='wa-update-later',TRY='wa-update-try',V=String(D.version||''),mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const web=!D&&typeof SRV!=='undefined'&&!!SRV;
+if(!web&&(!D||!inv))return;
+const SKIP='wa-update-later',TRY='wa-update-try',V=String(D&&D.version||''),mem={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 let el=null,busy=false;
 
-/* the note: one line of text plus up to two buttons. built with dom nodes, never html strings */
-function show(text,btns){
+/* the note: one line of text, commands to run (optional), plus up to two buttons. built with dom nodes, never html strings */
+function show(text,btns,cmd){
  if(!el){el=document.createElement('div');el.className='upd';el.setAttribute('role','status');document.body.append(el)}
  el.replaceChildren();const p=document.createElement('span');p.className='upt';p.textContent=text;el.append(p);
+ if(cmd){const c=document.createElement('pre');c.className='upc';c.textContent=cmd;el.append(c)}
  if(btns&&btns.length){const a=document.createElement('span');a.className='upa';
   btns.forEach(b=>{const x=document.createElement('button');x.type='button';x.textContent=b.label;if(b.go)x.className='go';x.onclick=b.fn;a.append(x)});el.append(a)}
  el.hidden=false}
@@ -38,13 +45,37 @@ function after(){const v=mem.get(TRY);if(!v)return;mem.del(TRY);
  if(v===V)show('updated. you are on '+V+' now.',[{label:'ok',fn:hide}]);
  else show('the update to '+v+' did not finish. you still have '+V+'.',[{label:'ok',fn:hide},{label:'try again',go:1,fn:()=>check(true)}])}
 
-/* the logo menu's last line: check for updates, with the version you're on */
-function menuLine(){const m=document.getElementById('appm');if(!m||!V)return;const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('span');
+/* the logo menu's last line: check for updates, with the version you're on. v is what shows, say is the same in words */
+function menuLine(ver,say,go){const m=document.getElementById('appm'),old=document.getElementById('upb');if(!m)return;
+ if(old){old.lastChild.textContent=ver;old.setAttribute('aria-label','check for updates. '+say);return}
+ const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('span');
  b.type='button';b.id='upb';b.className='ib lb';b.setAttribute('role','menuitem');b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>';
- n.className='lbl';n.textContent='check for updates';v.className='n';v.textContent=V;b.setAttribute('aria-label','check for updates. you have version '+V);b.append(n,v);b.onclick=()=>check(true);m.append(document.createElement('hr'),b)}
+ n.className='lbl';n.textContent='check for updates';v.className='n';v.textContent=ver;b.setAttribute('aria-label','check for updates. '+say);b.append(n,v);b.onclick=go;m.append(document.createElement('hr'),b)}
+
+/* ---- with serve.py */
+const REPO='https://github.com/grpchatdstryr/work-assistant',OK=[{label:'ok',fn:hide}],many=(n,w)=>n+' '+w+(n===1?'':'s');
+let page='';/* the commit this page was loaded from */
+/* 0.2.13 = that release. 0.2.13 +8 = 8 changes after it. no release known: the short commit. nothing known: "?" */
+function webName(m){return m.version?m.version+(m.after?' +'+m.after:''):m.commit?m.commit.slice(0,7):'?'}
+function webLine(m){menuLine(webName(m),m.version?'you have version '+m.version+(m.after?' plus '+many(m.after,'newer change'):''):m.commit?'you have commit '+m.commit.slice(0,7):'the version you have is not known',webCheck)}
+async function webAsk(path,o){const r=await fetch(path,{cache:'no-store',...o,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'}});if(!r.ok)throw new Error(r.status);return r.json()}
+async function webCheck(){if(busy)return;busy=true;show('asking github for the newest version…');let m;
+ try{m=await webAsk('api/update',{method:'POST',body:'{}'})}catch(e){show('the local server is not answering. is serve.py still running?',OK);return}finally{busy=false}
+ /* git here had no release tag, but github could place it */
+ if(!m.version&&(m.state==='newest'||m.state==='ahead')){m.version=m.newest;m.after=m.own}
+ webLine(m);const have=webName(m),old=m.restart?' the server still runs the old code: stop it and start it again.':page&&m.commit&&m.commit!==page?' refresh this page to use it.':'';
+ if(m.error){show({offline:'could not reach github. are you online?',cert:'python could not check github\'s certificate, so it did not ask. see docs/security.md.',busy:'github says that\'s too many checks for now. try again in an hour.'}[m.error]||'github gave an answer that makes no sense. try again later.',OK);return}
+ if(m.state==='newest'){show('you have the newest version ('+m.newest+').'+old,OK);return}
+ if(m.state==='ahead'){show('you\'re ahead: '+m.newest+' is the newest release, and you have '+many(m.own,'change')+' on top of it.'+old,OK);return}
+ const t=m.state==='behind'?'version '+m.newest+' is out. you have '+have+(m.own?', with '+many(m.own,'change')+' that '+(m.own===1?'is':'are')+' not in it':'')+'.'
+  :'the newest version is '+m.newest+'. '+(m.commit?'this folder has changes github does not know, so there is no way to tell if you have it.':'there is no way to tell which one this folder is.');
+ if(m.how==='zip'){show(t+' to update: download the new zip and move your data folder into it.',[{label:'later',fn:hide},{label:'open the download page',go:1,fn:()=>{g.open(REPO+'/releases/latest','_blank','noopener');hide()}}]);return}
+ const cmd=(m.branch&&m.branch!=='main'?'git checkout main\n':'')+'git pull';
+ show(t+' to get it: stop the server, run this in the work assistant folder, then start it again. your boards stay.',[{label:'later',fn:hide},{label:'copy',go:1,fn:()=>copyText(cmd,'copied. paste it in the terminal')}],cmd)}
+if(web){webAsk('api/version').then(m=>{page=m.commit;webLine(m)}).catch(()=>{});g.WAUpdate={check:webCheck};return}
 
 g.WAUpdate={check};
-if(V){after();menuLine()}
+if(V){after();menuLine(V,'you have version '+V,()=>check(true))}
 setTimeout(()=>{if(!el||el.hidden)check(false)},4000);
 setInterval(()=>{if(!el||el.hidden)check(false)},6*3600e3);
 })(typeof window!=='undefined'?window:globalThis);
