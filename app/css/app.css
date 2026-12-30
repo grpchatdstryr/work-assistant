@@ -880,6 +880,10 @@ details.pfold code{font:var(--fs-xs,11px) ui-monospace,SFMono-Regular,Menlo,mono
 .bsr:hover:not(:disabled),.bsr:focus-visible{background-color:light-dark(var(--pane),var(--d25406a,#25406a))}
 .bsr svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;color:var(--mut)}
 .bsr>span:not(.n){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bs-fo{height:auto;padding-block:8px}#bs-fo>span:not(.n){white-space:normal;overflow-wrap:anywhere;font-size:var(--fs-sm)}
+.mh small{font-weight:500;font-size:inherit}
+.fop{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-top:8px;border:1px solid var(--ln);border-radius:var(--r)}.fop>div{flex:1;min-width:0;display:grid;gap:3px}.fop b{font-size:var(--fs-sm);color:var(--mut)}
+.fop code{font:var(--fs-sm)/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere;user-select:text}.foh{margin:18px 0 4px;font-size:var(--fs-md)}
 .bsr .n{margin-left:auto;font-size:var(--fs-sm);color:var(--mut)}
 .bsr .bsc{margin-left:auto;width:14px;height:14px}.bsr .n+.bsc{margin-left:0}
 .fb.del{color:var(--red);border-color:color-mix(in srgb,var(--red) 35%,transparent)}.fb.del:hover:not(:disabled){background-color:var(--red-bg);border-color:color-mix(in srgb,var(--red) 50%,transparent)}

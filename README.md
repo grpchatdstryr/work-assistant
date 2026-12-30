@@ -29,7 +29,7 @@ then open http://127.0.0.1:8765/. every change you make saves right away as plai
 - `data/boards/<board>/people/`, `inbox/`, `reports/`: that board's people, quick inbox notes and saved reports. everything belongs to one board
 - `data/settings.json`: theme, panels and other settings
 
-[AGENTS.md](AGENTS.md) explains the format for AI assistants. edits made to those files (by you or an AI) show up in the app within a few seconds, with a small "refreshed" note. a file the app can't read is skipped and named, never deleted, and deleted cards go to `data/trash/`. the server listens on this computer only (`127.0.0.1`), goes online only when you press **check for updates**, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files, and boards saved as json by an older `serve.py` move to markdown by themselves (the json is kept in `data/backup/`). boards from another copy come over with export and import.
+[AGENTS.md](AGENTS.md) explains the format for AI assistants. edits made to those files (by you or an AI) show up in the app within a few seconds, with a small "refreshed" note. a file the app can't read is skipped and named, never deleted, and deleted cards go to `data/trash/`. the server listens on this computer only (`127.0.0.1`), goes online only when you press **check for updates**, and `data/` is in `.gitignore`, so your boards are never pushed to github. options: `--port 9000`, `--data path/to/folder`. board settings (board menu) show which folder it uses. stop it with `ctrl c`. the first time, anything this browser already saved at that address moves into the files, and boards saved as json by an older `serve.py` move to markdown by themselves (the json is kept in `data/backup/`). boards from another copy come over with export and import.
 
 **get a newer version:** the logo menu → **check for updates**. it shows the version you have, asks github for the newest one, and if there is one, shows the commands to run (`git pull`, then start the server again). it never updates by itself, and your boards in `data/` stay as they are. `0.2.13 +8` means version 0.2.13 plus 8 changes made after it.
 
@@ -70,8 +70,8 @@ the first time you open it, you get two small demo boards: **welcome**, where ev
 - **asks from everywhere, one board:** your AI helpers collect, sort, do and check the work, and hand it to each other on the card ([how agents work](agents/how-it-works.md), also in the app)
 - each card can show who has it now, the latest ask word for word, and a trail of why it changed
 - a **daily summary**: what needs you, what came in, what changed, what got done. made from your cards, no AI needed
-- AI helpers: an [agents/](agents/) folder with roles (collector, assigner, worker, checker), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
-- slash commands for claude code and github copilot: `/wa-inbox`, `/wa-work`, `/wa-check`, `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard` to set up another project, `/wa-draft` and `/wa-polish` for everyday writing, and `/wa-help` to list them
+- AI helpers: an [agents/](agents/) folder with roles (collector, assigner, worker, checker, and a coordinator for more than one project), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
+- slash commands for claude code and github copilot: `/wa-inbox`, `/wa-work`, `/wa-check`, `/wa-coordinate`, `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard` to set up another project, `/wa-draft` and `/wa-polish` for everyday writing, and `/wa-help` to list them
 - dark mode first (four themes), light mode, works on phones
 
 ## keyboard shortcuts
@@ -89,7 +89,7 @@ the first time you open it, you get two small demo boards: **welcome**, where ev
 | `a` | archive it (with undo) |
 | `shift d` | delete it (with undo) |
 | `c` | copy its id, to point an AI or another card at it |
-| `enter` | open it |
+| `e` | edit it (`enter` works too, on a card you tabbed to) |
 | `alt + arrows` | move it to another column, or up and down |
 | `ctrl b` / `ctrl i` (`cmd` on mac) | in a card's notes: bold, italic. again to undo |
 | `[[` | in a card: link another card on this board |
@@ -106,7 +106,7 @@ read the short version in [docs/philosophy.md](docs/philosophy.md).
 
 the full list lives in **[docs/ROADMAP.md](docs/ROADMAP.md)**. the short version:
 
-- **now:** how agents work (collect, sort, work, check), a daily summary, version and "check for updates" in the menu, bible links, getting a deleted board back, a smoother "update now"
+- **now:** how agents work (collect, sort, work, check), a coordinator for more than one project agent, a daily summary, your folder in settings, version and "check for updates" in the menu, bible links, getting a deleted board back, a smoother "update now"
 - **next:** windows, linux and a slim obsidian plugin (same files everywhere), routines next to today's cards, a better archive, custom themes
 - **maybe later:** iphone and ipad, calendar, image attachments, repeating tasks, [a shared folder for AI agents](docs/hub-design.md) (draft, sample in [example-hub/](example-hub/))
 - **just shipped:** links between cards, @people, the "later" pill, one look for every popup, the welcome board

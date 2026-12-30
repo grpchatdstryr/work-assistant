@@ -53,7 +53,7 @@ const SRV=(()=>{if(DESK){const r={set:{},q:{},t:0,fresh:!!DESK.fresh,mig:null,de
  if(!/^https?:$/.test(location.protocol)||!/^(127\.0\.0\.1|localhost)$/.test(location.hostname))return null;
  try{const x=new XMLHttpRequest();x.open('GET','api/settings',false);x.setRequestHeader('X-Work-Assistant','1');x.send();
   if(x.status!==200||x.getResponseHeader('X-Work-Assistant')!=='1')return null;
-  const d=JSON.parse(x.responseText),r={set:{},q:{},t:0,fresh:!!d.fresh,mig:null};
+  const d=JSON.parse(x.responseText),r={set:{},q:{},t:0,fresh:!!d.fresh,mig:null,dir:typeof d.data==='string'?d.data:''};
   Object.entries(d.settings||{}).forEach(([k,v])=>{if(typeof v==='string')r.set[k]=v});
   /* first run with an empty data folder: move anything this browser already saved here into the files */
   if(r.fresh){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^wa-/.test(k))continue;const v=localStorage.getItem(k);if(k==='wa-local'){try{r.mig=JSON.parse(v)}catch(e){}}else{r.set[k]=v;r.q[k]=v}}}catch(e){}}
@@ -61,6 +61,8 @@ const SRV=(()=>{if(DESK){const r={set:{},q:{},t:0,fresh:!!DESK.fresh,mig:null,de
 const srvFlush=keep=>{if(!SRV)return;clearTimeout(SRV.t);const q=SRV.q;if(!Object.keys(q).length)return;SRV.q={};
  wfetch('api/settings',{method:'PUT',keepalive:keep===true,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'},body:JSON.stringify({set:q})})
   .then(r=>{if(!r.ok)throw new Error('settings not saved')}).catch(e=>{SRV.q={...q,...SRV.q};S.err='not saved: '+NOSRV();render()})};
+/* the folder everything is saved in, in full. '' when there is none (browser only, claude) */
+const DIR=()=>DESK?String(DESK.folder||''):SRV&&SRV.dir||'';
 const ls=SRV?{get(k){return Object.prototype.hasOwnProperty.call(SRV.set,k)?SRV.set[k]:null},set(k,v){v=String(v);if(SRV.set[k]===v)return;SRV.set[k]=v;SRV.q[k]=v;if(DESK)try{sessionStorage.setItem('wa-desk',JSON.stringify({boot:DESK.boot,set:SRV.set}))}catch(e){}clearTimeout(SRV.t);SRV.t=setTimeout(srvFlush,300)}}
  :{get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 if(SRV){addEventListener('pagehide',()=>srvFlush(true));if(Object.keys(SRV.q).length)SRV.t=setTimeout(srvFlush,300)}

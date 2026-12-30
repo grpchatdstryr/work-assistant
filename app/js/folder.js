@@ -330,11 +330,14 @@ if(!D||!inv)return;
 const fs={read:(rel,stamp)=>inv('fs_read',{rel,stamp}),write:(rel,text)=>inv('fs_write',{rel,text}),list:rel=>inv('fs_list',{rel}),exists:rel=>inv('fs_exists',{rel}),
  remove:rel=>inv('fs_remove',{rel}),move:(from,to)=>inv('fs_move',{from,to}),mkdir:rel=>inv('fs_mkdir',{rel})};
 const api=makeApi(fs,D.folder);
+let hold=null;/* set while you pick another folder: no call may start, or it could land in the new one */
 /* fetch() look-alike for storage.js: api/... paths go to the folder, as if serve.py had answered */
-D.fetch=async(url,o={})=>{const path='/'+String(url).replace(/^(\.\/|\/)+/,'').split(/[?#]/)[0];
+D.fetch=async(url,o={})=>{if(hold)await hold;const path='/'+String(url).replace(/^(\.\/|\/)+/,'').split(/[?#]/)[0];
  const r=await api.handle((o.method||'GET').toUpperCase(),decodeURIComponent(path),o.headers||{},o.body==null?null:String(o.body));
  return new Response(JSON.stringify(r.body),{status:r.status,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'}})};
-D.chooseFolder=()=>inv('choose_folder');
+/* opens the folder picker. picked one: main.rs opens a new window on it and closes this one, so this one stays on hold for good */
+D.chooseFolder=async()=>{let go;await api.handle('GET','/api/settings');/* waits for the call that is still running */hold=new Promise(r=>{go=r});
+ const ok=await inv('choose_folder');if(!ok){hold=null;go()}return ok};
 /* board exports land in exports/ inside your folder (a desktop window has no downloads bar) */
 D.downloads={save:async({filename,data})=>{const n=String(filename||'export').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[.-]+/,'')||'export';await fs.write('exports/'+n,String(data))}};
 })(typeof window!=='undefined'?window:globalThis);

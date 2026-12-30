@@ -130,6 +130,9 @@ async function copyId(t){try{await navigator.clipboard.writeText(t.id);toast(`ca
  open(`<h2>card id</h2><p class="sm">copy was blocked. the id is selected, press ${MAC?'⌘':'ctrl'}+c to copy it.</p><input id="cidv" readonly aria-label="card id" value="${esc(t.id)}">${bar('',xBtn('cidx'))}`);$('#cidx').onclick=close;$('#cidv').select()}}
 document.addEventListener('keydown',e=>{if((e.key!=='c'&&e.key!=='C')||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]'))return;
  const id=actCard(),t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();copyId(t)});
+/* e on a hovered or focused card: open it to edit */
+document.addEventListener('keydown',e=>{if((e.key!=='e'&&e.key!=='E')||e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||e.repeat||D||!$('#dlg').hidden||!$('#focus').hidden||!$('#philo').hidden||CP.on||e.target.closest('input,textarea,select,[contenteditable]'))return;
+ const id=actCard(),t=id&&S.tasks.get(id);if(!t)return;e.preventDefault();taskDlg(id)});
 /* tag colors and icons. icons: Lucide (lucide.dev), ISC license, a curated set bundled inline */
 const TCOL=['red','orange','amber','yellow','lime','green','mint','teal','sky','blue','indigo','purple','plum','pink','brown','gray'];
 const tagSt=(g,b)=>{b=b||cur();const m=b&&b.tagStyle&&typeof b.tagStyle==='object'&&Object.hasOwn(b.tagStyle,g)?b.tagStyle[g]:null;return m&&typeof m==='object'?m:{}};

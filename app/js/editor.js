@@ -90,15 +90,34 @@ function bsDlg(b,focus){b=b||cur();if(!b)return;const ro=!!S.ro,hc=hcGet(b).size
  <label><span class="flb">description <small>shows at the top of the board: goal, key decisions, where things stand</small></span><textarea id="bdesc" rows="3" maxlength="1500" placeholder="what this board is for, so you or an ai can pick it up fast"${ro?' disabled':''}>${esc(b.desc||'')}</textarea></label>
  <div class="bsl" role="group" aria-label="board options">${R('bs-th','theme','theme',THN[thOf(b)])}${R('bs-tg','tag','tags: colors, icons, notes',tg||'')}${hc?R('bs-hc','eye','show all columns',hc+' hidden'):''}</div>
  <div class="bsl" role="group" aria-label="backup"><p class="mh">backup</p>${R('bs-ex','down','export this board')}${R('bs-im','up','import tasks into this board','',ro)}${demo?R('bs-demo','fresh','start fresh (clear demo)'):''}</div>
+ ${DIR()?`<div class="bsl" role="group" aria-label="your folder"><p class="mh">your folder <small>all boards are saved here</small></p>${R('bs-fo','folder',esc(DIR()))}</div>`:''}
  ${bar(`<button type="button" class="fb del" id="bsdel"${ro?' disabled':''}>${SVGD}<span>delete board</span></button>`,`${xBtn('bsx','cancel')}<button class="go fb"${ro?' disabled':''} title="save (${typeof MAC!=='undefined'&&MAC?'⌘':'ctrl'} + enter)">save</button>`)}</form>`);
  const val=()=>({name:$('#bn').value.trim(),desc:$('#bdesc').value.trim().slice(0,1500)}),s0=JSON.stringify(val());DIRTY=()=>JSON.stringify(val())!==s0;RESNAP=null;
  const keep=()=>{if(ro||!DIRTY())return;const v=val();if(v.name)put('b',{...(S.boards.get(b.id)||b),...v})};
  const go=fn=>()=>{keep();close();fn()};
  $('#bs-th').onclick=go(()=>themesDlg());$('#bs-tg').onclick=go(()=>tagsOpen());if(hc)$('#bs-hc').onclick=go(()=>hcToggle('all'));
- $('#bs-ex').onclick=go(()=>$('#exp').click());$('#bs-im').onclick=go(()=>$('#imp').click());if(demo)$('#bs-demo').onclick=go(()=>demoClear());
+ $('#bs-ex').onclick=go(()=>$('#exp').click());$('#bs-im').onclick=go(()=>$('#imp').click());if(demo)$('#bs-demo').onclick=go(()=>demoClear());if(DIR())$('#bs-fo').onclick=go(()=>folderDlg(b.id));
  $('#bsdel').onclick=go(()=>delBoardDlg(S.boards.get(b.id)||b));$('#bsx').onclick=()=>tryClose();
  $('#bsf').onsubmit=e=>{e.preventDefault();if(ro)return;const v=val();if(!v.name){$('#bn').focus();return}put('b',{...(S.boards.get(b.id)||b),...v});close();toast('saved')};
  if(focus==='desc'&&!ro&&!TOUCH())$('#bdesc').focus()}
+/* where the files are: the whole folder, and this board's part of it. changing the folder never moves or deletes a file.
+   mac app: pick another one here. serve.py: it gets its folder when it starts, so this shows how */
+function folderDlg(bid){const dir=DIR();if(!dir)return;const b=S.boards.get(bid)||cur(),sep=/^[A-Za-z]:\\|^\\\\/.test(dir)?'\\':'/',base=dir.replace(/[\\/]+$/,''),sub=b&&FILES.get('b:'+b.id),win=sep==='\\',
+  bdir=sub?[base,...String(sub).replace(/^data\//,'').replace(/[\\/]board\.md$/,'').split(/[\\/]/)].join(sep):'',cmd=`${win?'py':'python3'} serve.py --data "${win?'C:\\path\\to\\folder':'/path/to/folder'}"`;
+ const P=(l,p)=>`<div class="fop"><div><b>${l}</b><code>${esc(p)}</code></div><button type="button" data-fo="${esc(p)}" aria-label="copy the path: ${l}">copy</button></div>`;
+ open(`<h2>your folder</h2><p class="tlx">every board, card and note is a plain file in here. point your AI at it, or back it up.</p>
+ ${P('all boards',dir)}${bdir?P('this board: '+esc(b.name),bdir):''}
+ <h3 class="foh">use another folder</h3>
+ <p class="tlx">nothing gets moved, copied or deleted. your boards stay in the folder above, and the app shows what's in the new one. an empty folder starts with the demo boards.</p>
+ <p class="tlx">want your boards to come along? copy the folder first, then pick the copy.</p>
+ ${DESK?'':`<p class="tlx">stop the server (ctrl c), then start it with the new folder:</p><pre class="phtree"><code>${esc(cmd)}</code></pre>`}
+ <p class="sm" id="foerr" role="alert"></p>
+ ${bar('',xBtn('fox')+(DESK?'<button type="button" class="go fb" id="fopick">choose another folder</button>':`<button type="button" class="fb" data-fo="${esc(cmd)}">copy the command</button>`))}`);
+ $('#fox').onclick=close;$('#dlg').querySelectorAll('[data-fo]').forEach(x=>x.onclick=()=>copyText(x.dataset.fo,'copied'));
+ if(DESK)$('#fopick').onclick=async e=>{const x=e.currentTarget,er=$('#foerr'),say=s=>{if(er.isConnected)er.textContent=s;else toast(s)};x.disabled=true;er.textContent='';
+  /* what you just changed goes into the old folder first. then no write starts until you picked, so nothing lands in the wrong one */
+  srvFlush();if(!await ServerStore.settled()){say('some changes are not saved yet. fix that first, then try again.');x.disabled=false;return}
+  try{if(!await DESK.chooseFolder())x.disabled=false}catch(err){say('that did not work: '+(err&&err.message||err)+'. quit the app and open it again.')}}}
 /* after you make your first board: the app's one line, once, until you close it */
 function philoToast(){if(ls.get('wa-phtoast')||$('#phtoast'))return;ls.set('wa-phtoast','1');const e=document.createElement('div');e.id='phtoast';e.className='phtoast';e.setAttribute('role','status');
  e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/><circle cx="12" cy="12" r="10"/></svg><span><b>one folder is the truth. everything else is a window.</b><button type="button" class="lnk" data-philo>read the philosophy →</button></span><button type="button" class="ib phx" aria-label="close" title="close">${XSVG}</button>`;

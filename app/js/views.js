@@ -49,7 +49,7 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
 /* keyboard shortcuts sheet: press ? */
 function hkDlg(){const K=k=>k.split('+').map(x=>x.split(' ').map(y=>`<kbd>${esc(y)}</kbd>`).join(' ')).join('<i>+</i>');
  const G=[['anywhere',[[CKL.replace(' ','+'),'command palette: do anything by typing'],['n','quick add a task'],['b','inbox: dump a thought, sort it later'],['p','park an idea, focus stays put'],['/','search or filter (ctrl f too)'],['t','show or hide the timeline'],['?','this list']]],
-  ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['c','copy its id, to point an AI or another card at it'],['enter','open it'],['alt+arrows','move it to another column or up and down']]],
+  ['on a card (hover it, or tab to it)',[['d','move it to done, with undo'],['a','archive it, with undo'],['shift+d','delete it, with undo'],['c','copy its id, to point an AI or another card at it'],['e','edit it (enter works too, on a card you tabbed to)'],['alt+arrows','move it to another column or up and down']]],
   ['while you write in a card',[[(MAC?'⌘':'ctrl')+'+b','bold what you highlighted, again to undo'],[(MAC?'⌘':'ctrl')+'+i','italic, same way'],['[[','link another card on this board'],['@','name a person, they join the card'],[(MAC?'⌘':'ctrl')+'+enter','save']]],
   ['in the palette',[['↑ ↓','pick a command'],['enter','run it'],['backspace','go back a step, or drop the card'],['esc','close']]],
   ['everywhere else',[['esc','close the open window'],['enter','save in quick add and small questions'],[(MAC?'⌘':'ctrl')+'+enter','press the blue button in any popup']]]];
@@ -109,7 +109,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
  const L=[
   {label:'quick add a task',kw:'new create add card one line',key:'n',grp:'task',run:()=>wr(()=>qaDlg())},
   {label:'new task with all fields',kw:'create add form editor',grp:'task',run:()=>wr(()=>taskDlg(null))},
-  T('open task','edit find view details',null,t=>()=>taskDlg(t.id)),
+  T('open task','edit find view details',null,t=>()=>taskDlg(t.id),{key:'e'}),
   T('move task to…','status column backlog ready progress blocked review done',null,t=>({title:`move "${t.title}" to…`,ph:'pick a column',items:()=>COLS.filter(x=>x[0]!==t.status).map(x=>({label:x[1],ic:'col',run:()=>wr(()=>moveTo(t,x[0]))}))})),
   T('mark done','finish complete close move to done',t=>t.status!=='done',t=>wr(()=>moveTo(t,'done')),{key:'d'}),
   T('add to today','plan today list',t=>b&&!todayIds(b).includes(t.id),t=>wr(()=>{setToday(b,[...todayIds(S.boards.get(b.id)||b),t.id]);toast(`on today: ${t.title}`)})),
@@ -137,7 +137,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:F.p==='high'?'show all priorities':'high only view',kw:'urgent important filter',grp:'view',run:()=>()=>{F.p=F.p==='high'?'':'high';F.e='';render()}},
   {label:'theme',kw:'theme color colour accent look style dark light mode',grp:'view',meta:b?THN[thOf(b)]:'',run:()=>()=>themesDlg()},
   {label:'keyboard shortcuts',kw:'hotkeys keys cheat sheet help',key:'?',grp:'open',run:()=>()=>hkDlg()},
-  {label:'how agents work',kw:'ai help claude copilot working with roles collector assigner worker checker handoff how to',grp:'open',run:()=>()=>agentsOpen()},
+  {label:'how agents work',kw:'ai help claude copilot working with roles collector assigner worker checker coordinator messages handoff how to',grp:'open',run:()=>()=>agentsOpen()},
   {label:'philosophy',kw:'principle why how design guide about folder truth window',grp:'open',run:()=>()=>philoOpen()},
   {label:'open parking lot',kw:'parked ideas shiny sort',grp:'open',ic:'park',meta:b?String(parkOf(b).length):'',run:()=>()=>parkDlg()},
   {label:'inbox',kw:'brain dump capture idea note thought quick',key:'b',grp:'open',meta:inboxOf(b).length?String(inboxOf(b).length):'',run:()=>()=>inboxDlg()},
@@ -160,6 +160,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   {label:'switch board',kw:'change go boards',grp:'board',run:()=>({title:'switch board',ph:'pick a board',items:()=>boards().map(x=>({label:x.name,meta:b&&x.id===b.id?'open now':'',run:()=>()=>{S.cur=x.id;F.t='';render()}}))})},
   {label:'new board',kw:'create add',grp:'board',run:()=>wr(()=>boardDlg(null))},
   ...(STORE===ServerStore?[{label:'deleted boards',kw:'trash restore undo recover get back bin',grp:'board',run:()=>()=>trashDlg()}]:[]),
+  ...(STORE===ServerStore&&DIR()?[{label:'your folder: where the files are',kw:'path data location place change choose select another settings files',grp:'open',ic:'folder',run:()=>()=>folderDlg()}]:[]),
   {label:'board settings',kw:'rename name title description delete backup export import theme tags',grp:'board',run:()=>()=>bsDlg(cur())},
   {label:'rename this board',kw:'name title',grp:'board',run:()=>wr(()=>bsDlg(cur()))},
   {label:'export this board',kw:'backup download json save',grp:'board',run:()=>()=>$('#exp').click()},

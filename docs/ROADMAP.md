@@ -10,6 +10,9 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 ## today
 - **version and updates in the menu (mac app).** the last line of the logo menu: "check for updates", with the version you're on.
 - **version and updates in the menu (web app).** the same line when you run `serve.py`. press it and it asks github for the newest version, then says if you have it, and shows the commands if you don't. only when you press it, and it never updates by itself.
+- **agents that talk to each other.** each project gets its own agent, and you talk to one coordinator. it passes work on with your AI tool's own messaging, answers what it can, and tells you what's ready. the card keeps the task, the answers and the results. new: the [coordinator role](../agents/roles/coordinator.md), the `/wa-coordinate` command, and a part about it in "how agents work". it replaces the planned message files.
+- **your folder in settings.** board settings show where your files are, in full, with a copy button. in the mac app you can pick another folder right there, on the web app it shows the command. nothing gets moved or deleted.
+- **edit a card with one key.** put the mouse on a card and press `e`.
 - **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV". still a normal link, and it works offline.
 - **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the board menu with a restore button. the delete popup stops saying "for good".
 - **fix: "update now" finishes in one go.** it installs exactly the version it showed you, restarts, and then says which version you're on.
@@ -45,13 +48,14 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **notes for a week.** something to remember in a certain week, that isn't a task.
 - **live markdown.** text formats while you type, like obsidian. big job, only if click to edit gets annoying.
 - **activity grid.** a little grid of days showing when work got done.
-- **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. see [hub-design.md](hub-design.md).
+- **hub folder for AI agents.** one shared folder where agents claim cards, leave receipts and wait for your ok. (talking to each other is done, see **today**.) see [hub-design.md](hub-design.md).
 - **repeating tasks.** cards that come back by themselves: daily, weekly, monthly. like "review who has access" every month, so it never slips.
 - **more commands, only if they earn it.** like `/wa-week` (a short weekly review).
 - **commands as a plugin.** install the `/wa-` commands from claude's or vs code's plugin list, no script needed.
 - **before and after.** a place for a starting number and the later result, when the work is meant to improve something (like page load time, or tickets per week).
 - **early milestones.** help plan a first usable piece early, so there's feedback before the final result.
 - **did it help?** a light nudge a few weeks after a card with a why is done: did it get the result?
+- **better subtasks.** a card can hold a checklist today. maybe more: steps you can add, reorder and tick right on the board, or a step that becomes its own card. needs a design first.
 - **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
 - **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
 - **slash commands as copilot skills.** vs code says `.github/prompts/` files stop working in february 2027. `tools/skills.py` should write `.github/skills/` instead ([source](https://code.visualstudio.com/docs/agent-customization/prompt-files)).

@@ -90,6 +90,9 @@ const ServerStore={name:'files',ver:{},tb:new Map(),chg:{},q:{},bad:{},busy:0,po
     if(!S.boards.has(bid))[...S.tasks.values()].forEach(t=>{if(t.board===bid)S.tasks.delete(t.id)})/* you deleted the board: a card added to it meanwhile goes to the trash with it */}else delete this.ver[bid];
    render();return this.write(bid,tries+1)
   }finally{this.busy--}},
+ /* true once every change is in its file, false when something still isn't after a few seconds */
+ async settled(){const open=()=>this.busy||Object.values(this.q).some(q=>q.w)||Object.values(this.chg).some(s=>s.size)||Object.keys(SRV.q).length;
+  for(let i=0;open()&&i<40;i++)await new Promise(r=>setTimeout(r,100));return !open()},
  /* pick up edits made to the files outside the app */
  async poll(){const wait=()=>Object.keys(this.chg).filter(b=>this.chg[b].size&&!this.bad[b]),act=()=>this.busy||Object.values(this.q).some(q=>q.w),pend=()=>act()||wait().length;
   if(!act())wait().forEach(b=>this.sched(b).catch(()=>{}));/* a save that failed (server stopped, folder away) is tried again until it works */
