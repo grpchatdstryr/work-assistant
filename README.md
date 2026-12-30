@@ -71,6 +71,7 @@ the first time you open it, you get two small demo boards: **welcome**, where ev
 - each card can show who has it now, the latest ask word for word, and a trail of why it changed
 - a **daily summary**: what needs you, what came in, what changed, what got done. made from your cards, no AI needed
 - AI helpers: an [agents/](agents/) folder with roles (collector, assigner, worker, checker, and a coordinator for more than one project), a writing guide, and teams and outlook message guides. an AI in vs code can do the work in your project and track it on your board ([how](agents/track-your-work.md))
+- agents to pick by name in claude code and github copilot: `wa-coordinator`, `wa-assigner`, `wa-worker` and `wa-checker`. each has one job and its own list of tools ([how](agents/README.md#agents-you-can-pick))
 - slash commands for claude code and github copilot: `/wa-inbox`, `/wa-work`, `/wa-check`, `/wa-coordinate`, `/wa-new`, `/wa-search`, `/wa-update`, `/wa-done`, `/wa-today`, `/wa-onboard` to set up another project, `/wa-draft` and `/wa-polish` for everyday writing, and `/wa-help` to list them
 - dark mode first (four themes), light mode, works on phones
 
@@ -126,7 +127,7 @@ serve.py          optional local server: serves app/, saves everything as markdo
 src-tauri/        the mac desktop app wrapper (docs/desktop-app.md)
 AGENTS.md         read-me-first for AI assistants: the data format and the code map
 agents/           for AI helpers: writing guide, roles, teams and outlook message guides
-.claude/, .github/prompts/   the slash commands, made from agents/skills/ by tools/skills.py
+.claude/, .github/   the slash commands and agents, made from agents/ by tools/skills.py
 tools/onefile.py  makes a one-file copy of the app, for places that want one file
 screenshots/      images for this readme (sample data only)
 docs/             philosophy, roadmap, hub design draft, github social preview

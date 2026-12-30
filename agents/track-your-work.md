@@ -12,11 +12,11 @@ from the work assistant repo, run:
 python3 tools/skills.py install ~/code/my-project --board-folder ~/work-assistant/data --board work
 ```
 
-that adds the `/wa-` commands to the project (for claude code and github copilot), writes the task tracking
+that adds the `/wa-` commands and [the agents you can pick](README.md#agents-you-can-pick) to the project (for claude code and github copilot), writes the task tracking
 block into its `AGENTS.md`, and makes sure claude code reads it. leave out `--board-folder` and `--board`
-and the agent asks you when you run `/wa-onboard`.
+and the agent asks you when you run `/wa-onboard`. a file of your own with the same name is never replaced, it tells you instead.
 
-want the commands in every project at once? `python3 tools/skills.py install --user`, then run `/wa-onboard`
+want them in every project at once? `python3 tools/skills.py install --user`, then run `/wa-onboard`
 once in each project.
 
 still do step 1 below, so the agent can see the board folder.
@@ -49,10 +49,10 @@ my tasks for this project live on my work assistant board, not in this repo.
 - write card text the way this guide says:
   https://github.com/grpchatdstryr/work-assistant/blob/main/agents/writing.md
 - when you finish, put your work in `review`. i move it to done.
-- coordinator: <its session's name>          (only if one sends you work. message it when you finish or need an answer)
+- what you write in this project (files, comments, commits, branches, pull requests) is about the work itself. never who handed what to whom, or which agent did it. that goes on the card.
 ```
 
-fill in the `<...>` lines, and take out the coordinator line if you don't have one. if your agent can't open web links, copy the `agents/` folder
+fill in the `<...>` lines. if your agent can't open web links, copy the `agents/` folder
 from this repo next to your board folder and point at those files instead.
 
 ## more than one project? add a coordinator
@@ -60,8 +60,8 @@ from this repo next to your board folder and point at those files instead.
 one more session, that you talk to instead of all of them. it passes work to each project's agent and tells you what's ready.
 
 1. set up each project as above, and give its session a clear name, like "website agent".
-2. open one more session on your work assistant folder, name it "work assistant coordinator", and type `/wa-coordinate`.
-3. tell each project agent that name: run `/wa-onboard` again, or add `--coordinator "work assistant coordinator"` to the install line on top.
+2. open one more session on your work assistant folder, name it "work assistant coordinator", and pick the agent `wa-coordinator` (or type `/wa-coordinate`).
+3. tell it which session works on which project. it keeps that list in `roles.md` in your board's folder, not in the projects. its messages say who to answer.
 
 then say what you want in the coordinator's chat. it needs an AI tool that can send messages between sessions.
 the rules, the messages and the limits: [roles/coordinator.md](roles/coordinator.md).
@@ -75,7 +75,7 @@ the agent:
 2. does the work in your project, keeping the card's `next` step current
 3. if it's stuck, sets the card to `blocked` with a one-line reason, and asks you
 4. when done, writes `## review` (what changed, how it was tested, the commit) and moves the card to `review`
-5. a second chat checks it against "done when" (`/wa-check`), then it's yours to look at
+5. a second chat checks it against "done when" (the agent `wa-checker`, or `/wa-check`), then it's yours to look at
 
 more than one AI, or asks coming in from everywhere? see [how agents work with your board](how-it-works.md).
 
@@ -85,4 +85,6 @@ you see each step on the board within a few seconds, without asking.
 
 - **one board per project** keeps it simple. tell the agent the board name so it never wanders.
 - **the app must be running** (`serve.py` or the mac app) to see changes live. the files work either way.
+- **the project stays about the project.** agents write what changed and why. who handed what to whom, which agent did it, what they said to each other: that's on the card, never in the project's files, commits or pull requests.
+- **want no work assistant files in a project at all?** `install --user` puts the commands and agents in your own folders instead. (copilot shows the agents that way, but not yet every command.) then give the agent the board folder and board in the chat, or keep the block in a file git leaves out.
 - **the agent never needs secrets in cards.** if it asks to write one there, say no.

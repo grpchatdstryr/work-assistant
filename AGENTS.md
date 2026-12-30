@@ -5,9 +5,11 @@ it's short on purpose, so you spend as few tokens as possible getting oriented.
 
 **before you write anything a person will read** (card text, a report, a message), read [agents/writing.md](agents/writing.md).
 if the person gave you a role (collector, assigner, worker, checker, coordinator), read its file in [agents/roles/](agents/roles/).
+**what you write in a project** (files, comments, commits, branches, pull requests) is about the work itself, never about who handed what to whom. that goes on the card.
 **two rules for every card:** read it before you start, and update its `## handoff` and `next` before you stop. the next helper can't see your chat.
 the whole flow is on one page: [agents/how-it-works.md](agents/how-it-works.md).
 [agents/README.md](agents/README.md) lists them all, plus how to track work from another project in vs code.
+the roles are also real agents to pick in claude code and copilot (`wa-coordinator`, `wa-assigner`, `wa-worker`, `wa-checker`). you're running as one? stay in that role.
 there are slash commands too (`/wa-help` lists them: board ones like `/wa-inbox`, `/wa-work`, `/wa-check`, `/wa-coordinate` and `/wa-today`, and writing ones, `/wa-draft` and `/wa-polish`): their text is in `agents/skills/`.
 
 ## 1. if your job is the user's work (cards, people, inbox)
@@ -146,11 +148,13 @@ agents/           for AI helpers: how the flow works, how to write, roles (colle
 CLAUDE.md         points claude code at this file
 .claude/skills/   claude code slash commands  } both made from agents/skills/ by tools/skills.py build.
 .github/prompts/  copilot slash commands      } change agents/skills/, then run it. never edit these by hand.
+.claude/agents/   claude code agents          } the same, made from agents/custom/ (what each may use)
+.github/agents/   copilot agents              } and agents/roles/ (the role itself)
 ```
 
 - the files are plain `<script>` tags sharing one global scope. a file may use functions from any other file inside functions, but code that runs at load time can only use what earlier files define.
 - a new popup: `open(html, size)` with an `h2`, and its buttons in `bar(left, right)`. the X, esc, focus and phone layout come with it (see the top of `js/editor.js`).
 - the screen code never talks to storage directly: it calls `put()` and `drop()`. a board's people and inbox are lists on the board (`b.people`, `b.inbox`), saved with it.
 - open only the file you need. `grep` for a function name before reading a whole file.
-- changed `agents/skills/`, `agents/roles/`, `agents/card-template.md` or `agents/how-it-works.md`? run `python3 tools/skills.py build`, then `python3 tools/test_skills.py`.
+- changed `agents/skills/`, `agents/custom/`, `agents/roles/`, `agents/card-template.md` or `agents/how-it-works.md`? run `python3 tools/skills.py build`, then `python3 tools/test_skills.py`.
 - before you finish: run `python3 tools/test_serve.py` and `node tools/test_folder.js` if you touched `serve.py` or `js/folder.js` (a change to the file format goes in both). open `app/index.html` from disk and with `serve.py`, make a board, add a card, reload, and check the console for errors. see `CONTRIBUTING.md`.

@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
-"""the slash commands (skills) that let an AI work with your board, for claude code and github copilot.
+"""the slash commands and the agents that let an AI work with your board, for claude code and github copilot.
 
-one source: agents/skills/*.md. this script turns each one into the two files the tools read:
+the commands: one source, agents/skills/*.md. this script turns each one into the two files the tools read:
   .claude/skills/<name>/SKILL.md        claude code: /wa-new, /wa-search, ...
   .github/prompts/<name>.prompt.md      github copilot in vs code: the same /wa-new, /wa-search, ...
+the agents: agents/custom/*.md says what each one may use, and agents/roles/ is the role itself. they become:
+  .claude/agents/<name>.md              claude code: claude --agent wa-checker
+  .github/agents/<name>.agent.md        github copilot: pick wa-checker in the agent list
+                                        (it reads both folders. same file name = one agent, and .github wins)
 it also puts agents/how-it-works.md into app/js/guide.js, so the app's "how agents work" page is always the same text.
 
     python3 tools/skills.py build                 rebuild this repo's copies (after you change agents/skills/)
     python3 tools/skills.py check                 fails if this repo's copies are out of date
-    python3 tools/skills.py install <project>     add the commands to another project, plus the AGENTS.md
+    python3 tools/skills.py install <project>     add commands and agents to another project, plus the AGENTS.md
                 [--board-folder <path>] [--board <name>]   block that says where your board is
-                [--coordinator <session name>]             and which session sends this project work, if any
-    python3 tools/skills.py install --user        add the commands for every project on this computer
+    python3 tools/skills.py install --user        add commands and agents for every project on this computer
+
+install only replaces files this script made before. a file of your own with the same name stays, and it says so.
 
 python standard library only.
 """
@@ -23,27 +28,30 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "agents", "skills")
+CUSTOM = os.path.join(ROOT, "agents", "custom")
+MADE = "<!-- made by tools/skills.py from agents/"  # the line at the end of every file made here. install only replaces files that have it
 GITHUB = "https://github.com/grpchatdstryr/work-assistant/blob/main/agents/"
 START, END = "<!-- work-assistant:start -->", "<!-- work-assistant:end -->"
 
 
-def sources():
+def sources(folder=SRC):
     """name -> (frontmatter dict, body). _basics.md is added to every command."""
     out = {}
-    for f in sorted(os.listdir(SRC)):
+    where = "agents/" + os.path.basename(folder)
+    for f in sorted(os.listdir(folder)):
         if not f.endswith(".md") or f.startswith("_"):
             continue
-        text = open(os.path.join(SRC, f), encoding="utf-8").read()
+        text = open(os.path.join(folder, f), encoding="utf-8").read()
         m = re.match(r"---\n(.*?)\n---\n(.*)$", text, re.S)
         if not m:
-            raise SystemExit("agents/skills/%s needs a --- frontmatter block on top" % f)
+            raise SystemExit("%s/%s needs a --- frontmatter block on top" % (where, f))
         meta = {}
         for line in m.group(1).splitlines():
             k, _, v = line.partition(":")
             v = v.strip()
             meta[k.strip()] = json.loads(v) if v.startswith('"') else v
         if not meta.get("description"):
-            raise SystemExit("agents/skills/%s needs a description" % f)
+            raise SystemExit("%s/%s needs a description" % (where, f))
         out[f[:-3]] = (meta, m.group(2).strip())
     return out
 
@@ -79,7 +87,7 @@ def help_table(srcs):
 
 def files_for(name, meta, body, basics):
     """the two files for one command: {relative path: text}"""
-    foot = "<!-- made by tools/skills.py from agents/skills/%s.md in the work assistant repo. change that file, not this one. -->" % name
+    foot = MADE + "skills/%s.md in the work assistant repo. change that file, not this one. -->" % name
     text = "\n\n".join(x for x in (body, basics, foot) if x) + "\n"
     q = json.dumps
     hint = ("argument-hint: %s\n" % q(meta["argument-hint"])) if meta.get("argument-hint") else ""
@@ -91,9 +99,27 @@ def files_for(name, meta, body, basics):
     }
 
 
+def agent_files(name, meta, body, role):
+    """the two files for one agent: {relative path: text}. no tools line in a file = every tool.
+    a tools line is a real limit in both tools: what isn't on it isn't there. the text below it is only an instruction."""
+    foot = MADE + "custom/%s.md and agents/roles/ in the work assistant repo. change those files, not this one. -->" % name
+    text = "\n\n".join(x for x in (body, role, foot) if x) + "\n"
+    head = "---\nname: %s\ndescription: %s\n" % (name, json.dumps(meta["description"]))
+    claude, copilot = meta.get("claude-tools"), meta.get("copilot-tools")
+    return {
+        ".claude/agents/%s.md" % name:
+            head + ("tools: %s\n" % claude if claude else "") + "---\n\n" + text,
+        ".github/agents/%s.agent.md" % name:
+            head + ("tools: %s\n" % json.dumps([x.strip() for x in copilot.split(",")]) if copilot else "")
+            + ("disable-model-invocation: true\n" if meta.get("start") == "person" else "") + "---\n\n" + text,
+    }
+
+
 def all_files():
     srcs = sources()
     out = {}
+    for name, (meta, body) in sources(CUSTOM).items():
+        out.update(agent_files(name, meta, body, extras(meta)))
     for name, (meta, body) in srcs.items():
         body = body.replace("{{commands}}", help_table(srcs))
         out.update(files_for(name, meta, body, extras(meta)))
@@ -122,8 +148,26 @@ def write(path, text):
     return True
 
 
-def tracking_block(board_folder, board, coordinator=None):
-    return "\n".join(x for x in [
+def put(path, text, kept):
+    """write() for somebody's own folders: a file that wasn't made by this script stays as it is, and lands on the kept list"""
+    if os.path.lexists(path):
+        try:
+            ours = MADE in open(path, encoding="utf-8").read()
+        except (OSError, UnicodeDecodeError):
+            ours = False
+        if not ours:
+            kept.append(path)
+            return False
+    return write(path, text)
+
+
+def say_kept(kept):
+    if kept:
+        print("left alone, because you have your own file with that name:\n- " + "\n- ".join(kept))
+
+
+def tracking_block(board_folder, board):
+    return "\n".join([
         START,
         "## task tracking (work assistant)",
         "",
@@ -134,10 +178,10 @@ def tracking_block(board_folder, board, coordinator=None):
         "- read `<board folder>/INDEX.md` first. track your work on the card for it, or make one.",
         "- read the card before you start. update its `## handoff` and `next` before you stop. one chat per card.",
         "- finished work goes to `review`. i move it to `done`.",
-        coordinator and "- coordinator: %s   (message it when you finish or need an answer)" % coordinator,
+        "- what you write in this project (files, comments, commits, branches, pull requests) is about the work itself. never who handed what to whom, or which agent did it. that goes on the card.",
         "- commands: /wa-help lists them all (/wa-inbox, /wa-work, /wa-check, /wa-coordinate, /wa-new, /wa-search, /wa-update, /wa-done, /wa-today, /wa-draft, /wa-polish)",
         END,
-    ] if x is not None) + "\n"
+    ]) + "\n"
 
 
 def add_block(path, block):
@@ -156,7 +200,7 @@ def add_block(path, block):
 
 
 def user_dirs():
-    """where claude code and vs code look for commands that work in every project"""
+    """where claude code and copilot look for commands and agents that work in every project: {our folder: their folder}"""
     home = os.path.expanduser("~")
     s = platform.system()
     if s == "Darwin":
@@ -165,7 +209,12 @@ def user_dirs():
         code = os.path.join(os.environ.get("APPDATA", os.path.join(home, "AppData", "Roaming")), "Code", "User", "prompts")
     else:
         code = os.path.join(home, ".config", "Code", "User", "prompts")
-    return os.path.join(home, ".claude", "skills"), code
+    return {
+        ".claude/skills/": os.path.join(home, ".claude", "skills"),
+        ".github/prompts/": code,
+        ".claude/agents/": os.path.join(home, ".claude", "agents"),
+        ".github/agents/": os.path.join(os.environ.get("COPILOT_HOME") or os.path.join(home, ".copilot"), "agents"),
+    }
 
 
 def main(argv):
@@ -189,9 +238,9 @@ def main(argv):
         print("ok")
         return 0
     if cmd == "install":
-        opts, pos, i = {}, [], 0
+        opts, pos, i, kept = {}, [], 0, []
         while i < len(rest):
-            if rest[i] in ("--board-folder", "--board", "--coordinator") and i + 1 < len(rest):
+            if rest[i] in ("--board-folder", "--board") and i + 1 < len(rest):
                 opts[rest[i]] = rest[i + 1]
                 i += 2
             elif rest[i] == "--user":
@@ -201,13 +250,12 @@ def main(argv):
                 pos.append(rest[i])
                 i += 1
         if opts.get("--user"):
-            claude, code = user_dirs()
+            dirs = user_dirs()
             for p, t in files.items():
-                if p.startswith(".claude/skills/"):
-                    write(os.path.join(claude, p[len(".claude/skills/"):]), t)
-                else:
-                    write(os.path.join(code, p[len(".github/prompts/"):]), t)
-            print("added the /wa- commands for every project:\n  claude code: %s\n  vs code:     %s" % (claude, code))
+                ours = next(d for d in dirs if p.startswith(d))
+                put(os.path.join(dirs[ours], *p[len(ours):].split("/")), t, kept)
+            print("added for every project:\n  commands: %s\n            %s\n  agents:   %s\n            %s" % tuple(dirs.values()))
+            say_kept(kept)
             print("in each project, run /wa-onboard once so the agent knows which board to use.")
             return 0
         if len(pos) != 1 or not os.path.isdir(pos[0]):
@@ -218,8 +266,9 @@ def main(argv):
             print("this is the work assistant repo: use  python3 tools/skills.py build")
             return 2
         for p, t in files.items():
-            write(os.path.join(proj, p), t)
-        print("added %d command files to %s (.claude/skills/ and .github/prompts/)" % (len(files), proj))
+            put(os.path.join(proj, p), t, kept)
+        print("added the commands and agents to %s (%d files, in .claude/ and .github/)" % (proj, len(files) - len(kept)))
+        say_kept(kept)
         bf = opts.get("--board-folder")
         if bf:
             bf = os.path.abspath(os.path.expanduser(bf))
@@ -229,7 +278,7 @@ def main(argv):
         old = open(am, encoding="utf-8").read() if os.path.exists(am) else ""
         keep = lambda key: (re.search(r"^- %s: (?!<)(.+?)(?:   \(.*\))?$" % key, old[old.find(START):], re.M) or [None, None])[1] if START in old else None
         bf, board = bf or keep("board folder"), opts.get("--board") or keep("board")  # keep what's already filled in
-        what = add_block(am, tracking_block(bf, board, opts.get("--coordinator") or keep("coordinator")))
+        what = add_block(am, tracking_block(bf, board))
         print("%s AGENTS.md: the task tracking block" % what)
         print("note: it names your board folder. other people can see that repo? leave the block out of the commit.")
         cl = os.path.join(proj, "CLAUDE.md")

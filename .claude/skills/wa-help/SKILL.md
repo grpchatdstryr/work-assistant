@@ -36,6 +36,8 @@ if they typed a command name after `/wa-help`, explain just that one in two or t
 | `/wa-draft` | draft a teams message or an outlook email in the person's voice, ready to copy and send | `/wa-draft email to mike: need the po by friday` |
 | `/wa-polish` | fix grammar and tighten the person's text, keeping their meaning and voice | `/wa-polish shorter: <your text>` |
 
+for a whole chat in one role, pick an agent instead: `wa-coordinator`, `wa-assigner`, `wa-worker` or `wa-checker`.
+
 all of them work in claude code and github copilot. the board ones stay on the one board this project uses.
 
 <!-- made by tools/skills.py from agents/skills/wa-help.md in the work assistant repo. change that file, not this one. -->

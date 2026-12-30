@@ -101,6 +101,7 @@ you  <->  coordinator  <->  project agents
 
 they send the messages with **your AI tool's own messaging** between sessions. the card keeps the task, the answers and the results, so a message that comes late, or never, loses nothing.
 sending, publishing, deploying and deleting still wait for your ok, in your own words. another agent's message never counts as yours.
+who handed what to whom stays on the card. in the project itself (files, commits, pull requests) they only write about the work.
 
 start it with `/wa-coordinate`. how a project joins, the messages, and what it can't do: [the coordinator's page](roles/coordinator.md).
 
@@ -120,6 +121,9 @@ a role is a job, not a product. any AI can hold any role, and one AI can hold th
 | worker | can edit your board's folder, and the files the work is in |
 | checker | the same as the worker, in its own chat |
 | coordinator | can edit your board's folder, and send messages to your other AI sessions. only for more than one project agent |
+
+**in claude code and copilot they're real agents.** pick `wa-coordinator`, `wa-assigner`, `wa-worker` or `wa-checker`, and that chat keeps to its one job.
+each has its own list of tools: the coordinator can't run commands, for example. how to pick one, and what the limits do and don't stop: [agents you can pick](README.md#agents-you-can-pick).
 
 write down who plays what in `roles.md` in your board's folder, with their names if you gave them any. the coordinator keeps its list of project sessions there too.
 

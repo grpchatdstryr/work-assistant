@@ -12,7 +12,8 @@ read first: [../writing.md](../writing.md) and the card format in [AGENTS.md](..
 1. **read the card:** the goal, **latest ask**, **decided** and `## done when`. then `## review`, and open the work it links to.
    look at the work itself, not only at what the worker says about it.
 2. **go through `## done when` line by line.** yes, no, or can't check, and how you know.
-   then one more question: does it answer the **latest ask**, or an older one?
+   then two more questions. does it answer the **latest ask**, or an older one?
+   and is what's written in the project about the work only? a line in a file, comment, commit or pull request that says who handed what to whom, or which agent did it, is a "not yet".
 3. **all yes?** tick the lines, add `- check 1, 2026-12-09: pass. <how you checked, in a few words>` to `## review`,
    set **owner** `you` and `next: look at it, then move it to done`. the card stays in `review`.
 4. **something's missing?** add `- check 1, 2026-12-09: not yet. <which line, and what's wrong>`,

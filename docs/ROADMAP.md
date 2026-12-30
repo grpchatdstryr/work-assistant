@@ -11,6 +11,8 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **version and updates in the menu (mac app).** the last line of the logo menu: "check for updates", with the version you're on.
 - **version and updates in the menu (web app).** the same line when you run `serve.py`. press it and it asks github for the newest version, then says if you have it, and shows the commands if you don't. only when you press it, and it never updates by itself.
 - **agents that talk to each other.** each project gets its own agent, and you talk to one coordinator. it passes work on with your AI tool's own messaging, answers what it can, and tells you what's ready. the card keeps the task, the answers and the results. new: the [coordinator role](../agents/roles/coordinator.md), the `/wa-coordinate` command, and a part about it in "how agents work". it replaces the planned message files.
+- **each role is a real agent.** pick `wa-coordinator`, `wa-assigner`, `wa-worker` or `wa-checker` by name, in claude code and in copilot, and that chat keeps to its one job. each has its own list of tools: the coordinator can't run commands, the checker can't message anyone. one source for both tools ([how](../agents/README.md#agents-you-can-pick)). installing in a project never replaces a file of your own.
+- **projects stay about the work.** agents never write "this agent handed that to that agent" in a project's files, commits or pull requests. that story is on the card. the worker looks before it commits, and the checker looks again.
 - **your folder in settings.** board settings show where your files are, in full, with a copy button. in the mac app you can pick another folder right there, on the web app it shows the command. nothing gets moved or deleted.
 - **edit a card with one key.** put the mouse on a card and press `e`.
 - **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV". still a normal link, and it works offline.
@@ -57,9 +59,10 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **early milestones.** help plan a first usable piece early, so there's feedback before the final result.
 - **did it help?** a light nudge a few weeks after a card with a why is done: did it get the result?
 - **better subtasks.** a card can hold a checklist today. maybe more: steps you can add, reorder and tick right on the board, or a step that becomes its own card. needs a design first.
+- **limits that know the card.** an agent's list of tools can't say "only the board folder" or "only this card". a small check before every edit could. it has to work on windows and mac, in both tools.
 - **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
 - **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
-- **slash commands as copilot skills.** vs code says `.github/prompts/` files stop working in february 2027. `tools/skills.py` should write `.github/skills/` instead ([source](https://code.visualstudio.com/docs/agent-customization/prompt-files)).
+- **slash commands as copilot skills.** vs code says `.github/prompts/` files stop working in february 2027. in a project that's fine: copilot also reads `.claude/skills/`, which is there already. what's missing is `install --user`, it should write `~/.copilot/skills/`. then `.github/prompts/` can go ([source](https://code.visualstudio.com/docs/agent-customization/prompt-files)).
 - **a reminder before an AI stops.** copilot can run a small check when an agent finishes a turn, and send it back if the handoff wasn't updated. still a preview in vs code.
 - **paste a long note into the inbox.** the app's inbox box is one line and 2,000 letters. a collected note needs more room.
 - **phone "today" screen.** a simple today view made for phones.

@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""checks the slash commands made by tools/skills.py. standard library only.
+"""checks the slash commands and agents made by tools/skills.py. standard library only.
 
     python3 tools/test_skills.py
 
 prints ok when this repo's copies are current, every file has good frontmatter, and install works twice.
 """
+import importlib.util
+import json
 import os
 import re
 import shutil
@@ -57,6 +59,49 @@ for name, words in (("wa-coordinate", ("role: coordinator", "never their ok", "t
     for w in words:
         check(w in text, "/%s is missing %r" % (name, w))
 
+# the agents: one per role you can pick, the same text for both tools, and each with only the tools its job needs
+AGENTS = ["wa-assigner", "wa-checker", "wa-coordinator", "wa-worker"]
+check(sorted(os.listdir(os.path.join(ROOT, ".claude", "agents"))) == [a + ".md" for a in AGENTS], "claude has the four agents")
+check(sorted(os.listdir(os.path.join(ROOT, ".github", "agents"))) == [a + ".agent.md" for a in AGENTS], "copilot has the four agents")
+SHELL, SEND = {"Bash", "PowerShell", "execute"}, {"SendMessage", "send_message"}
+for a in AGENTS:
+    both = []
+    for path in (os.path.join(".claude", "agents", a + ".md"), os.path.join(".github", "agents", a + ".agent.md")):
+        text = open(os.path.join(ROOT, path), encoding="utf-8").read()
+        m = re.match(r'---\nname: %s\ndescription: ("[^\n]+")\n(?:tools: ([^\n]+)\n)?(disable-model-invocation: true\n)?---\n\n(.*)$' % a, text, re.S)
+        check(bool(m), "%s: the frontmatter isn't what the tools read" % path)
+        if not m:
+            continue
+        check(json.loads(m.group(1)) and len(m.group(4)) < 30000, "%s: description, and text under copilot's 30000 letters" % path)
+        tools = set(re.findall(r"[A-Za-z_]+", m.group(2) or ""))
+        both.append(m.group(4))
+        check(bool(tools) == (a != "wa-worker"), "%s: every agent but the worker has a list of tools" % path)
+        check(bool(tools & SHELL) == (a in ("wa-assigner", "wa-checker")), "%s: a shell only where the job needs one" % path)
+        check(bool(tools & SEND) == (a == "wa-coordinator"), "%s: only the coordinator lists the tool that messages sessions" % path)
+        check(not tools & {"Agent", "Task", "agent", "create_session"}, "%s: starts no other agents" % path)
+        check("Write" not in tools or a != "wa-checker", "%s: the checker makes no new files" % path)
+        check("role: " + a[3:] in text and "stay on the one board" in text and "only the " + a[3:] in text, "%s: missing its role or the basics" % path)
+        check("](.." not in text and "](roles" not in text, "%s: a link that only works inside agents/" % path)
+    check(len(set(both)) == 1, "%s: both tools get the same text" % a)
+block = lambda text: [l.strip() for l in text.split("work-assistant:start -->")[1].split("<!-- work-assistant:end")[0].splitlines() if "what you write" in l or "commands:" in l]
+spec = importlib.util.spec_from_file_location("skills", TOOL)
+skills = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(skills)
+onboard = open(os.path.join(ROOT, "agents", "skills", "wa-onboard.md"), encoding="utf-8").read()
+check(block(onboard) == block(skills.tracking_block("x", "y")), "/wa-onboard and install write the same lines")
+
+# what agents write in a project is about the work: the rule is in every board command and every agent, the good and bad example with the worker
+for folder in (".claude/skills", ".github/prompts", ".claude/agents", ".github/agents"):
+    for base, _, names in os.walk(os.path.join(ROOT, folder)):
+        for n in names:
+            path = os.path.join(base, n)
+            if any(x in path for x in ("wa-draft", "wa-polish", "wa-help")):
+                continue
+            text = open(path, encoding="utf-8").read()
+            check("never who handed what to whom" in text, "%s: missing the rule about what goes in a project" % path)
+            if "role: worker" in text:
+                check("- good: `" in text and "- bad: `" in text and "before every commit" in text, "%s: missing the example or the look before a commit" % path)
+
 tmp = tempfile.mkdtemp()
 try:
     proj = os.path.join(tmp, "proj")
@@ -75,12 +120,44 @@ try:
     check(os.path.exists(os.path.join(proj, ".claude", "skills", "wa-new", "SKILL.md")), "skills copied")
     check(os.path.exists(os.path.join(proj, ".github", "prompts", "wa-new.prompt.md")), "prompts copied")
     check(not os.path.exists(os.path.join(proj, "app")), "install never copies app files")
-    check("coordinator:" not in agents, "no coordinator, no line about one")
-    run("install", proj, "--coordinator", "my coordinator")
+    check("oordinator" not in agents and "session" not in agents, "the block in a project never names another session: " + agents)
+    check("never who handed what to whom" in agents, "the block has the rule about what agents write")
+    with open(os.path.join(proj, "AGENTS.md"), "w") as fh:  # a block from an earlier version
+        fh.write(agents.replace("- commands:", "- coordinator: my coordinator   (message it when you finish or need an answer)\n- commands:"))
     r = run("install", proj, "--board", "home")
     agents = open(os.path.join(proj, "AGENTS.md")).read()
-    check(agents.count("- coordinator: my coordinator   (message it") == 1, "a later install keeps the coordinator: " + agents)
+    check("my coordinator" not in agents and agents.startswith("# my project\n\nmy own rules\n"), "a later install takes the coordinator line out, and only that: " + agents)
     check("- board: home" in agents and "- board folder: %s\n" % tmp in agents, "a second install changes the board and keeps the folder: " + agents)
+
+    # your own files stay: an agent, a command and a file that isn't even text
+    mine = {os.path.join(".claude", "agents", "wa-checker.md"): b"---\nname: wa-checker\n---\nmine\n",
+            os.path.join(".github", "agents", "wa-worker.agent.md"): b"\xff\xfe\x00mine",
+            os.path.join(".github", "prompts", "wa-new.prompt.md"): b"my own prompt\n",
+            os.path.join(".claude", "agents", "reviewer.md"): b"---\nname: reviewer\n---\nmine too\n"}
+    for p, b in mine.items():
+        with open(os.path.join(proj, p), "wb") as fh:
+            fh.write(b)
+    ours = os.path.join(proj, ".claude", "agents", "wa-worker.md")
+    good = open(ours, encoding="utf-8").read()
+    with open(ours, "w", encoding="utf-8") as fh:
+        fh.write("an older copy\n" + skills.MADE + "custom/wa-worker.md -->\n")
+    r = run("install", proj)
+    check(r.returncode == 0 and all(open(os.path.join(proj, p), "rb").read() == b for p, b in mine.items()), "install must not touch your own files: " + r.stdout + r.stderr)
+    check(r.stdout.count("wa-checker.md") == 1 and "wa-worker.agent.md" in r.stdout and "wa-new.prompt.md" in r.stdout and "reviewer" not in r.stdout, "install says which ones it left alone: " + r.stdout)
+    check(open(ours, encoding="utf-8").read() == good, "an older copy of ours gets the new text")
+
+    # for every project on this computer
+    home = os.path.join(tmp, "home")
+    env = dict(os.environ, HOME=home, USERPROFILE=home, APPDATA=os.path.join(home, "AppData"))
+    env.pop("COPILOT_HOME", None)
+    os.makedirs(os.path.join(home, ".copilot", "agents"))
+    own = os.path.join(home, ".copilot", "agents", "wa-checker.agent.md")
+    with open(own, "w") as fh:
+        fh.write("mine\n")
+    r = run("install", "--user", env=env)
+    check(r.returncode == 0 and open(own).read() == "mine\n" and own in r.stdout, "install --user keeps your own: " + r.stdout + r.stderr)
+    for p in (".claude/agents/wa-worker.md", ".copilot/agents/wa-worker.agent.md", ".claude/skills/wa-new/SKILL.md"):
+        check(os.path.exists(os.path.join(home, *p.split("/"))), "install --user makes " + p)
 finally:
     shutil.rmtree(tmp)
 
