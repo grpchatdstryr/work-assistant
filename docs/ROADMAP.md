@@ -14,19 +14,20 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 ## planned
 - **routines vs today.** repeating daily things (a morning routine, workout days) next to today's cards, without cluttering the board. design first.
 - **memory for AI helpers (needs design first).** things every AI helper should know, kept as plain files in your data folder, never in the repo. ideas so far: a `memory/` folder with one `.md` per topic (about me, the tools I use, one per contract or client), a `/wa-memory` command that saves to the right file, notes about a person in that board's people file, and maybe a `memory/` per board.
-- **desktop apps for everyone, in this order.** all built from the same code, all on the same markdown files, all free to use.
-  1. **mac:** out now. next: apple signing, so it opens without the "damaged" warning.
-  2. **windows:** test builds first, then the microsoft store.
-  3. **linux:** one file you download and run (AppImage).
-  4. **obsidian plugin:** a slim one, board and card editor only, in an obsidian tab, with obsidian's theme and menus. shares its core code with the app, so a fix is made once. starts when the app settles.
+- **where it runs, in this order.** every way uses the same markdown files, and all of them are free to use.
+  1. **download it from github:** works today. run `py serve.py` and open it in your browser.
+  2. **obsidian plugin:** the full board inside obsidian, close to the app in look and features. it works, and it's being tested. next: obsidian's community plugin list, so you install it from inside obsidian.
+  3. **mac app:** out now as a download. next: apple signing and apple's check (notarizing), so it opens without the "damaged" warning. after that the app store. that version has to run in apple's sandbox, remember which folder you picked, and leave updates to the store.
+  4. **windows app:** a test build first, then free in the microsoft store.
+  - **on a phone:** the obsidian plugin, with obsidian sync to keep phone and computer the same. no separate app needed.
 - **"needs you" lane.** the "needs you" tag is there now. next, maybe: one place with every card that waits on you.
 - **a better archive.** looking back matters as much as the board: the same smart search as the board, grouped by time.
 - **theming editor.** make your own colors, plus a few new presets.
 - **project website (workassistant.org), later.** the homepage is one line, a download button, and the welcome board right under it, live, to play with. a refresh puts it back the way it was. plus the philosophy and this roadmap.
 
 ## idea
-- **iPhone and iPad app, step 1.** the same app, saving to its own folder on the phone.
-- **iPhone and iPad app, step 2.** sync that folder through iCloud Drive, so phone and mac share cards. the obsidian plugin may turn out to be the easier way to a phone.
+- **a separate iPhone and iPad app, if people ask.** for now the phone is the obsidian plugin's job (see **planned**). if that's not enough: the same app, first saving to its own folder on the phone, then syncing that folder through iCloud Drive.
+- **linux app.** one file you download and run (AppImage). until then, `serve.py` works there.
 - **calendar (ICS).** read-only: see your meetings next to your tasks.
 - **someday board.** a calm place for "not now, maybe later" ideas, away from the real boards.
 - **image attachments.** drop a picture or screenshot on a card.
