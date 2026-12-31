@@ -62,7 +62,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 - **limits that know the card.** an agent's list of tools can't say "only the board folder" or "only this card". a small check before every edit could. it has to work on windows and mac, in both tools.
 - **subagents.** one AI hands parts of a card to helpers (a researcher, a writer, a tester) and gathers their results on the card.
 - **skill packs for a fleet of agents.** ready-made instructions for common jobs, shared by every agent that works on your boards.
-- **slash commands as copilot skills.** vs code says `.github/prompts/` files stop working in february 2027. in a project that's fine: copilot also reads `.claude/skills/`, which is there already. what's missing is `install --user`, it should write `~/.copilot/skills/`. then `.github/prompts/` can go ([source](https://code.visualstudio.com/docs/agent-customization/prompt-files)).
+- **slash commands as copilot skills.** `.github/prompts/` files stop working in february 2027. in a project that's fine: copilot also reads `.claude/skills/`, which is there already. what's missing is `install --user`, it should write `~/.copilot/skills/`. then `.github/prompts/` can go ([source](https://code.visualstudio.com/docs/agent-customization/prompt-files)).
 - **a reminder before an AI stops.** copilot can run a small check when an agent finishes a turn, and send it back if the handoff wasn't updated. still a preview in vs code.
 - **paste a long note into the inbox.** the app's inbox box is one line and 2,000 letters. a collected note needs more room.
 - **phone "today" screen.** a simple today view made for phones.
