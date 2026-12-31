@@ -11,8 +11,10 @@ work assistant is built to be boring and safe to run at work. what it does and d
 ## the local server (serve.py)
 
 - **python standard library only.** no packages to install, nothing downloaded.
-- **online for one thing: check for updates.** only when you press it in the logo menu, never by itself. it asks `api.github.com` for the newest release number. when your folder can't tell on its own, it also sends the id of the commit you have, so github can compare the two (a commit id is a long code that names one version of the app's code). like any web request, github sees your internet address. nothing from your boards is sent, and nothing is downloaded or changed: you run the update yourself.
-  "python could not check github's certificate" means python can't verify that it's really github, so it stops there. on a mac with python from python.org, run **Install Certificates.command** in the python folder once.
+- **online for one thing: check for updates.** only when you press it in the logo menu, never by itself. it runs `git ls-remote` on this project's public https address, which answers with the names of the releases. comparing them with what you have happens on your computer. like any web request, github sees your internet address. nothing from your boards is sent, not even which version you have. nothing is downloaded or changed: you run the update yourself.
+  it asks without a login: your saved git passwords and tokens are switched off for this one question, and it never pops up a sign-in. no answer in 20 seconds? it stops.
+  "git could not check that it is really github" means git couldn't verify github's certificate, so it stops there. does `git pull` work in this folder? then your git may be set to skip that check. this button never skips it.
+  no git on this computer? then it says so, and gives you the download page instead.
 - **no password.** other programs on this computer, and other people logged in to it, could reach it while it runs. on a shared computer, stop it when you're done.
 - **one folder per page.** if you start the server again with another folder, a page that's still open can't save into it.
 - **this computer only.** it listens on `127.0.0.1`. other computers on the network can't reach it, and it refuses requests whose `Host` isn't `127.0.0.1` or `localhost` (this blocks dns rebinding tricks).

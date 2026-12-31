@@ -10,7 +10,7 @@ can read them, diff them and edit them.
     python3 serve.py --port 8765 --data ./data
 
 python 3.8+ standard library only. no packages. it goes online for one thing only: when you press
-"check for updates", it asks github for the newest version. nothing from your boards is sent.
+"check for updates", it asks github for the newest version, through git. nothing from your boards is sent.
 it listens on 127.0.0.1 only, so other computers can't reach it.
 
 files it writes (default ./data next to this file). AGENTS.md explains them:
@@ -29,19 +29,17 @@ files it writes (default ./data next to this file). AGENTS.md explains them:
 import argparse
 import datetime
 import hashlib
-import http.client
 import http.server
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import time
-import urllib.error
-import urllib.request
 from urllib.parse import urlsplit, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -56,7 +54,7 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
        "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; "
        "frame-src 'none'; frame-ancestors 'none'")
 LOCK = threading.Lock()  # one write at a time
-REPO = "grpchatdstryr/work-assistant"  # where new versions come from
+REPO = "https://github.com/grpchatdstryr/work-assistant.git"  # where new versions come from. public, so no login
 # a zip from github has no .git folder, so github writes the commit in here when it makes the zip
 # (.gitattributes, export-subst). in a git clone this stays as it is
 ZIP_COMMIT = "$Format:%H$"
@@ -940,9 +938,23 @@ the short version of the rules (the full ones: https://github.com/grpchatdstryr/
 
 
 # ---------- which version is this, and is there a newer one
+def git_exe():
+    """where git is, or "". a mac without the developer tools has a stand-in at /usr/bin/git that only pops up an
+    install window, so that one counts as no git"""
+    exe = shutil.which("git") or ""
+    if exe == "/usr/bin/git" and sys.platform == "darwin":
+        try:
+            if subprocess.run(["/usr/bin/xcode-select", "-p"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=10).returncode:
+                return ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+    return exe
+
+
 def git(*args):
     """a read-only git question about this folder. "" when there is no git here, or it can't say"""
-    exe = shutil.which("git") if os.path.exists(os.path.join(ROOT, ".git")) else None
+    exe = git_exe() if os.path.exists(os.path.join(ROOT, ".git")) else ""
     if not exe:
         return ""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
@@ -981,39 +993,102 @@ def my_version():
     return out
 
 
-def ask_github(path):
-    req = urllib.request.Request("https://api.github.com/repos/%s/%s" % (REPO, path),
-                                 headers={"Accept": "application/vnd.github+json", "User-Agent": "work-assistant"})
-    with urllib.request.urlopen(req, timeout=8) as r:
-        return json.loads(r.read(4 * 1024 * 1024).decode("utf-8"))
+class NoAnswer(Exception):
+    """github didn't answer. the word says why: nogit, offline, cert, busy or odd"""
+
+
+def ask_github(url=REPO, wait=20):
+    """the names github has (release tags, and main) and the commit of each: {"refs/tags/v0.2.13": "c853..."}.
+    git asks over https, the way it would for a stranger: no login, no saved password, no question on the screen.
+    git's own proxy and certificate settings do count, and it always checks that it's really github."""
+    exe = git_exe()
+    if not exe:
+        raise NoAnswer("nogit")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_") or k in ("GIT_SSL_CAINFO", "GIT_SSL_CAPATH")}
+    env.update(LC_ALL="C", GIT_TERMINAL_PROMPT="0", GIT_ASKPASS="", SSH_ASKPASS="", GCM_INTERACTIVE="never",
+               GIT_ALLOW_PROTOCOL=url.split(":")[0])
+    conf = ["credential.helper=", "core.askPass=",
+            "url.%s.insteadOf=%s" % (url, url),  # a setting that turns github links into ssh ones doesn't touch this one
+            "http.%s.sslVerify=true" % url, "http.%s.extraHeader=" % url]
+    cmd = [exe] + [x for c in conf for x in ("-c", c)] + ["ls-remote", "--", url, "refs/tags/v*", "refs/heads/main"]
+    # git starts a helper that does the talking. the answers go to files, and both get stopped when it takes too long:
+    # a pipe would stay open as long as the helper lives
+    apart = {"creationflags": 0x08000000} if os.name == "nt" else {"start_new_session": True}  # no window, no terminal to ask in
+    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        try:
+            p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=out, stderr=err, env=env, **apart)
+        except OSError:
+            raise NoAnswer("nogit")
+        try:
+            code = p.wait(wait)
+        except subprocess.TimeoutExpired:
+            stop_all(p)
+            raise NoAnswer("offline")
+        out.seek(0)
+        err.seek(0)
+        said, why = out.read(1024 * 1024).decode("utf-8", "replace"), err.read(65536).decode("utf-8", "replace").lower()
+    if code:
+        for word, signs in (("cert", ("certificate", "schannel", "sec_e_", "crypt_e_", "ssl_connect")),
+                            ("busy", ("error: 403", "error: 429")),
+                            ("odd", ("returned error:", "not found", "could not read username", "authentication failed"))):
+            if any(x in why for x in signs):
+                raise NoAnswer(word)
+        raise NoAnswer("offline")
+    return {name: commit for commit, _, name in (line.partition("\t") for line in said.splitlines()) if COMMIT_RE.match(commit)}
+
+
+def stop_all(p):
+    """stop a program and what it started"""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(p.pid)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=10, creationflags=0x08000000)
+        else:
+            os.killpg(p.pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    p.kill()
+    p.wait()
 
 
 def check_updates(ask=ask_github):
-    """only runs when the person presses "check for updates". state: newest, ahead, behind, or unknown (can't tell)"""
+    """only runs when the person presses "check for updates". state: newest, ahead, behind, or unknown (can't tell).
+    the github build makes the tag and the release together, so the highest tag is the newest release.
+    everything after that one question is worked out in this folder. what you have is never sent."""
     me = my_version()
     try:
-        m = re.match(r"^v(\d+\.\d+\.\d+)$", str(ask("releases/latest").get("tag_name")))
-        if not m:
-            return dict(me, error="odd")
-        out = dict(me, newest=m.group(1), state="unknown", own=0)
-        if me["version"] == out["newest"]:
-            out.update(state="ahead" if me["after"] else "newest", own=me["after"])
-        elif me["commit"]:
-            # not in this folder's history as far as git knows here: let github compare the two commits
-            try:  # page 2 leaves out the long list of changed files
-                c = ask("compare/%s...v%s?per_page=1&page=2" % (me["commit"], out["newest"]))
-                out.update(state={"identical": "newest", "behind": "ahead", "ahead": "behind", "diverged": "behind"}
-                           .get(c.get("status"), "unknown"), own=int(c.get("behind_by") or 0))
-            except urllib.error.HTTPError as e:
-                if e.code != 404:  # 404: a commit github has never seen, like your own local change
-                    raise
-        return out
-    except urllib.error.HTTPError as e:
-        return dict(me, error="busy" if e.code in (403, 429) else "odd")
-    except (OSError, http.client.HTTPException) as e:  # no internet, no answer in time, or a certificate problem
-        return dict(me, error="cert" if "CERTIFICATE" in str(e).upper() else "offline")
-    except (ValueError, AttributeError, TypeError):
+        names = ask()
+    except NoAnswer as e:
+        return dict(me, error=str(e))
+    tags = {}
+    for name, commit in names.items():  # "^{}" is the commit a tag with a message points at. it wins over the tag itself
+        m = re.match(r"^refs/tags/v(\d{1,9})\.(\d{1,9})\.(\d{1,9})(\^\{\})?$", name)
+        if m and (m.group(4) or name + "^{}" not in names):
+            tags[tuple(int(x) for x in m.group(1, 2, 3))] = commit
+    if not tags:
         return dict(me, error="odd")
+    word = lambda v: "%d.%d.%d" % v
+    top = max(tags)
+    tip, mine = tags[top], me["commit"]
+    out = dict(me, newest=word(top), state="unknown", own=0)
+    count = lambda *a: int(git("rev-list", "--count", *a) or 0)
+    if me["version"] == out["newest"]:
+        out.update(state="ahead" if me["after"] else "newest", own=me["after"])
+    elif mine and mine == tip:
+        out["state"] = "newest"
+    elif mine and me["how"] == "git":
+        if git("cat-file", "-t", tip) == "commit":  # the release is in this folder's history, or on another branch here
+            has = git("merge-base", tip, mine) == tip
+            out.update(state="ahead" if has else "behind", own=count(mine, "^" + tip))
+        elif git("rev-parse", "--is-shallow-repository") == "false":  # git never saw it, so it can't be in what you have
+            out["state"] = "behind"
+    elif mine:  # a zip knows its commit, and nothing about the ones before it
+        old = [v for v in tags if tags[v] == mine]
+        if old:
+            out.update(state="behind", version=word(max(old)))
+        elif mine == names.get("refs/heads/main"):  # releases are made from main, so main has the newest one
+            out["state"] = "newest"
+    return out
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):

@@ -1,7 +1,7 @@
 /* work assistant: the version you're on and "check for updates", the last line of the logo menu.
    two ways, one look. opened as a file, hosted, or inside claude: no server to ask, so none of this shows.
 
-   with serve.py: it only looks when you press it. serve.py asks github for the newest release and compares.
+   with serve.py: it only looks when you press it. serve.py asks github for the newest release, through git, and compares.
    nothing updates by itself: a newer version shows the commands to run. see check_updates() in serve.py.
 
    mac app: "update now".
@@ -53,7 +53,7 @@ function menuLine(ver,say,go){const m=document.getElementById('appm'),old=docume
  n.className='lbl';n.textContent='check for updates';v.className='n';v.textContent=ver;b.setAttribute('aria-label','check for updates. '+say);b.append(n,v);b.onclick=go;m.append(document.createElement('hr'),b)}
 
 /* ---- with serve.py */
-const REPO='https://github.com/grpchatdstryr/work-assistant',OK=[{label:'ok',fn:hide}],many=(n,w)=>n+' '+w+(n===1?'':'s');
+const REPO='https://github.com/grpchatdstryr/work-assistant',OK=[{label:'ok',fn:hide}],PAGE=no=>[{label:no,fn:hide},{label:'open the download page',go:1,fn:()=>{g.open(REPO+'/releases/latest','_blank','noopener');hide()}}],many=(n,w)=>n+' '+w+(n===1?'':'s');
 let page='';/* the commit this page was loaded from */
 /* 0.2.13 = that release. 0.2.13 +8 = 8 changes after it. no release known: the short commit. nothing known: "?" */
 function webName(m){return m.version?m.version+(m.after?' +'+m.after:''):m.commit?m.commit.slice(0,7):'?'}
@@ -61,15 +61,15 @@ function webLine(m){menuLine(webName(m),m.version?'you have version '+m.version+
 async function webAsk(path,o){const r=await fetch(path,{cache:'no-store',...o,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'}});if(!r.ok)throw new Error(r.status);return r.json()}
 async function webCheck(){if(busy)return;busy=true;show('asking github for the newest version…');let m;
  try{m=await webAsk('api/update',{method:'POST',body:'{}'})}catch(e){show('the local server is not answering. is serve.py still running?',OK);return}finally{busy=false}
- /* git here had no release tag, but github could place it */
+ /* this folder didn't know its release, but it has the newest one */
  if(!m.version&&(m.state==='newest'||m.state==='ahead')){m.version=m.newest;m.after=m.own}
  webLine(m);const have=webName(m),old=m.restart?' the server still runs the old code: stop it and start it again.':page&&m.commit&&m.commit!==page?' refresh this page to use it.':'';
- if(m.error){show({offline:'could not reach github. are you online?',cert:'python could not check github\'s certificate, so it did not ask. see docs/security.md.',busy:'github says that\'s too many checks for now. try again in an hour.'}[m.error]||'github gave an answer that makes no sense. try again later.',OK);return}
+ if(m.error){show({offline:'could not reach github. are you online?',cert:'git could not check that it is really github, so it stopped. see docs/security.md.',busy:'github says that\'s too many checks for now. try again in an hour.',nogit:'there is no git on this computer, and that is what asks github. you have '+have+'. the newest version is on the download page.'}[m.error]||'github gave an answer that makes no sense. try again later.',m.error==='nogit'?PAGE('close'):OK);return}
  if(m.state==='newest'){show('you have the newest version ('+m.newest+').'+old,OK);return}
  if(m.state==='ahead'){show('you\'re ahead: '+m.newest+' is the newest release, and you have '+many(m.own,'change')+' on top of it.'+old,OK);return}
  const t=m.state==='behind'?'version '+m.newest+' is out. you have '+have+(m.own?', with '+many(m.own,'change')+' that '+(m.own===1?'is':'are')+' not in it':'')+'.'
-  :'the newest version is '+m.newest+'. '+(m.commit?'this folder has changes github does not know, so there is no way to tell if you have it.':'there is no way to tell which one this folder is.');
- if(m.how==='zip'){show(t+' to update: download the new zip and move your data folder into it.',[{label:'later',fn:hide},{label:'open the download page',go:1,fn:()=>{g.open(REPO+'/releases/latest','_blank','noopener');hide()}}]);return}
+  :'the newest version is '+m.newest+'. '+'there is no way to tell from this folder if you have it.';
+ if(m.how==='zip'){show(t+' to update: download the new zip and move your data folder into it.',PAGE('later'));return}
  const cmd=(m.branch&&m.branch!=='main'?'git checkout main\n':'')+'git pull';
  show(t+' to get it: stop the server, run this in the work assistant folder, then start it again. your boards stay.',[{label:'later',fn:hide},{label:'copy',go:1,fn:()=>copyText(cmd,'copied. paste it in the terminal')}],cmd)}
 if(web){webAsk('api/version').then(m=>{page=m.commit;webLine(m)}).catch(()=>{});g.WAUpdate={check:webCheck};return}

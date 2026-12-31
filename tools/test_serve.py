@@ -11,7 +11,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from urllib.error import HTTPError, URLError
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -177,56 +176,116 @@ def g(*args):
                    + list(args), check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def hub(newest="v0.2.13", compare=None, fail=None):
-    """github's answers. compare: its status word, or an http code. fail: an error for every question"""
-    asked = []
+def head(*what):
+    return subprocess.run(["git", "-C", tmp, "rev-parse"] + list(what or ("HEAD",)), stdout=subprocess.PIPE).stdout.decode().strip()
 
-    def ask(path):
-        asked.append(path)
+
+def says(tags=None, main="e" * 40, fail=None):
+    """what the button says when github has these tags. fail: why there is no answer"""
+    def ask():
         if fail:
-            raise fail
-        if path == "releases/latest":
-            return {"tag_name": newest}
-        if isinstance(compare, int):
-            raise HTTPError("u", compare, "no", {}, None)
-        return {"status": compare, "ahead_by": 3, "behind_by": 2 if compare in ("behind", "diverged") else 0}
-    ask.asked = asked
-    return ask
-
-
-def says(**kw):
-    ask = hub(**kw)
+            raise serve.NoAnswer(fail)
+        names = {"refs/tags/" + k: v for k, v in (tags or {"v0.2.13": "d" * 40}).items()}
+        return dict(names, **{"refs/heads/main": main})
     r = serve.check_updates(ask)
-    return r.get("error") or r["state"], r.get("own"), len(ask.asked)
+    return r.get("error") or (r["state"], r["newest"], r["own"], r["version"])
 
 
 try:
     serve.ROOT = tmp
     m = serve.my_version()
     check((m["version"], m["commit"], m["how"]) == ("", "", "zip"), "no git: the version is not known, and it says so")
-    check(says() == ("unknown", 0, 1), "no git: never says newest")
+    check(says()[0] == "unknown", "no git: never says newest")
     serve.ZIP_COMMIT = "a" * 40
-    check(says(compare="identical")[0] == "newest" and says(compare="ahead")[0] == "behind", "a zip knows its commit")
+    check(says({"v0.2.9": "b" * 40, "v0.2.13": "a" * 40}) == ("newest", "0.2.13", 0, ""), "a zip of the newest release")
+    check(says({"v0.2.9": "a" * 40, "v0.2.13": "b" * 40}) == ("behind", "0.2.13", 0, "0.2.9"), "a zip of an older one, and 13 is more than 9")
+    check(says(main="a" * 40)[0] == "newest" and says()[0] == "unknown", "a zip of main, and one github's names don't know")
+    check(says({"v0.2.13": "c" * 40, "v0.2.13^{}": "a" * 40})[0] == "newest", "a tag with a message: the commit under it counts")
+    check(says({"v1.0": "a" * 40, "v9.9.9-test": "a" * 40, "vx": "a" * 40, "v0.2.1": "a" * 40})[1] == "0.2.1", "only real release names count")
     if shutil.which("git"):
         g("init", "-q", "-b", "main")
         g("commit", "-q", "--allow-empty", "-m", "one")
-        check(serve.my_version()["commit"] not in ("", "a" * 40) and serve.my_version()["version"] == "", "a clone with no release yet")
+        one = head()
+        check(serve.my_version()["commit"] == one and serve.my_version()["version"] == "", "a clone with no release yet")
+        check(says({"v0.2.13": one})[0] == "newest", "on the release, but the tag was never fetched")
         g("tag", "v0.2.13")
         m = serve.my_version()
         check((m["version"], m["after"], m["branch"], m["how"]) == ("0.2.13", 0, "main", "git"), "on a release: %r" % m)
-        check(says() == ("newest", 0, 1), "newest: one question to github")
-        check(says(newest="v0.2.16", compare="ahead") == ("behind", 0, 2), "behind")
+        check(says({"v0.2.13": one})[:3] == ("newest", "0.2.13", 0), "newest")
+        check(says({"v0.2.13": one, "v0.2.16": "d" * 40})[:3] == ("behind", "0.2.16", 0), "behind, a release this folder never saw")
         g("commit", "-q", "--allow-empty", "-m", "two")
-        check(serve.my_version()["after"] == 1 and says() == ("ahead", 1, 1), "ahead of the newest release")
-        check(says(newest="v0.2.16", compare="diverged") == ("behind", 2, 2), "behind, with own changes")
-        check(says(newest="v0.2.16", compare="behind") == ("ahead", 2, 2), "has it, but the tag was never fetched")
-        check(says(newest="v0.2.16", compare=404)[0] == "unknown", "a commit github never saw: can't tell")
-        check(says(newest="v0.2.16", compare="new word")[0] == "unknown", "a status it doesn't know: can't tell")
-        check(says(newest="v0.2.16", compare=403)[0] == "busy", "too many checks, on the second question")
-    check(says(fail=URLError("no net"))[0] == "offline" and says(fail=TimeoutError())[0] == "offline", "offline or too slow")
-    check(says(fail=URLError("CERTIFICATE_VERIFY_FAILED"))[0] == "cert", "certificate problem has its own words")
-    check(says(fail=HTTPError("u", 429, "no", {}, None))[0] == "busy" and says(fail=HTTPError("u", 500, "no", {}, None))[0] == "odd", "github says no")
-    check(says(newest="<b>1</b>")[0] == "odd" and says(newest=None)[0] == "odd" and says(fail=ValueError("not json"))[0] == "odd", "a strange answer")
+        two = head()
+        check(serve.my_version()["after"] == 1 and says({"v0.2.13": one})[:3] == ("ahead", "0.2.13", 1), "ahead of the newest release")
+        g("commit", "-q", "--allow-empty", "-m", "three")
+        check(says({"v0.2.13": one, "v0.2.16": two})[:3] == ("ahead", "0.2.16", 1), "has it, but the tag was never fetched")
+        g("checkout", "-q", "-b", "other", one)
+        g("commit", "-q", "--allow-empty", "-m", "mine")
+        check(says({"v0.2.13": one, "v0.2.16": two})[:3] == ("behind", "0.2.16", 1), "behind, with an own change")
+        clone = os.path.join(tmp, "short")
+        subprocess.run(["git", "clone", "-q", "--depth", "1", "--no-tags", "file://" + tmp, clone], stderr=subprocess.DEVNULL)
+        serve.ROOT = clone
+        check(says()[0] == "unknown", "a clone with its history cut off: can't tell")
+        serve.ROOT = tmp
+
+        # the question itself, with the real git: a small server plays github, and the person's git settings are as awkward as can be
+        import http.server
+        import threading
+        import time
+        real = serve.ask_github("file://" + tmp)
+        check(real == {"refs/tags/v0.2.13": one, "refs/heads/main": head("main")}, "the names and commits come back: %r" % real)
+        seen, stop = [], threading.Event()
+
+        class Hub(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                seen.append((self.path, dict(self.headers)))
+                kind = self.path.split("/")[1]
+                if kind == "slow":
+                    stop.wait(20)
+                    return
+                body = b"<html>hello</html>" if kind == "page" else b""
+                self.send_response(200 if kind == "page" else int(kind))
+                if kind == "401":
+                    self.send_header("WWW-Authenticate", 'Basic realm="x"')
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+        srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Hub)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        base, home, was = "http://127.0.0.1:%d/" % srv.server_port, os.path.join(tmp, "home"), dict(os.environ)
+        os.makedirs(home)
+        asked = os.path.join(home, "asked")
+        with open(os.path.join(home, ".gitconfig"), "w") as fh:
+            fh.write('[credential]\n\thelper = "!touch \'%s\'; echo password=x; echo username=x; :"\n[core]\n\taskPass = "touch \'%s\' #"\n'
+                     '[http]\n\textraHeader = "Authorization: Basic c2VjcmV0"\n[url "ssh://git@127.0.0.1:9/"]\n\tinsteadOf = %s\n' % (asked, asked, base))
+
+        def why(kind, wait=20):
+            try:
+                return serve.ask_github(base + kind + "/x.git", wait)
+            except serve.NoAnswer as e:
+                return str(e)
+        try:
+            os.environ.update(HOME=home, USERPROFILE=home, no_proxy="127.0.0.1", NO_PROXY="127.0.0.1", GIT_ASKPASS="touch '%s' #" % asked)
+            got = [why(k) for k in ("401", "403", "429", "500", "404")]
+            check(got == ["odd", "busy", "busy", "odd", "odd"], "github says no: %s" % got)
+            check(not os.path.exists(asked), "a login question never reaches a saved password or a popup")
+            check(seen and not any("authorization" in str(h).lower() for _, h in seen), "no login is sent along")
+            check(why("page") == {}, "a sign-in page of some wifi has no releases in it")
+            t = time.time()
+            check(why("slow", 1) == "offline" and time.time() - t < 8, "a server that never answers: gives up in time")
+            srv.shutdown()
+            srv.server_close()
+            check(why("404") == "offline", "nobody there: offline")
+            os.environ["PATH"] = home
+            check(why("404") == "nogit" and serve.my_version()["commit"] in ("", "a" * 40), "no git on this computer")
+        finally:
+            stop.set()
+            os.environ.clear()
+            os.environ.update(was)
+    check([says(fail=x) for x in ("nogit", "offline", "cert", "busy", "odd")] == ["nogit", "offline", "cert", "busy", "odd"], "no answer: says why")
+    check(says({"nothing": "a" * 40}) == "odd", "github has no releases: that's odd")
 finally:
     serve.ROOT, serve.ZIP_COMMIT = root, zipc
     shutil.rmtree(tmp, ignore_errors=True)
