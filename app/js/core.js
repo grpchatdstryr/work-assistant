@@ -84,7 +84,21 @@ const pd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s==='string'?s:'');
 const ddiff=(a,b)=>Math.round((a-b)/864e5);
 const fmtDate=d=>MON[d.getMonth()]+' '+d.getDate();
 const fmtD=s=>{const d=pd(s);return d?fmtDate(d):''};
-const validDue=s=>pd(s)?s:'';
+/* due: "2026-12-28", or with a time "2026-12-28T15:00" on this computer's own clock. other spellings are read too (seconds, a space
+   instead of the T, a zone at the end), but only those two are written. a time that can't be is left out, the day stays */
+const dueP=s=>{const m=/^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/i.exec(typeof s==='string'?s.trim():''),d=m&&pd(m[1]);if(!d)return null;
+ if(m[2]===undefined||+m[2]>23||+m[3]>59)return{day:m[1],d,at:''};
+ if(m[4]){const z=m[4].toUpperCase();if(z==='Z'&&m[2]+m[3]==='0000')return{day:m[1],d,at:''}; /* other tools write a plain date like this */
+  const x=new Date(`${m[1]}T${m[2]}:${m[3]}:00${z==='Z'||z.includes(':')?z:z.slice(0,3)+':'+z.slice(3)}`);if(isNaN(x))return{day:m[1],d,at:''};const p=n=>String(n).padStart(2,'0');return{day:isoD(x),d:pd(isoD(x)),at:p(x.getHours())+':'+p(x.getMinutes())}}
+ return{day:m[1],d,at:m[2]+':'+m[3]}};
+const dd=s=>{const p=dueP(s);return p?p.d:null};
+const validDue=s=>{const p=dueP(s);return p?p.day+(p.at?'T'+p.at:''):''};
+/* another day, same time */
+const dueOn=(day,was)=>{const p=dueP(was);return day+(p&&p.at?'T'+p.at:'')};
+/* the moment it's late: that time, or the end of the day when there is none. no due date: far away, so it sorts last */
+const dueMs=s=>{const p=dueP(s);if(!p)return 9e15;if(!p.at)return +addD(p.d,1)-1;const [h,m]=p.at.split(':');return +new Date(p.d.getFullYear(),p.d.getMonth(),p.d.getDate(),+h,+m)};
+const fmtAt=a=>{const [h,m]=a.split(':');return (h%12||12)+(m==='00'?'':':'+m)+(h<12?' am':' pm')};
+const dueTxt=s=>{const p=dueP(s);return p?fmtDate(p.d)+(p.at?', '+fmtAt(p.at):''):''};
 const isoD=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 /* card dates: created is ms (real time) or yyyy-mm-dd (date only, no fake time). done = doneAt ms. */
 const okCr=v=>(typeof v==='number'&&Number.isFinite(v)&&v>1.5e12&&v<4e12)||!!pd(v);
@@ -95,7 +109,7 @@ const crTxt=t=>!okCr(t.created)?'':typeof t.created==='number'?fmtFull(t.created
 const hasDone=t=>t.status==='done'&&Number.isFinite(t.doneAt);
 const took=t=>{const a=crDay(t);if(!a||!hasDone(t))return '';const b=new Date(t.doneAt),n=Math.max(0,ddiff(new Date(b.getFullYear(),b.getMonth(),b.getDate()),new Date(a.getFullYear(),a.getMonth(),a.getDate())));return n===0?'same day':n===1?'took 1 day':'took '+n+' days'};
 const okUp=t=>typeof t.updated==='number'&&Number.isFinite(t.updated)&&t.updated>1.5e12;
-const dtsTip=t=>[crTxt(t)&&'created '+crTxt(t),okUp(t)&&'updated '+ago(t.updated),pd(t.due)&&'due '+fmtD(t.due),hasDone(t)&&'done '+fmtFull(t.doneAt)].filter(Boolean).join(' · ');
+const dtsTip=t=>[crTxt(t)&&'created '+crTxt(t),okUp(t)&&'updated '+ago(t.updated),dd(t.due)&&'due '+dueTxt(t.due),hasDone(t)&&'done '+fmtFull(t.doneAt)].filter(Boolean).join(' · ');
 const donePill=t=>{const k=took(t);return `<span class="pill due dnp">done ${fmtDate(new Date(t.doneAt))}${k?' · '+k:''}</span>`};
 let TLR={start:today0(),N:30},TDS=new Set();
 const todayIds=b=>(Array.isArray(b&&b.today)?b.today:[]).filter(id=>{const t=S.tasks.get(id);return t&&t.board===b.id&&!isArch(t)});
@@ -107,13 +121,14 @@ function setTmr(t,on){if(S.ro||!t)return;const b=S.boards.get(t.board);if(on&&b&
 const isLater=t=>t.later===true&&t.status!=='done';
 function setLater(t,on){if(S.ro||!t)return;const b=S.boards.get(t.board);if(on&&b&&todayIds(b).includes(t.id))put('b',{...b,today:(b.today||[]).filter(i=>i!==t.id)});put('t',{...(S.tasks.get(t.id)||t),later:!!on,...(on?{tmr:'',staleMark:false}:{})})}
 let ROLL=0;function tmrRoll(){if(ROLL||S.ro)return;const dk=isoD(today0()),due=[...S.tasks.values()].filter(t=>typeof t.tmr==='string'&&t.tmr&&t.tmr<=dk);if(!due.length)return;ROLL=1;try{due.forEach(t=>{const b=S.boards.get(t.board);if(b&&!isArch(t)){const x=S.boards.get(b.id);put('b',{...x,today:[...new Set([...(Array.isArray(x.today)?x.today:[]),t.id])]})}put('t',{...S.tasks.get(t.id),tmr:''})})}finally{ROLL=0}}
-{let dk=isoD(today0());const chk=()=>{if(isoD(today0())!==dk){dk=isoD(today0());render()}};setInterval(chk,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}
+/* a new day, or a due time that just passed: draw again. not in the middle of a drag */
+{let dk=isoD(today0()),was=Date.now();const chk=()=>{if(D)return;const n=Date.now(),k=isoD(today0()),late=[...S.tasks.values()].some(t=>{if(!t.due||t.status==='done')return false;const m=dueMs(t.due);return m>=was&&m<n});was=n;if(k!==dk||late){dk=k;render()}};setInterval(chk,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}
 const isMed=t=>!t.high&&t.med===true;
 const isLow=t=>!t.high&&!isMed(t)&&t.low===true;
 const prio=t=>t.high?'high':isMed(t)?'medium':isLow(t)?'low':'normal';
 const PRW={high:3,medium:2,normal:1,low:0};
 const isStale=t=>t.status!=='done'&&t.status!=='blocked'&&!t.later&&(!!t.staleMark||(typeof t.updated==='number'&&Date.now()-t.updated>7*864e5));
-const isOD=t=>{const d=pd(t.due);return !!d&&t.status!=='done'&&d<today0()};
+const isOD=t=>t.status!=='done'&&dueMs(t.due)<Date.now();
 
 /* the look on screen right now, kept in this browser so js/first.js can use it before the next first paint. only a copy:
    the real theme lives in the settings and the board. (no wa- in the name, so it's never moved into the settings) */

@@ -109,7 +109,7 @@ function render(){
 }
 function timeline(b){
  const N=TL.z,before=Math.round(N*.25),start=addD(today0(),-before),end=addD(start,N-1);
- const all=tasksOf(b.id).filter(t=>pd(t.due)),vis=all.filter(match),od=all.filter(isOD).length;
+ const all=tasksOf(b.id).filter(t=>dd(t.due)),vis=all.filter(match),od=all.filter(isOD).length;
  const X=i=>((i+.5)/N*100).toFixed(3)+'%';
  const head=`<div class="tlh"><h3 class="ph">timeline</h3><span class="tlx">${all.length?`${all.length} with a due date${od?` · <b class="odt">${od} overdue</b>`:''}`:'no due dates yet'}</span><span class="sp"></span><span class="tlc">${TL.open?`<div class="seg" role="group" aria-label="timeline zoom">${ZM.map(([z,l])=>`<button type="button" data-tz="${z}" aria-pressed="${z===N}" aria-label="${l}"><span class="lf">${l}</span><span class="lsh">${l.replace(/(\d+) (\w).*/,'$1$2')}</span></button>`).join('')}</div>`:''}</span></div>`;
  if(!TL.open)return '';
@@ -127,12 +127,12 @@ function timeline(b){
  TLR={start,N};
  const W=Math.max(200,($('#main').clientWidth||600)-60),gap=26/W*100;
  const inR=[],lo=[],hi=[];
- vis.forEach(t=>{const i=ddiff(pd(t.due),start);(i<0?lo:i>=N?hi:inR).push([i,t])});
- inR.sort((a,c)=>a[0]-c[0]||(PRW[prio(c[1])]-PRW[prio(a[1])]));
+ vis.forEach(t=>{const i=ddiff(dd(t.due),start);(i<0?lo:i>=N?hi:inR).push([i,t])});
+ inR.sort((a,c)=>a[0]-c[0]||(PRW[prio(c[1])]-PRW[prio(a[1])])||dueMs(a[1].due)-dueMs(c[1].due));
  const lanes=[],items=[];let dots='';
  inR.forEach(([i,t])=>{const p=(i+.5)/N*100;let L=lanes.findIndex(x=>x<p-gap);if(L<0)L=lanes.length<4?lanes.length:lanes.indexOf(Math.min(...lanes));lanes[L]=p;
   const o=isOD(t),dn=t.status==='done';
-  const lbl=`${t.title}, due ${fmtD(t.due)}${o?', overdue':''}${t.high?', high priority':isMed(t)?', medium priority':''}${dn?', done':''}${TDS.has(t.id)?', on today':''}`;
+  const lbl=`${t.title}, due ${dueTxt(t.due)}${o?', overdue':''}${t.high?', high priority':isMed(t)?', medium priority':''}${dn?', done':''}${TDS.has(t.id)?', on today':''}`;
   items.push([L,`<button type="button" class="dot${t.high?' hi':isMed(t)?' md':''}${o?' od':''}${dn?' dn':''}${isLater(t)?' ltd':''}${TDS.has(t.id)?' tdy':''}" data-tid="${esc(t.id)}" style="left:${p.toFixed(3)}%;top:${L*28+2}px;--s:STEMpx" title="${esc(lbl)}" aria-label="${esc(lbl)}"></button>`])});
  const H=Math.max(1,lanes.length)*28+2;
  items.forEach(([L,h])=>dots+=h.replace('STEM',H-(L*28+2)-24+1));
@@ -156,12 +156,12 @@ function renderToday(b){
 function tdItem(t){const od=isOD(t);
  return `<li class="card td${t.high?' hi':isMed(t)?' md':''}${t.status==='done'?' dn':''}" tabindex="0" data-tdid="${esc(t.id)}" aria-label="${esc(t.title)}, ${CN[t.status]}">
  <div class="ct">${esc(noOb(t.title)||t.title)}</div><button type="button" class="ib" data-focus aria-label="focus on ${esc(t.title)}" title="focus on this"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg></button>${t.status!=='done'?`<button type="button" class="ib" data-tmrb aria-label="move ${esc(t.title)} to tomorrow" title="move to tomorrow"><svg viewBox="0 0 24 24"><path d="m15 17 5-5-5-5"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/></svg></button>`:''}<button type="button" class="ib rm" data-rm aria-label="remove ${esc(t.title)} from today" title="remove from today"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
- <div class="meta"><select class="pill st st-${esc(t.status)} tdst" data-tdst aria-label="column for ${esc(t.title)}" title="change column"${S.ro?' disabled':''}>${COLS.map(([k,l])=>`<option value="${k}"${k===t.status?' selected':''}>${l}</option>`).join('')}</select><span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${pd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span>`:''}</div>${egRow(t)}${t.next&&t.status!=='done'?nxLine(t):''}${obChips(t)}</li>`;
+ <div class="meta"><select class="pill st st-${esc(t.status)} tdst" data-tdst aria-label="column for ${esc(t.title)}" title="change column"${S.ro?' disabled':''}>${COLS.map(([k,l])=>`<option value="${k}"${k===t.status?' selected':''}>${l}</option>`).join('')}</select><span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${dd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${dueTxt(t.due)}</span>`:''}</div>${egRow(t)}${t.next&&t.status!=='done'?nxLine(t):''}${obChips(t)}</li>`;
 }
 function card(t,cs){
  const od=isOD(t);
  return `<li class="card${t.high?' hi':''}${isMed(t)?' md':''}${isLow(t)?' lo':''}${isLater(t)?' later':isStale(t)?' stale':''}" tabindex="0" data-id="${esc(t.id)}"${dtsTip(t)?` data-tt="${esc(dtsTip(t))}"`:''} aria-label="${esc(t.title)}${t.high?', high priority':isMed(t)?', medium priority':isLow(t)?', low priority':''}${isLater(t)?', later':''}">
- <div class="meta">${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}${isLow(t)?'<span class="pill lob" title="low priority">low</span>':''}${(p=>p?`<span class="pill ckp${p.d===p.a?' all':''}" title="checklist: ${p.d} of ${p.a} done">${p.d}/${p.a}</span>`:'')(mdProg(t))}<span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${hasDone(t)?donePill(t):pd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${fmtD(t.due)}</span>`:''}${aiPill(t)}${TDS.has(t.id)?'<span class="pill tdp">today</span>':isTmr(t)?'<span class="pill tmp" title="moves to today tomorrow morning">tomorrow</span>':''}${isLater(t)?'<span class="pill ltr" title="not now. you marked it later">later</span>':isStale(t)?`<span class="pill stl" title="${t.staleMark?'you marked this stale':'not changed in 7+ days'}">stale</span>`:''}</div>${egRow(t)}
+ <div class="meta">${t.high?'<span class="pill hb">high</span>':''}${isMed(t)?'<span class="pill mdb">medium</span>':''}${isLow(t)?'<span class="pill lob" title="low priority">low</span>':''}${(p=>p?`<span class="pill ckp${p.d===p.a?' all':''}" title="checklist: ${p.d} of ${p.a} done">${p.d}/${p.a}</span>`:'')(mdProg(t))}<span class="pill own${t.owner==='Unassigned'||!t.owner?' u':''}">${esc(t.owner||'Unassigned')}</span>${hasDone(t)?donePill(t):dd(t.due)?`<span class="pill due${od?' od':''}">${od?'overdue':'due'} ${dueTxt(t.due)}</span>`:''}${aiPill(t)}${TDS.has(t.id)?'<span class="pill tdp">today</span>':isTmr(t)?'<span class="pill tmp" title="moves to today tomorrow morning">tomorrow</span>':''}${isLater(t)?'<span class="pill ltr" title="not now. you marked it later">later</span>':isStale(t)?`<span class="pill stl" title="${t.staleMark?'you marked this stale':'not changed in 7+ days'}">stale</span>`:''}</div>${egRow(t)}
  <div class="ct">${esc(noOb(t.title)||t.title)}</div>
  ${noOb(t.summary)?`<p class="sm">${lnk(t.summary)}</p>`:goalPv(t)?`<p class="sm gpv" title="from goal / context">${esc(goalPv(t))}</p>`:''}
  ${t.status==='done'?'':nxLine(t)}
@@ -238,7 +238,7 @@ $('#fclr').onclick=()=>{F.q='';F.o='';F.t='';F.e='';F.p='';F.d='';$('#q').value=
 document.addEventListener('keydown',e=>{if(e.key!=='/'||e.metaKey||e.ctrlKey||e.altKey||D||!$('#dlg').hidden||!$('#focus').hidden||e.target.closest('input,textarea,select,[contenteditable]'))return;e.preventDefault();$('#q').focus()});
 
 /* smart search: one bar. plain words search the card text; pick a filter (tag, energy, priority, due) and it becomes a pill. */
-const dueIs=(t,k)=>{const d=pd(t.due),t0=today0();if(k==='overdue')return isOD(t);if(!d)return false;const n=ddiff(d,t0);if(k==='today')return n===0;if(k==='tomorrow')return n===1;if(k==='week')return n>=0&&n<=((7-t0.getDay())%7);return false};
+const dueIs=(t,k)=>{const d=dd(t.due),t0=today0();if(k==='overdue')return isOD(t);if(!d)return false;const n=ddiff(d,t0);if(k==='today')return n===0;if(k==='tomorrow')return n===1;if(k==='week')return n>=0&&n<=((7-t0.getDay())%7);return false};
 const QK={t:'tag',e:'energy',p:'priority',d:'due'};
 const QV={e:[['high','high energy'],['med','medium energy'],['low','low energy'],['easy','super easy']],p:[['high','high'],['medium','medium'],['low','low']],d:[['today','due today'],['tomorrow','due tomorrow'],['overdue','overdue'],['week','due this week']]};
 const qLabel=(k,v)=>k==='t'?'#'+v:((QV[k]||[]).find(x=>x[0]===v)||[,v])[1];
@@ -362,7 +362,7 @@ function dragEnd(ok){
  document.body.classList.remove('dragging');document.querySelectorAll('.over').forEach(x=>x.classList.remove('over'));noClickUntil=Date.now()+400;
  const t=S.tasks.get(d.id),b=cur();let moved=false;
  if(ok&&t&&b&&d.src==='dot'&&d.off&&!d.zone){moved=true;clearDue(t)}
- else if(ok&&t&&b&&d.zone==='tl'&&d.day){if(t.due!==d.day){moved=true;put('t',{...t,due:d.day});toast(`due ${fmtD(d.day)}: ${t.title}`)}}
+ else if(ok&&t&&b&&d.zone==='tl'&&d.day){const p=dueP(t.due);if(!p||p.day!==d.day){const due=dueOn(d.day,t.due);moved=true;put('t',{...t,due});toast(`due ${dueTxt(due)}: ${t.title}`)}}
  else if(ok&&t&&b&&d.zone==='today'){
   const was=todayIds(b),l=was.filter(x=>x!==d.id);
   let idx=d.before&&l.indexOf(d.before)>=0?l.indexOf(d.before):d.after&&l.indexOf(d.after)>=0?l.indexOf(d.after)+1:l.length;

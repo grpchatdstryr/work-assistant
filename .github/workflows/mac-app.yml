@@ -30,7 +30,7 @@ jobs:
         with:
           workspaces: src-tauri
       - name: check folder mode matches serve.py, and the how agents work page matches its guide
-        run: node tools/test_folder.js && python3 tools/test_serve.py && python3 tools/test_skills.py
+        run: node tools/test_folder.js && node tools/test_dates.js && python3 tools/test_serve.py && python3 tools/test_skills.py
       - name: pick the version
         id: ver
         run: |

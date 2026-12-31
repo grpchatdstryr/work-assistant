@@ -92,7 +92,8 @@ results, links, what was checked.
 - `people` lists person ids: the file names in the same board's `people/` folder, without `.md`.
 - **links to other cards:** `[[card id|card name]]`, like `[[tmx1k2abc|upgrade the core switch]]`, in any text field or in the notes. the id is what counts (the part after `--` in the card's file name). the app shows the card's name as it is now, and the other card lists who links to it. same board only. use it for "blocked on that card" and "part of this goal". the person may also give you a bare id: find the file whose name ends in it.
 - **people in text:** `@person-id`, like `ask @mike-jones for the po`. the app shows their name and opens them on a click. only people in that board's `people/` folder count, any other `@` stays plain text. put them in the card's `people:` list too (the app does that itself, a file you edit by hand needs it).
-- times are dates with a time and offset. `due` is a plain date (`yyyy-mm-dd`).
+- times are dates with a time and offset. `due` is different: a plain date (`2026-12-24`), or with a time only when one matters (`2026-12-24T15:00`: 24 hour clock, the person's own time, no offset).
+  no time: it's overdue when the day is over. with a time: once that time has passed. moving it to another day? keep the time.
 - fields left out get their empty default. keys you don't know (like `energy`, `doneAt`) are the app's: keep them as they are. `rank` is the card's place in its column (lower is higher up).
 - text before the first of those headings is the goal / context.
 
@@ -142,6 +143,7 @@ serve.py          the local server: serves app/, reads and writes data/ as markd
 tools/onefile.py  makes a one-file copy of the app (for a claude artifact)
 tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test_serve.py
 tools/test_folder.js checks js/folder.js writes the same files as serve.py: node tools/test_folder.js
+tools/test_dates.js  checks due dates and times, and quick add's dates: node tools/test_dates.js
 src-tauri/        the mac desktop app wrapper (rust). docs/desktop-app.md explains it
 docs/             philosophy, roadmap, hub design, security notes
 agents/           for AI helpers: how the flow works, how to write, roles (collector, assigner, worker, checker, coordinator), teams and outlook messages

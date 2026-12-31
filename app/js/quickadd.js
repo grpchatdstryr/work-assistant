@@ -21,37 +21,46 @@ function qaDate(s,now,strict){s=s.trim().replace(/\s+/g,' ');const t0=new Date(n
  if((m=/^([a-z]+)\.? (\d{1,2})(?:st|nd|rd|th)?(?: (\d{4}))?$/.exec(s))&&m[1] in MOA)return roll(MOA[m[1]],+m[2],m[3]);
  if((m=/^(\d{1,2})(?:st|nd|rd|th)? ([a-z]+)(?: (\d{4}))?$/.exec(s))&&m[2] in MOA)return roll(MOA[m[2]],+m[1],m[3]);
  return null}
+/* a time as a whole: 3pm, 3:30 pm, 15:00, noon. "at" in front is fine. gives "15:00" */
+const qaTime=s=>{const m=/^(?:at )?(?:(noon)|(\d{1,2})(?::(\d{2}))? ?(am|pm)|(\d{1,2}):(\d{2}))$/.exec(s.trim());if(!m)return '';if(m[1])return '12:00';
+ let h=+(m[2]||m[5]);const mi=+(m[3]||m[6]||0);if(m[4]){if(h<1||h>12)return '';h=h%12+(m[4]==='pm'?12:0)}return h>23||mi>59?'':String(h).padStart(2,'0')+':'+String(mi).padStart(2,'0')};
+/* a day, a day with a time ("fri 3pm", "3pm fri"), or (not strict) a time alone: that is on the day in was, else the next time it's that late.
+   gives the due value for the card. with a time next to it a word like "sat" is a day for sure, so strict only counts without one */
+function qaDue(s,now,strict,was){s=s.trim().replace(/\s+/g,' ');const d=qaDate(s,now,strict);if(d)return dueOn(isoD(d),was);
+ const w=s.split(' ');for(let n=1;n<=Math.min(3,w.length-1);n++)for(const [a,b] of [[w.slice(-n),w.slice(0,-n)],[w.slice(0,n),w.slice(n)]]){const at=qaTime(a.join(' ')),x=at&&qaDate(b.join(' '),now,false);if(x)return isoD(x)+'T'+at}
+ const at=!strict&&qaTime(s);if(!at)return '';const p=dueP(was);if(p)return p.day+'T'+at;
+ const t=new Date(now.getFullYear(),now.getMonth(),now.getDate()),v=isoD(t)+'T'+at;return dueMs(v)<+now?isoD(addD(t,1))+'T'+at:v}
 function qaParse(raw,o){o=o||{};const now=o.now||new Date(),known=new Set((o.tags||[]).map(x=>String(x).toLowerCase())),ppl=new Map((o.people||[]).map(p=>[String(p.id).toLowerCase(),p])),keep=o.keep||new Set();
- const toks=[];let due=null,high=false,med=false,low=false,status='',today=false,tmr=false,energy='';const tags=[],people=[];
+ const toks=[];let due=null,high=false,med=false,low=false,status='',today=false,tmr=false,energy='',time='';const tags=[],people=[];
  const Q=[];const s=String(raw||'').replace(/"([^"]*)"?/g,(_,x)=>{Q.push(x);return '\u0001'+(Q.length-1)+'\u0002'});
  const unq=x=>x.replace(/\u0001(\d+)\u0002/g,(_,i)=>Q[+i]);
  const kid=(k,r)=>k+':'+r.toLowerCase();
  /* a token is [kind,rawText,value]. ok() says whether it can be taken now; take() records it */
- const ok=(t,st)=>{if(keep.has(kid(t[0],t[1])))return false;if(t[0]==='due')return !st.due;if(t[0]==='col')return !st.status;if(t[0]==='energy')return !st.energy;if(t[0]==='high'||t[0]==='low'||t[0]==='med')return !st.pri||st.pri===t[0];return true};
- const take=t=>{const[k,r,v]=t;toks.push({k,raw:r,v,id:kid(k,r)});if(k==='due')due=v;else if(k==='col')status=v;else if(k==='high')high=true;else if(k==='med')med=true;else if(k==='low')low=true;else if(k==='today')today=true;else if(k==='tmr')tmr=true;else if(k==='energy')energy=v;else if(k==='ppl'){if(!people.includes(v))people.push(v)}else if(k==='tag'&&!tags.includes(v))tags.push(v)};
- const st=()=>({due,status,energy,pri:high?'high':med?'med':low?'low':''});
+ const ok=(t,st)=>{if(keep.has(kid(t[0],t[1])))return false;if(t[0]==='due')return !st.due&&!(st.time&&t[2].includes('T'));if(t[0]==='time')return !st.time&&!String(st.due||'').includes('T');if(t[0]==='col')return !st.status;if(t[0]==='energy')return !st.energy;if(t[0]==='high'||t[0]==='low'||t[0]==='med')return !st.pri||st.pri===t[0];return true};
+ const take=t=>{const[k,r,v]=t;toks.push({k,raw:r,v,id:kid(k,r)});if(k==='due')due=v;else if(k==='time')time=v;else if(k==='col')status=v;else if(k==='high')high=true;else if(k==='med')med=true;else if(k==='low')low=true;else if(k==='today')today=true;else if(k==='tmr')tmr=true;else if(k==='energy')energy=v;else if(k==='ppl'){if(!people.includes(v))people.push(v)}else if(k==='tag'&&!tags.includes(v))tags.push(v)};
+ const st=()=>({due,time,status,energy,pri:high?'high':med?'med':low?'low':''});
  const sigil=w=>{let m;if(m=/^#([a-z][\w\-\/.]*)$/i.exec(w))return['tag',w,m[1].toLowerCase().replace(/[.]+$/,'')];if((m=/^@([a-z]+)$/i.exec(w))&&QCOL[m[1].toLowerCase()])return['col',w,QCOL[m[1].toLowerCase()]];if((m=/^@([a-z0-9][\w\-]*)$/i.exec(w))&&ppl.has(m[1].toLowerCase()))return['ppl',w,ppl.get(m[1].toLowerCase()).id];if(/^\+today$/i.test(w))return['today',w,true];if(/^\+(tomorrow|tmr|tmrw)$/i.test(w))return['tmr',w,true];if(/^!{1,3}$/.test(w))return['high',w,true];if(m=/^~(low|lo|med|medium|mid|high|hi|easy|ez)$/i.exec(w)){const e=m[1].toLowerCase();return['energy',w,e[0]==='l'?'low':e[0]==='h'?'high':e[0]==='e'?'easy':'med']}return null};
- /* longest date phrase at the end of words[], up to 4 words; strict for title ends */
- const tailDate=(ws,strict)=>{for(let n=Math.min(4,ws.length);n>=1;n--){const ph=ws.slice(-n).join(' '),d=qaDate(ph.toLowerCase(),now,strict);if(d)return{n,ph,d}}return null};
+ /* longest date phrase at the end of words[], up to 6 words ("in 3 days at 3 pm"); strict for title ends */
+ const tailDate=(ws,strict)=>{for(let n=Math.min(6,ws.length);n>=1;n--){const ph=ws.slice(-n).join(' '),d=qaDue(ph.toLowerCase(),now,strict);if(d)return{n,ph,d}}return null};
  const stripTail=ws=>{ws=ws.slice();let g=0;
   while(ws.length&&g++<4){const last=ws[ws.length-1].toLowerCase();
    if(last==='p2'&&ws.length>1){const t=['med',ws[ws.length-1],true];if(ok(t,st())){take(t);ws.splice(-1);continue}break}
    if(ws.length>2&&last==='priority'&&/^(medium|med)$/i.test(ws[ws.length-2])){const t=['med',ws.slice(-2).join(' '),true];if(ok(t,st())){take(t);ws.splice(-2);continue}break}
    if(last==='p3'&&ws.length>1){const t=['low',ws[ws.length-1],true];if(ok(t,st())){take(t);ws.splice(-1);continue}break}
    if(QPRIT.has(last)||(ws.length>1&&last==='priority'&&ws[ws.length-2].toLowerCase()==='high')){const n=last==='priority'?2:1,t=['high',ws.slice(-n).join(' '),true];if(ok(t,st())&&ws.length>n){take(t);ws.splice(-n);continue}break}
-   const td=tailDate(ws,true);if(td){const t=['due',td.ph,isoD(td.d)];let n=td.n;if(ws.length>n&&/^(by|due)$/i.test(ws[ws.length-n-1]))n++;if(ok(t,st())&&ws.length>n){take(t);ws.splice(-n);continue}}
+   const td=tailDate(ws,true);if(td){const t=['due',td.ph,td.d];let n=td.n;if(ws.length>n&&/^(by|due)$/i.test(ws[ws.length-n-1]))n++;if(ok(t,st())&&ws.length>n){take(t);ws.splice(-n);continue}}
    break}
   return ws};
  /* a later segment: every word must be a known token, else it is text */
  const planSeg=ws=>{const plan=[],sim=st();if(!ws.length)return plan;
   const whole=ws.join(' '),wl=whole.toLowerCase();
-  const tryT=t=>{if(!ok(t,sim))return false;plan.push(t);if(t[0]==='due')sim.due=1;if(t[0]==='col')sim.status=1;if(t[0]==='high'||t[0]==='low'||t[0]==='med')sim.pri=t[0];if(t[0]==='energy')sim.energy=1;return true};
+  const tryT=t=>{if(!ok(t,sim))return false;plan.push(t);if(t[0]==='due')sim.due=t[2];if(t[0]==='time')sim.time=t[2];if(t[0]==='col')sim.status=1;if(t[0]==='high'||t[0]==='low'||t[0]==='med')sim.pri=t[0];if(t[0]==='energy')sim.energy=1;return true};
   if(known.has(wl)&&ws.length>1)return tryT(['tag',whole,wl])?plan:null;
   if(wl==='high priority')return tryT(['high',whole,true])?plan:null;
   if(wl==='low priority')return tryT(['low',whole,true])?plan:null;
   if(wl==='medium priority'||wl==='med priority')return tryT(['med',whole,true])?plan:null;
   for(let i=0;i<ws.length;){let hit=false;
-   for(let n=Math.min(4,ws.length-i);n>=1&&!hit;n--){const ph=ws.slice(i,i+n).join(' '),d=qaDate(ph.toLowerCase(),now,false);if(d&&tryT(['due',ph,isoD(d)])){i+=n;hit=true}}
+   for(let n=Math.min(6,ws.length-i);n>=1&&!hit;n--){const ph=ws.slice(i,i+n).join(' '),l=ph.toLowerCase(),at=qaTime(l),d=!at&&qaDue(l,now,false);if(at?tryT(['time',ph,at]):d&&tryT(['due',ph,d])){i+=n;hit=true}}
    if(hit)continue;const w=ws[i],l=w.toLowerCase();
    if(QPRI.has(l)&&tryT(['high',w,true])){i++;continue}
    if(QLOW.has(l)&&tryT(['low',w,true])){i++;continue}
@@ -68,6 +77,8 @@ function qaParse(raw,o){o=o||{};const now=o.now||new Date(),known=new Set((o.tag
    if(!out.length&&before.length){toks.splice(n0);due=keepD;high=keepH;parts.push(before.join(' '))}else if(out.length)parts.push(out.join(' '));else parts.push('');return}
   if(!ws.length)return;const plan=planSeg(ws);if(plan){plan.forEach(take);return}
   const out=stripTail(ws);if(out.length)parts.push(out.join(' '))});
+ /* "fri, 3pm": the two make one due date. a time alone is the next time it's that late */
+ if(time)due=due?due+'T'+time:qaDue(time,now,false);
  let title=unq(parts.filter((p,i)=>i===0||p).join(', ')).replace(/\s+/g,' ').replace(/^[\s,;:\-]+|[\s,;:\-]+$/g,'');
  return{title,due:due||'',tags,people,high,med:!high&&med,low:!high&&!med&&low,status:status||'backlog',today:today&&!tmr,tmr,energy,toks,newTags:tags.filter(t=>!known.has(t))}}
 
@@ -133,6 +144,21 @@ function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['b
   ['big refactor ~high, @ready',W,{title:'big refactor',energy:'high',status:'ready'}],
   ['tidy desk ~med ~low',W,{title:'tidy desk ~low',energy:'med'}],
   ['cost ~$5 lunch',W,{title:'cost ~$5 lunch',energy:''}],
+  ['call mom fri 3pm',W,{title:'call mom',due:'2026-12-18T15:00'}],
+  ['call mom at 3:30 pm tomorrow',W,{title:'call mom',due:'2026-12-17T15:30'}],
+  ['ship it, fri at 15:00, high',W,{title:'ship it',due:'2026-12-18T15:00',high:true}],
+  ['ship it, fri, 3pm',W,{title:'ship it',due:'2026-12-18T15:00'}],
+  ['ship it, 9 am, fri',W,{title:'ship it',due:'2026-12-18T09:00'}],
+  ['ship it fri, noon',W,{title:'ship it',due:'2026-12-18T12:00'}],
+  ['party sat 12am',W,{title:'party',due:'2026-12-19T00:00'}],
+  ['report by thursday 5pm',W,{title:'report',due:'2026-12-17T17:00'}],
+  ['renew passport, in 3 days at 3 pm',W,{title:'renew passport',due:'2026-12-19T15:00'}],
+  ['stand up, 3pm',W,{title:'stand up',due:'2026-12-16T15:00'}],
+  ['stand up, 3pm',new Date(2026,11,16,16),{title:'stand up',due:'2026-12-17T15:00'}],
+  ['notes from the 3pm',W,{title:'notes from the 3pm',due:''}],
+  ['move the 3pm call',W,{title:'move the 3pm call',due:''}],
+  ['fix the 25:00 bug, 13pm',W,{title:'fix the 25:00 bug, 13pm',due:''}],
+  ['ratio is 16:09',W,{title:'ratio is 16:09',due:''}],
   ['nap ~LO tod',W,{title:'nap tod',energy:'low',due:''}],
   ['clean garage, low',W,{title:'clean garage',low:true,high:false}],
   ['clean garage p3',W,{title:'clean garage',low:true}],
@@ -148,21 +174,21 @@ function waQATest(){const W=new Date(2026,11,16),F=new Date(2026,11,18),tags=['b
 window.waQATest=waQATest;
 
 let QAK=new Set();
-const fmtLong=s=>{const d=pd(s);if(!d)return '';const n=ddiff(d,today0());return `${['sun','mon','tue','wed','thu','fri','sat'][d.getDay()]} ${fmtDate(d).toLowerCase()}${n===0?' · today':n===1?' · tomorrow':n>1&&n<14?` · in ${n} days`:''}`};
+const fmtLong=s=>{const d=dd(s);if(!d)return '';const n=ddiff(d,today0());return `${['sun','mon','tue','wed','thu','fri','sat'][d.getDay()]} ${dueTxt(s)}${n===0?' · today':n===1?' · tomorrow':n>1&&n<14?` · in ${n} days`:''}`};
 function qaDlg(){const b=cur();if(!b||S.ro)return;QAK=new Set();
  open(`<div class="qa"><h2>quick add</h2>
  <div class="qai"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><input id="qa-in" maxlength="300" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" data-form-type="other" spellcheck="false" placeholder="fix vpn fri, bug, high" aria-label="quick add a task" aria-describedby="qa-hint"></div>
  <div id="qa-pv" class="qapv" aria-live="polite"></div>
  <div id="qa-tg" class="tgs"></div>
  <p class="qah qahs">try: <b>fri</b> <b>#tag</b> <b>@person</b> <b>high</b> <b>+today</b> <b>@ready</b> <button type="button" id="qa-tips" class="lnk" aria-expanded="false">all tricks</button></p>
- <p id="qa-hint" class="qah" hidden>commas split it up. date: <b>fri</b> <b>tmr</b> <b>dec 24</b> <b>in 3d</b> · tag: <b>#tag</b> or a tag you have · person: <b>@name</b> · <b>high</b> or <b>!</b> · <b>medium</b> · <b>low</b> · column: <b>@ready</b> · energy: <b>~high</b> <b>~med</b> <b>~low</b> <b>~easy</b> · <b>+today</b> <b>+tomorrow</b> · "quotes" stay as typed</p>
+ <p id="qa-hint" class="qah" hidden>commas split it up. date: <b>fri</b> <b>tmr</b> <b>dec 24</b> <b>in 3d</b> · with a time: <b>fri 3pm</b> · tag: <b>#tag</b> or a tag you have · person: <b>@name</b> · <b>high</b> or <b>!</b> · <b>medium</b> · <b>low</b> · column: <b>@ready</b> · energy: <b>~high</b> <b>~med</b> <b>~low</b> <b>~easy</b> · <b>+today</b> <b>+tomorrow</b> · "quotes" stay as typed</p>
  <div class="edf qaf"><button type="button" id="qa-more" class="lnk">more fields</button><label class="qak"><input type="checkbox" id="qa-keep">add another</label><div class="edp">${xBtn('qa-x','cancel')}<button type="button" id="qa-go" class="go fb">add task<kbd>enter</kbd></button></div></div></div>`);
  $('#dlg .box').classList.add('qbox');
  const inp=$('#qa-in'),tags=()=>[...new Set(allTasksOf(b.id).flatMap(t=>t.tags||[]))];
  const parse=()=>qaParse(inp.value,{tags:tags(),people:pplAll(b),keep:QAK});
  const draw=()=>{const r=parse(),seen=new Set();let h=`<span class="qc qt${r.title?'':' qe'}"><small>title</small>${r.title?esc(r.title):'type a title'}</span>`;
   r.toks.forEach(t=>{const key=t.k+(t.k==='tag'||t.k==='ppl'?t.v:'');if(seen.has(key))return;seen.add(key);const ids=r.toks.filter(x=>x.k+(x.k==='tag'||x.k==='ppl'?x.v:'')===key).map(x=>x.id).join('|');
-   const lab=t.k==='due'?`<small>due</small>${esc(fmtLong(t.v))}`:t.k==='tag'?`<small>tag</small>#${esc(t.v)}${r.newTags.includes(t.v)?' <i>new</i>':''}`:t.k==='ppl'?`<small>person</small>${esc(pplName(t.v,b))}`:t.k==='high'?'<small>priority</small>high':t.k==='med'?'<small>priority</small>medium':t.k==='low'?'<small>priority</small>low':t.k==='col'?`<small>column</small>${esc(COLS.find(c=>c[0]===t.v)[1])}`:t.k==='energy'?`<small>energy</small>${esc(t.v==='med'?'medium':t.v==='easy'?'super easy':t.v)}`:t.k==='tmr'?'<small>list</small>tomorrow':'<small>list</small>on today';
+   const lab=t.k==='due'?`<small>due</small>${esc(fmtLong(t.v))}`:t.k==='time'?`<small>${r.toks.some(x=>x.k==='due')?'at':'due'}</small>${esc(r.toks.some(x=>x.k==='due')?fmtAt(t.v):fmtLong(r.due))}`:t.k==='tag'?`<small>tag</small>#${esc(t.v)}${r.newTags.includes(t.v)?' <i>new</i>':''}`:t.k==='ppl'?`<small>person</small>${esc(pplName(t.v,b))}`:t.k==='high'?'<small>priority</small>high':t.k==='med'?'<small>priority</small>medium':t.k==='low'?'<small>priority</small>low':t.k==='col'?`<small>column</small>${esc(COLS.find(c=>c[0]===t.v)[1])}`:t.k==='energy'?`<small>energy</small>${esc(t.v==='med'?'medium':t.v==='easy'?'super easy':t.v)}`:t.k==='tmr'?'<small>list</small>tomorrow':'<small>list</small>on today';
    h+=`<span class="qc q-${t.k}">${lab}<button type="button" class="qcx" data-keep="${esc(ids)}" aria-label="keep &quot;${esc(t.raw)}&quot; in the title instead" title="keep &quot;${esc(t.raw)}&quot; as text"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`});
   if(!r.toks.some(t=>t.k==='col'))h+=`<span class="qc qd"><small>column</small>${esc(COLS.find(c=>c[0]===r.status)[1])}</span>`;
   $('#qa-pv').innerHTML=h;$('#qa-go').disabled=!r.title;

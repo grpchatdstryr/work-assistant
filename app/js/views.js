@@ -11,7 +11,7 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
  const oldDone=ts.filter(t=>t.status==='done'&&!(typeof t.doneAt==='number'&&t.doneAt>=ws));
  const od=ts.filter(isOD),stl=ts.filter(t=>isStale(t)&&!isOD(t));
  const act=ts.filter(t=>(t.status==='blocked'||t.status==='progress')&&!isOD(t)&&!isStale(t)),wip=ts.filter(t=>t.status==='progress').length;
- const tdy=todayIds(b),pick=ts.filter(t=>t.status!=='done'&&!tdy.includes(t.id)).sort((x,y)=>(PRW[prio(y)]-PRW[prio(x)])||(pd(x.due)?+pd(x.due):9e15)-(pd(y.due)?+pd(y.due):9e15)||COLS.findIndex(c=>c[0]===y.status)-COLS.findIndex(c=>c[0]===x.status)).slice(0,12);
+ const tdy=todayIds(b),pick=ts.filter(t=>t.status!=='done'&&!tdy.includes(t.id)).sort((x,y)=>(PRW[prio(y)]-PRW[prio(x)])||dueMs(x.due)-dueMs(y.due)||COLS.findIndex(c=>c[0]===y.status)-COLS.findIndex(c=>c[0]===x.status)).slice(0,12);
  const B=(a,id,l,cls)=>`<button type="button" class="rb${cls?' '+cls:''}" data-ra="${a}" data-id="${esc(id||'')}">${l}</button>`;
  const CAP=12,more=l=>l.length>CAP?`<p class="rvh">and ${l.length-CAP} more. finish these first, then open the review again.</p>`:'',cap=l=>l.slice(0,CAP);
  const row=(t,acts,meta)=>`<div class="rvr" data-row="${esc(t.id)}"><div class="rvt">${t.high?'<i class="ckhi"></i>':isMed(t)?'<i class="ckmd"></i>':''}<span>${esc(t.title)}</span>${engIc(t.energy)}</div><div class="rvm">${meta||''}</div><div class="rva">${acts}</div></div>`;
@@ -22,11 +22,11 @@ function rvDraw(first){const b=S.boards.get(S.cur)||cur(),el=$('#rv');if(!b||!el
  <div class="rvsum"><span><b>${wins.length}</b> won</span><span><b>${oldDone.length}</b> to archive</span><span><b>${od.length}</b> overdue</span><span><b>${stl.length}</b> stale</span><span${wip>3?' class="rvw"':''}><b>${wip}</b> in progress</span></div>
  ${sec(1,'wins this week',wins,`<div class="rvwins">${wins.slice(0,40).map(t=>`<span class="rvwin"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>${esc(t.title)}</span>`).join('')}${wins.length>40?`<span class="rvwin">+${wins.length-40} more</span>`:''}</div>`,`<button type="button" class="rb" data-rw>all wins</button>`+B('arcwins','','archive all'),'nice work. archive them now, or they tidy away on their own after 7 days.')}
  ${sec(2,'done, not archived yet',oldDone,cap(oldDone).map(t=>row(t,B('arc',t.id,'archive'),t.doneAt?'done '+ago(t.doneAt):'done')).join('')+more(oldDone),B('arcold','','archive all'))}
- ${sec(3,'overdue',od,cap(od).map(t=>row(t,B('d1',t.id,'+1 day')+B('dmon',t.id,'next mon')+`<input type="date" class="rvdate" data-ra="dpick" data-id="${esc(t.id)}" aria-label="pick a new date for ${esc(t.title)}" title="pick a date">`+B('dclr',t.id,'clear date')+B('arc',t.id,'archive','q'),`<span class="od">was due ${fmtD(t.due).toLowerCase()}</span>`)).join('')+more(od))}
+ ${sec(3,'overdue',od,cap(od).map(t=>row(t,B('d1',t.id,'+1 day')+B('dmon',t.id,'next mon')+`<input type="date" class="rvdate" data-ra="dpick" data-id="${esc(t.id)}" aria-label="pick a new date for ${esc(t.title)}" title="pick a date">`+B('dclr',t.id,'clear date')+B('arc',t.id,'archive','q'),`<span class="od">was due ${dueTxt(t.due)}</span>`)).join('')+more(od))}
  ${sec(4,'stale',stl,cap(stl).map(t=>row(t,B('keep',t.id,'keep')+(t.status!=='backlog'?B('tobl',t.id,'to backlog'):'')+B('arc',t.id,'archive','q'),(t.staleMark?'marked stale':'no change in '+Math.floor((Date.now()-(t.updated||0))/864e5)+' days')+' · '+colName(t.status))).join('')+more(stl),'','keep clears the stale mark. backlog parks it for later.')}
  ${sec(5,'blocked and in progress',act,cap(act).map(t=>row(t,B('still',t.id,'still on it')+B('tordy',t.id,'back to ready'),colName(t.status)+(t.blockers?' · '+esc(clTxt(t.blockers)):''))).join('')+more(act),'',wip>3?`<b class="rvwt">${wip} cards in progress. more than 3 means too many at once. move some back to ready.</b>`:'')}
  ${sec(6,'parking lot',pkl,pkl.slice(0,12).map(x=>`<div class="rvr" data-row="pk"><div class="rvt"><span>${esc(x.text)}</span></div><div class="rvm">parked ${ago(x.at||0)}</div><div class="rva">${B('pkc',x.id,'make card')}${B('pkt',x.id,'toss','q')}</div></div>`).join('')+more(pkl),'','ideas you parked with p. make the good ones into cards, toss the rest.')}
- ${sec(7,"next week: pick up to 3 for monday's today list",pick,`<div class="rvpk">${pick.map(t=>`<label class="rvp"><input type="checkbox" data-pk="${esc(t.id)}" ${RVD[t.id]?'checked':''}><span>${t.high?'<i class="ckhi"></i>':isMed(t)?'<i class="ckmd"></i>':''}${esc(t.title)}</span><small>${colName(t.status)}${pd(t.due)?' · due '+fmtD(t.due).toLowerCase():''}</small></label>`).join('')}</div>`,'',`${Object.keys(RVD).filter(k=>RVD[k]).length}/3 picked${tdy.length?` · ${tdy.length} already on today`:''}`)}
+ ${sec(7,"next week: pick up to 3 for monday's today list",pick,`<div class="rvpk">${pick.map(t=>`<label class="rvp"><input type="checkbox" data-pk="${esc(t.id)}" ${RVD[t.id]?'checked':''}><span>${t.high?'<i class="ckhi"></i>':isMed(t)?'<i class="ckmd"></i>':''}${esc(t.title)}</span><small>${colName(t.status)}${dd(t.due)?' · due '+dueTxt(t.due):''}</small></label>`).join('')}</div>`,'',`${Object.keys(RVD).filter(k=>RVD[k]).length}/3 picked${tdy.length?` · ${tdy.length} already on today`:''}`)}
  <div class="edf"><span class="tlx">${total?`${total} cards still need a look. you can finish anyway.`:'all swept.'}</span><div class="edp">${xBtn('rvlater','finish later')}<button type="button" class="go fb" id="rvdone">finish review</button></div></div>`;
  if(!first)$('#dlg .box').scrollTop=sy;
  $('#rvlater').onclick=close;
@@ -96,15 +96,17 @@ const fz=(q,s)=>{q=q.toLowerCase().trim();s=s.toLowerCase();if(!q)return 1;const
 const ctxT=()=>{const t=CP.ctx&&S.tasks.get(CP.ctx),b=cur();return t&&b&&t.board===b.id&&!isArch(t)?t:null};
 const wr=f=>S.ro?()=>toast('this board is read only'):f;
 function moveTo(t,st){const was={status:t.status,rank:t.rank};const cs=inCol(t.board,st);put('t',{...t,status:st,rank:rankAt(cs,cs.length)});toast(`moved to ${colName(st)}: ${t.title}`,()=>{const x=S.tasks.get(t.id);x&&put('t',{...x,...was})})}
-function setDueTo(t,d){const was=t.due;put('t',{...t,due:isoD(d)});toast(`due ${fmtDate(d).toLowerCase()}: ${t.title}`,()=>{const x=S.tasks.get(t.id);x&&put('t',{...x,due:was})})}
+/* v: a day (the card keeps its time), or a whole due value like 2026-12-28T15:00 */
+function setDueTo(t,v){const was=t.due,due=typeof v==='string'?v:dueOn(isoD(v),was);put('t',{...t,due});toast(`due ${dueTxt(due)}: ${t.title}`,()=>{const x=S.tasks.get(t.id);x&&put('t',{...x,due:was})})}
 const taskItems=(filt,then)=>{const b=cur();if(!b)return[];const ci=s=>COLS.findIndex(c=>c[0]===s);
- return tasksOf(b.id).filter(t=>!filt||filt(t)).sort((x,y)=>ci(x.status)-ci(y.status)||(x.rank||0)-(y.rank||0)).map(t=>({label:t.title,meta:colName(t.status)+(pd(t.due)?' · due '+fmtD(t.due).toLowerCase():''),hi:t.high,ic:'card',run:()=>then(t)}))};
+ return tasksOf(b.id).filter(t=>!filt||filt(t)).sort((x,y)=>ci(x.status)-ci(y.status)||(x.rank||0)-(y.rank||0)).map(t=>({label:t.title,meta:colName(t.status)+(dd(t.due)?' · due '+dueTxt(t.due):''),hi:t.high,ic:'card',run:()=>then(t)}))};
 const pickTask=(title,filt,then)=>{const c=ctxT();if(c&&(!filt||filt(c)))return then(c);return{title,ph:'type to find a task',items:()=>taskItems(filt,then),empty:'no task fits this'}};
-const dueStep=t=>{const t0=today0(),nm=addD(t0,((8-t0.getDay())%7)||7);return{title:`due date: ${t.title}`,ph:'pick a day, or type like "fri" or "dec 24"',items:q=>{
- const l=[['today',t0],['tomorrow',addD(t0,1)],['next monday',nm],['in a week',addD(t0,7)]].map(([n,d])=>({label:n,meta:fmtLong(isoD(d)),run:()=>wr(()=>setDueTo(t,d))}));
- const d=q&&qaDate(q.toLowerCase(),new Date(),false);if(d)l.unshift({label:`set to ${fmtLong(isoD(d))}`,meta:'from what you typed',always:1,run:()=>wr(()=>setDueTo(t,d))});
- l.push({label:'pick a date…',meta:'calendar',run:()=>({title:`pick a date: ${t.title}`,date:t,items:()=>[]})});
- if(pd(t.due))l.push({label:'clear the due date',meta:'takes it off the timeline',run:()=>wr(()=>clearDue(t))});return l}}};
+const dueStep=t=>{const t0=today0(),nm=addD(t0,((8-t0.getDay())%7)||7);return{title:`due date: ${t.title}`,ph:'pick a day, or type like "fri" or "dec 24 3pm"',items:q=>{
+ const l=[['today',t0],['tomorrow',addD(t0,1)],['next monday',nm],['in a week',addD(t0,7)]].map(([n,d])=>({label:n,meta:fmtLong(dueOn(isoD(d),t.due)),run:()=>wr(()=>setDueTo(t,d))}));
+ const v=q&&qaDue(q.toLowerCase(),new Date(),false,t.due);if(v)l.unshift({label:`set to ${fmtLong(v)}`,meta:'from what you typed',always:1,run:()=>wr(()=>setDueTo(t,v))});
+ l.push({label:'pick a date…',meta:'calendar, and a time if you want',run:()=>({title:`pick a date: ${t.title}`,date:t,items:()=>[]})});
+ if((dueP(t.due)||{}).at)l.push({label:'clear the time',meta:'the day stays',run:()=>wr(()=>setDueTo(t,dueP(t.due).day))});
+ if(dd(t.due))l.push({label:'clear the due date',meta:'takes it off the timeline',run:()=>wr(()=>clearDue(t))});return l}}};
 function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'))==='dark';
  const W=$('#wrap'),T=(lab,kw,filt,then,extra)=>({label:lab,kw,grp:'task',needs:1,fits:filt,run:()=>pickTask(lab,filt,then),...(extra||{})});
  const L=[
@@ -120,7 +122,7 @@ function palCmds(){const b=cur(),c=ctxT(),dark=(document.documentElement.dataset
   T('today: add or remove a task','plan today list take off',null,t=>wr(()=>{const bb=S.boards.get(b.id)||b,l=todayIds(bb),on=l.includes(t.id);setToday(b,on?l.filter(x=>x!==t.id):[...l,t.id]);toast(`${on?'off':'on'} today: ${t.title}`)}),{neutral:1,ic:'today'}),
   T('tomorrow: add or remove a task','plan next day later tmr take off',t=>t.status!=='done'||isTmr(t),t=>wr(()=>{const on=isTmr(t);setTmr(t,!on);toast(`${on?'off':'on'} tomorrow: ${t.title}`)}),{neutral:1,ic:'tmr'}),
   T('set due date','date deadline when schedule timeline',null,t=>dueStep(t)),
-  T('clear due date','remove date timeline',t=>!!pd(t.due),t=>wr(()=>clearDue(t))),
+  T('clear due date','remove date timeline',t=>!!dd(t.due),t=>wr(()=>clearDue(t))),
   T('high on / off','urgent important red flag',null,t=>wr(()=>{put('t',{...t,high:!t.high,med:false,low:false});toast(`${t.high?'not high':'high'}: ${t.title}`)})),
   T('medium on / off','orange warning p2',null,t=>wr(()=>{const m=isMed(t);put('t',{...t,high:false,med:!m,low:false});toast(`${m?'not medium':'medium'}: ${t.title}`)})),
   T('mark stale / unmark stale','old later come back',t=>t.status!=='done',t=>wr(()=>{const s=isStale(t);put('t',{...t,staleMark:!s,...(s?{}:{later:false})});toast(`${s?'not stale':'marked stale'}: ${t.title}`)})),
@@ -195,8 +197,8 @@ function palDraw(keepAct){const st=CP.steps[CP.steps.length-1],c=ctxT();
  $('#ckc').innerHTML=(st?`<button type="button" class="ckb2" data-back title="go back (backspace)"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><span class="ckt">${esc(st.title)}</span>`:'')+(!st&&c?`<span class="ckx" title="commands act on this card. backspace clears it">card: <b>${esc(c.title)}</b><button type="button" data-noctx aria-label="clear the card"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></span>`:'');
  $('#cki').placeholder=st?st.ph||'':c?'what to do with this card?':'type a command or a task…';
  const L=$('#ckl');
- if(st&&st.date){L.innerHTML=`<div class="ckd"><input type="date" id="ckdate" value="${esc(validDue(st.date.due))}" aria-label="due date"><button type="button" class="go" id="ckdok">set date</button></div>`;$('#cki').hidden=true;const d=$('#ckdate');d.focus();
-  const ok=()=>{const v=pd(d.value);if(!v)return;const t=st.date;palClose();wr(()=>setDueTo(t,v))()};$('#ckdok').onclick=ok;d.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();ok()}else if(e.key==='Escape'||(e.key==='Backspace'&&!d.value)){e.preventDefault();e.stopPropagation();palBack()}};return}
+ if(st&&st.date){L.innerHTML=`<div class="ckd">${dueIn('ck',st.date.due)}<button type="button" class="go" id="ckdok">set date</button></div>`;$('#cki').hidden=true;const d=$('#ckdate');d.focus();
+  dueWire('ck');const ok=()=>{const v=dueRead('ck');if(!v)return;const t=st.date;palClose();wr(()=>setDueTo(t,v))()};$('#ckdok').onclick=ok;d.closest('.ckd').onkeydown=e=>{if(e.target.closest('button'))return;if(e.key==='Enter'){e.preventDefault();ok()}else if(e.key==='Escape'||(e.key==='Backspace'&&e.target===d&&!d.value)){e.preventDefault();e.stopPropagation();palBack()}};return}
  $('#cki').hidden=false;CP.list=palItems();if(!keepAct)CP.act=0;CP.act=Math.min(CP.act,Math.max(0,CP.list.length-1));
  const q=$('#cki').value;let g='',h='';
  CP.list.forEach((x,i)=>{if(!q&&!st&&x.grp!==g){g=x.grp;h+=`<p class="ckg">${GRN[g]||g}</p>`}

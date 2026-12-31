@@ -52,7 +52,7 @@ the first time you open it, you get two small demo boards: **welcome**, where ev
 ## what it does
 
 - six columns: backlog, ready, in progress, blocked, in review, done
-- a zoomable timeline of due dates (1 week to 1 year)
+- a zoomable timeline of due dates (1 week to 1 year). a due date can have a time, if it matters
 - a **today** list, plus a **today only** button that hides the rest of the board
 - priority (high, medium, low), energy, tags with colors and icons, next step, blocked reason
 - **later**: gray out a card you don't want to think about now

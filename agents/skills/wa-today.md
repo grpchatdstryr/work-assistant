@@ -13,7 +13,7 @@ a short look at today, for a person who wants to know what to do next.
 1. find the board folder and the board (see the basics below).
 2. gather, from that board only:
    - the **today list**: card ids in `board.md` under `today:`
-   - cards **due today or overdue** (`due` is today or earlier, not done)
+   - cards **due today or overdue** (`due` is today or earlier, not done. it has a time, like `2026-12-30T15:00`? say the time, and it's overdue once that has passed)
    - cards **in progress** and **blocked**
    - cards waiting for them: in **review**, or with **owner** `you` in their `## handoff`
    - unsorted notes in `inbox/` that start with `not sure`: a question they still have to send

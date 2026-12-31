@@ -396,7 +396,7 @@ body.dragging .board{scroll-snap-type:none}
 .cki.on .ckm{color:light-dark(var(--ink),var(--dc8d7ee,#c8d7ee))}
 .cke{color:var(--mut);font-size:var(--fs-md);padding:18px 12px;margin:0;text-align:center}
 .ckd{display:flex;gap:10px;padding:14px 10px;align-items:center}
-.ckd input{flex:1}
+.ckd input{flex:1}.ckd .duer{flex:1}
 .ckf{display:flex;gap:14px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--eln);font-size:var(--fs-sm);color:var(--mut);background:light-dark(rgba(0,0,0,.02),rgba(0,0,0,.14))}
 .ckf kbd{margin-right:3px;font-size:var(--fs-xs);padding:1px 4px}
 .ckf span:last-child{margin-left:auto}
@@ -769,7 +769,11 @@ form.edt .g2,form.edt .edmeta{display:grid;grid-template-columns:repeat(2,minmax
 form.edt .togs{margin:0}
 form.edt .egs{margin:0}
 form.edt #terr:empty{display:none}
-form.edt input[type=date].noval{color:var(--mut)}
+form.edt input.noval,.ckd input.noval{color:var(--mut)}
+/* due: a day, and a time you can leave empty. they go under each other when there is no room */
+.duef{display:grid;gap:6px;align-content:start}.duer{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.duer>input{flex:1 1 128px;min-width:0}
+.duet{flex:1 1 112px;display:flex;align-items:center;gap:4px;min-width:0}.duet input{flex:1;min-width:0;padding-right:8px}.duet input:disabled{opacity:.5}
+.duex{flex:none;width:28px;height:28px;min-height:28px;padding:0;border:0;background:none;color:var(--mut)}.duex:hover{color:var(--ink)}.duex svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 form.edt input:not([type=checkbox]),form.edt select{font-weight:400}
 form.edt .edtitle input{font-weight:600}
 .flb{display:block;font-size:var(--fs-sm);font-weight:600;color:var(--mut);line-height:1.3}

@@ -47,6 +47,11 @@ tmpl = open(os.path.join(os.path.dirname(serve.__file__), "agents", "card-templa
 c, w = serve.md_to_card(tmpl, "t")
 check(not w and c["status"] == "backlog" and "owner" in c["handoff"] and c["done"] and c["trail"], "agents/card-template.md is a good card")
 
+# a due date can have a time. however it was written, a save leaves it exactly like that, and the index shows it
+for due in ("2026-12-24", "2026-12-24T15:00", "2026-12-24T15:00:00", "2026-12-24 15:00", "2026-12-24T15:00:00-05:00"):
+    text = serve.card_to_md(dict(card, due=due))
+    check("\ndue: %s\n" % due in text and serve.md_to_card(text, "x")[0]["due"] == due, "due %s stays as written" % due)
+
 # a goal that has a line looking like a section heading stays whole
 odd = dict(card, goal="a\n## done when\nb")
 check(serve.md_to_card(serve.card_to_md(odd), "x")[0]["goal"] == "a\n## done when\nb", "goal with a heading line")

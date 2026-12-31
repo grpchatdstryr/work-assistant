@@ -76,6 +76,7 @@ what got done, how it was checked, links, what's left.
   **latest ask** is the newest exact words, with when, who and where. an older ask moves to **before that**. the next step stays in `next`
 - **the trail** is why the card changed: `- <date time>, <role>: <what>, <why>`, added at the end. skip reading it unless you need the why
 - `status` (the column): `backlog`, `ready`, `progress`, `blocked`, `review`, `done`
+- `due` is a date (`2026-12-30`). it matters what time? then `2026-12-30T15:00` (24 hour clock, the person's own time, no zone)
 - `why` (optional): the result the work is for, one sentence. it shows in the what-i-did report
 - `priority`: `high`, `medium` or `low`, or leave it out. `blockers:` is one line on what it waits for
 - `[[card id|card name]]` links to another card on the same board. the id is the part after `--` in its file name.
