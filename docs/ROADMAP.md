@@ -9,18 +9,19 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 
 ## today
 - **version and updates in the menu (mac app).** the last line of the logo menu: "check for updates", with the version you're on.
-- **version and updates in the menu (web app).** the same line when you run `serve.py`. press it and it asks github for the newest version, then says if you have it, and shows the commands if you don't. only when you press it, and it never updates by itself.
+- **version and updates in the menu (web app).** the same line when you run `serve.py`. press it and it asks github for the newest version, through git and without a login, then says if you have it, and shows the commands if you don't. only when you press it, and it never updates by itself.
 - **agents that talk to each other.** each project gets its own agent, and you talk to one coordinator. it passes work on with your AI tool's own messaging, answers what it can, and tells you what's ready. the card keeps the task, the answers and the results. new: the [coordinator role](../agents/roles/coordinator.md), the `/wa-coordinate` command, and a part about it in "how agents work". it replaces the planned message files.
 - **each role is a real agent.** pick `wa-coordinator`, `wa-assigner`, `wa-worker` or `wa-checker` by name, in claude code and in copilot, and that chat keeps to its one job. each has its own list of tools: the coordinator can't run commands, the checker can't message anyone. one source for both tools ([how](../agents/README.md#agents-you-can-pick)). installing in a project never replaces a file of your own.
 - **projects stay about the work.** agents never write "this agent handed that to that agent" in a project's files, commits or pull requests. that story is on the card. the worker looks before it commits, and the checker looks again.
 - **your folder in settings.** board settings show where your files are, in full, with a copy button. in the mac app you can pick another folder right there, on the web app it shows the command. nothing gets moved or deleted.
 - **edit a card with one key.** put the mouse on a card and press `e`.
-- **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV". still a normal link, and it works offline.
+- **bible links.** a pasted bible.com link shows the passage, like "John 3:16-18 NIV", with a small bible in front. still a normal link, and it works offline.
 - **get a deleted board back.** a deleted board already moves to the `trash/` folder with all its cards. new: an undo right after you delete, and a "deleted boards" list in the board menu with a restore button. the delete popup stops saying "for good".
 - **fix: "update now" finishes in one go.** it installs exactly the version it showed you, restarts, and then says which version you're on.
 - **fix: no blue flash.** in the browser, a refresh shows your board's colors right away.
 - **fix: you and an AI on the same card.** both changes stay, also when the card is open while the AI writes to it. same field at the same moment? yours wins.
 - **fix: nothing typed gets lost.** ticking a checklist box no longer makes other unsaved text look saved. a save that fails (server stopped) is tried again until it works. long notes survive export and import. deleting a card from its editor has an undo.
+- **fix: long addresses in the hover box.** they stay inside the box now.
 - **safer in the browser.** the page only runs its own files and can't be shown inside another site.
 - **fix: one odd file can't stop the rest.** a card file that's broken, or that a sync tool has open for a moment, no longer hides other cards or makes a second copy of a board. starting the server twice, or with another folder, can't mix boards.
 - **how agents work.** collect, sort, work, check, done: four roles any AI can play, three new commands (`/wa-inbox`, `/wa-work`, `/wa-check`), and a page in the app that explains it with the same text as [the guide](../agents/how-it-works.md).

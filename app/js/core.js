@@ -3,7 +3,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* microsoft 365 links (word, excel, powerpoint, onenote, teams, outlook, sharepoint) get a small app badge and a readable name, like obsidian links do.
    a plain letter tile in the app's color, not the real logo. msInfo(url object) -> {k: key, l: letter, n: name} or null */
-const MSA={w:['W','word'],x:['X','excel'],p:['P','powerpoint'],o:['N','onenote'],v:['V','visio'],t:['T','teams'],m:['O','outlook'],s:['S','sharepoint'],l:['L','loop'],f:['F','forms'],b:['PDF','pdf'],r:['B','bible']};
+const MSA={w:['W','word'],x:['X','excel'],p:['P','powerpoint'],o:['N','onenote'],v:['V','visio'],t:['T','teams'],m:['O','outlook'],s:['S','sharepoint'],l:['L','loop'],f:['F','forms'],b:['PDF','pdf'],r:['','bible']};
+/* the bible's icon is a drawing, not a letter: lucide's book (lucide.dev, ISC license) with a cross on the cover, since lucide has no bible */
+const BIBI='<svg viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="M12 5.5v8"/><path d="M9 8.5h6"/></svg>';
 /* bible.com links show the passage: /bible/111/JHN.3.16-18.NIV is "John 3:16-18 NIV". read from the address, nothing is fetched.
    bibRef(url object) -> the name, or '' when the link has no passage in it (then it stays a plain link) */
 const BIB=('GEN Genesis,EXO Exodus,LEV Leviticus,NUM Numbers,DEU Deuteronomy,JOS Joshua,JDG Judges,RUT Ruth,1SA 1 Samuel,2SA 2 Samuel,1KI 1 Kings,2KI 2 Kings,1CH 1 Chronicles,2CH 2 Chronicles,EZR Ezra,NEH Nehemiah,EST Esther,JOB Job,PSA Psalm,PRO Proverbs,ECC Ecclesiastes,SNG Song of Songs,ISA Isaiah,JER Jeremiah,LAM Lamentations,EZK Ezekiel,DAN Daniel,HOS Hosea,JOL Joel,AMO Amos,OBA Obadiah,JON Jonah,MIC Micah,NAM Nahum,HAB Habakkuk,ZEP Zephaniah,HAG Haggai,ZEC Zechariah,MAL Malachi,'
@@ -26,7 +28,7 @@ function msInfo(x){if(!x||!/^https?:$/.test(x.protocol))return null;const h=x.ho
  let k=MSEXT[ext]||(sc&&{w:'w',x:'x',p:'p',o:'o',v:'v',b:'b',f:'s',u:'s',t:'s',i:'s'}[sc[1]])||({word:'w',excel:'x',powerpoint:'p',onenote:'o',loop:'l',forms:'f'})[sub]||(/onenote/.test(h)?'o':'')||(/forms/.test(lp)?'f':'')||'s';
  const r=nm(k);if(ext&&MSEXT[ext])r.n=file;else if(k==='s'||/^\/:[a-z]:\/r\//.test(lp)){const seg=path.split('/').filter(s=>s&&!/^:[a-z]:$|^(r|g|s|sites|teams|personal|_layouts|15|forms|allitems\.aspx)$/i.test(s));r.n=seg.length?seg[seg.length-1].replace(/\.aspx$/i,''):MSA[k][1]}else r.n=MSA[k][1]+' file';
  r.n=r.n.slice(0,60);return r}
-const msA=(x,cls='')=>{const m=msInfo(x);if(!m)return '';return `<a class="lk ms ms-${m.k}${cls}" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(MSA[m.k][1]+': '+x.href)}"><span class="msi" aria-hidden="true">${m.l}</span><span class="msn">${esc(m.n)}</span></a>`};
+const msA=(x,cls='')=>{const m=msInfo(x);if(!m)return '';return `<a class="lk ms ms-${m.k}${cls}" href="${esc(x.href)}" target="_blank" rel="noopener noreferrer" title="${esc(MSA[m.k][1]+': '+x.href)}"><span class="msi" aria-hidden="true">${m.k==='r'?BIBI:m.l}</span><span class="msn">${esc(m.n)}</span></a>`};
 /* text with links shown as short safe links: http and https only, everything else escaped. obsidian:// links get their own chip row (obChips) */
 /* links to other cards ([[card]], see text.js) show the card's name */
 const lnk=s=>clParts(noOb(s)).map(p=>typeof p==='string'?lnkUrl(p):clA(p)).join('');

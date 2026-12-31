@@ -185,8 +185,8 @@ function tagsDlg(){const b=cur();if(!b)return;const all=[...new Set(allTasksOf(b
 let ttT=null,ttEl=null;
 function ttShow(el,now){if(matchMedia('(hover: none)').matches)return;const raw=el.getAttribute('title');if(raw!==null){el.dataset.tt=raw;el.removeAttribute('title')}const txt=el.dataset.tt;if(!txt)return;
  clearTimeout(ttT);ttT=setTimeout(()=>{if(!el.isConnected)return;ttEl=el;const t=$('#tt'),m=/^(.*?)\s*\((?:press )?([^)]+)\)\s*$/.exec(txt);
-  t.innerHTML=m&&m[2].length<=8?`${esc(m[1])} <kbd>${esc(m[2])}</kbd>`:esc(txt);t.hidden=false;
-  const r=el.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;let x=Math.min(innerWidth-w-6,Math.max(6,r.left+r.width/2-w/2)),y=r.bottom+8;if(y+h>innerHeight-6)y=r.top-h-8;t.style.left=x+'px';t.style.top=y+'px'},now?0:el.classList.contains('card')?700:350)}
+  t.innerHTML=m&&m[2].length<=8?`${esc(m[1])} <kbd>${esc(m[2])}</kbd>`:esc(txt.replace(/\S{180,}/g,s=>s.slice(0,170)+'…'));t.hidden=false;/* an address breaks over lines, a very long one is cut */
+  const r=el.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;let x=Math.min(innerWidth-w-6,Math.max(6,r.left+r.width/2-w/2)),y=r.bottom+8;if(y+h>innerHeight-6)y=Math.max(6,r.top-h-8);t.style.left=x+'px';t.style.top=y+'px'},now?0:el.classList.contains('card')?700:350)}
 function ttHide(){clearTimeout(ttT);ttEl=null;$('#tt').hidden=true}
 document.addEventListener('pointerover',e=>{if(e.pointerType!=='mouse'||D)return;const el=e.target.closest('[title],[data-tt]');if(!el||el.classList.contains('dot')){if(ttEl&&!e.target.closest('#tt'))ttHide();return}if(el!==ttEl)ttShow(el,false)});
 document.addEventListener('pointerout',e=>{const el=e.target.closest('[data-tt]');if(el&&!el.contains(e.relatedTarget))ttHide()});
