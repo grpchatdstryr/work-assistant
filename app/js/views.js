@@ -74,14 +74,15 @@ function themesDlg(){const b=cur(),was=thOf(b);let picked=false;const md=ls.get(
  if(!b){$('#dlg .box').classList.add('thbox');$('#dlg [data-md][aria-pressed=true]')?.focus();return}
  $('#dlg .box').classList.add('thbox');
  const back=()=>accApply(thOf(S.boards.get(b.id)||b)),g=$('#dlg .thg');
- /* preview only on a real hover: after the pointer moves, resting on a tile a moment. leaving the tile goes back */
- let armed=false,hv=null,ht=0;const unhv=()=>{clearTimeout(ht);hv=null;back()};
- g.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;armed=true;const t=e.target.closest('[data-th]');if(!t){if(hv)unhv();return}if(hv===t)return;hv=t;clearTimeout(ht);ht=setTimeout(()=>{if(hv===t&&armed)accApply(t.dataset.th)},180)});
+ /* preview only on a real hover: after the pointer moves, resting on a tile a moment.
+    in the gap between two tiles the last preview stays. only leaving the whole group goes back */
+ let hv=null,ht=0;const off=()=>{clearTimeout(ht);hv=null},unhv=()=>{off();back()};
+ g.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const t=e.target.closest('[data-th]');if(!t)return off();if(hv===t)return;off();hv=t;ht=setTimeout(()=>accApply(t.dataset.th),180)});
  g.addEventListener('pointerleave',unhv);
  g.addEventListener('focusin',e=>{const t=e.target.closest('[data-th]');if(t&&t.matches(':focus-visible'))accApply(t.dataset.th)});
  g.addEventListener('focusout',e=>{if(!g.contains(e.relatedTarget))back()});
  g.addEventListener('click',e=>{const t=e.target.closest('[data-th]');if(!t)return;if(S.ro){toast('this board is read only');return}const k=t.dataset.th,bb=S.boards.get(b.id)||b,prev=bb.theme||'';picked=true;put('b',{...bb,theme:k});accApply(k);close();toast(`theme: ${THN[k]}`,()=>{const x=S.boards.get(b.id);if(x){put('b',{...x,theme:prev});accApply(thOf({theme:prev}))}})});
- const obs=new MutationObserver(()=>{if($('#dlg').hidden){obs.disconnect();if(!picked)back()}});obs.observe($('#dlg'),{attributes:true,attributeFilter:['hidden']});
+ const obs=new MutationObserver(()=>{if($('#dlg').hidden){obs.disconnect();off();if(!picked)back()}});obs.observe($('#dlg'),{attributes:true,attributeFilter:['hidden']});
  const f=g.querySelector('.on')||$('#dlg [data-md]');f&&f.focus()}
 
 /* command palette: cmd/ctrl+k */
