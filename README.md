@@ -108,8 +108,8 @@ read the short version in [docs/philosophy.md](docs/philosophy.md).
 the full list lives in **[docs/ROADMAP.md](docs/ROADMAP.md)**. the short version:
 
 - **now:** how agents work (collect, sort, work, check), a coordinator for more than one project agent, a daily summary, your folder in settings, version and "check for updates" in the menu, bible links, getting a deleted board back, a smoother "update now"
-- **next:** windows, linux and a slim obsidian plugin (same files everywhere), routines next to today's cards, a better archive, custom themes
-- **maybe later:** iphone and ipad, calendar, image attachments, repeating tasks, [a shared folder for AI agents](docs/hub-design.md) (draft, sample in [example-hub/](example-hub/))
+- **next:** the obsidian plugin in obsidian's own list (also the way to a phone), the mac app signed by apple, a windows app (same files everywhere), routines next to today's cards, a better archive, custom themes
+- **maybe later:** a separate iphone and ipad app, linux, calendar, image attachments, repeating tasks, [a shared folder for AI agents](docs/hub-design.md) (draft, sample in [example-hub/](example-hub/))
 - **just shipped:** links between cards, @people, the "later" pill, one look for every popup, the welcome board
 
 got an idea? open an issue.
