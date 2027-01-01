@@ -144,6 +144,8 @@ tools/onefile.py  makes a one-file copy of the app (for a claude artifact)
 tools/test_serve.py  quick checks for serve.py's file format: python3 tools/test_serve.py
 tools/test_folder.js checks js/folder.js writes the same files as serve.py: node tools/test_folder.js
 tools/test_dates.js  checks due dates and times, and quick add's dates: node tools/test_dates.js
+tools/version.py  the next release number (year.month.count), from the release tags. the mac build asks it. nobody sets it by hand
+tools/test_version.py  checks that: python3 tools/test_version.py
 src-tauri/        the mac desktop app wrapper (rust). docs/desktop-app.md explains it
 docs/             philosophy, roadmap, hub design, security notes
 agents/           for AI helpers: how the flow works, how to write, roles (collector, assigner, worker, checker, coordinator), teams and outlook messages

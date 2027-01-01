@@ -55,7 +55,7 @@ function menuLine(ver,say,go){const m=document.getElementById('appm'),old=docume
 /* ---- with serve.py */
 const REPO='https://github.com/grpchatdstryr/work-assistant',OK=[{label:'ok',fn:hide}],PAGE=no=>[{label:no,fn:hide},{label:'open the download page',go:1,fn:()=>{g.open(REPO+'/releases/latest','_blank','noopener');hide()}}],many=(n,w)=>n+' '+w+(n===1?'':'s');
 let page='';/* the commit this page was loaded from */
-/* 0.2.13 = that release. 0.2.13 +8 = 8 changes after it. no release known: the short commit. nothing known: "?" */
+/* 27.1.3 = that release (year, month, count). 27.1.3 +8 = 8 changes after it. no release known: the short commit. nothing known: "?" */
 function webName(m){return m.version?m.version+(m.after?' +'+m.after:''):m.commit?m.commit.slice(0,7):'?'}
 function webLine(m){menuLine(webName(m),m.version?'you have version '+m.version+(m.after?' plus '+many(m.after,'newer change'):''):m.commit?'you have commit '+m.commit.slice(0,7):'the version you have is not known',webCheck)}
 async function webAsk(path,o){const r=await fetch(path,{cache:'no-store',...o,headers:{'Content-Type':'application/json','X-Work-Assistant':'1'}});if(!r.ok)throw new Error(r.status);return r.json()}

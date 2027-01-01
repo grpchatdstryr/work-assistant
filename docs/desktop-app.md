@@ -58,7 +58,7 @@ your mac may also ask if Work Assistant can use files in iCloud Drive or Documen
 ## update it later
 
 **the easy way: update now.** a few seconds after the app opens, it asks github for a newer version.
-if there is one, a quiet note shows at the bottom left: **new version 0.2.x ready**. click **update now**.
+if there is one, a quiet note shows at the bottom left: **new version 27.1.3 ready**. click **update now**.
 the app downloads it, checks its signature, swaps itself and restarts. after the restart a note says which version you're on. **later** hides the note until the next version.
 any time: the logo menu → **check for updates** (it also shows the version you have), or the app menu (**Work Assistant**) → **Check for Updates…**.
 
@@ -79,11 +79,19 @@ then drag the new `Work Assistant.app` into Applications again (replace).
 
 ### how updates are made (repo owner)
 
-- merge to `main` → the **mac app** workflow builds, signs the update and makes a github release `v0.2.<run number>`
+- merge to `main` → the **mac app** workflow builds, signs the update and makes a github release, like `v27.1.3`
   with `work-assistant-mac.dmg`, `work-assistant.app.tar.gz` and `latest.json`. the app reads
   `releases/latest/download/latest.json`.
-- the patch number is the workflow's run number, so every build is newer. change major.minor in `src-tauri/tauri.conf.json` by hand.
-- pushes to `claude/daily` build a test `.dmg` too (Actions tab), but make no release.
+- **the number is the date:** year, month, and how many releases that month had. `27.1.3` is the third one of january 2027,
+  the first one in february is `27.2.1`. nobody sets it: `tools/version.py` counts the release tags while building.
+  `python3 tools/version.py` shows the next one (`git fetch --tags` first). the month is the month in UTC, so a release late
+  on the last evening of a month can get the next month's number.
+- the obsidian plugin shares the count, so the same number means they belong together. a release of only one takes the next
+  number, and the other skips it. releasing both? the app first, then the plugin with the number the app got.
+- a second merge in the same month gets the next number. the same code twice, or older code, makes no second release.
+- pushes to `claude/daily` build a test `.dmg` too (Actions tab), but make no release. it's called `27.1.3-test.45`: the next number,
+  then the build's own count. that ranks below `27.1.3`, so a mac with a test build still gets the real one from **update now**.
+- the `version` in `src-tauri/tauri.conf.json` is only for an app you build yourself.
 - the update is signed with a private key that lives only in a repo secret. the public half is in `tauri.conf.json`
   (`plugins.updater.pubkey`). the app refuses any update the key didn't sign. this is separate from apple signing, and free.
 - **make the key once, on your own computer:** `cargo tauri signer generate -w ~/.tauri/work-assistant.key`.
@@ -125,6 +133,6 @@ then drag the new `Work Assistant.app` into Applications again (replace).
 
 every time app files change on `main`, github builds the mac app for you (free for public repos).
 easiest: the repo's **Releases** page (right side on github) → the newest one → **work-assistant-mac.dmg**.
-or: **Actions** → **mac app** → the newest run → download **work-assistant-mac-0.2.x** at the bottom (test builds from `claude/daily` are here too, unzip first).
+or: **Actions** → **mac app** → the newest run → download **work-assistant-mac-...** at the bottom (test builds from `claude/daily` are here too, unzip first).
 open the `.dmg`, drag the app to Applications. it's a download, so use the right-click → Open trick above the first time.
 you can also start a build by hand there: **Run workflow**.

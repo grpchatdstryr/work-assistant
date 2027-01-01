@@ -8,6 +8,7 @@ ideas and votes welcome in issues. the app's **roadmap** demo board shows the sh
 `planned` = decided, coming · `idea` = maybe, needs thought · done items move to **shipped**.
 
 ## today
+- **version numbers from the date.** year, month, and how many releases that month had: `27.1.3` is the third one of january 2027. the build works it out by itself. the app and the obsidian plugin share the count.
 - **a time on a due date.** optional: "due dec 28, 3 pm". without a time it works as before, with one the card is overdue once that time has passed. type "fri 3pm" in quick add. moving a card to another day keeps its time.
 - **fix: the theme popup stays calm.** moving the mouse across the colors no longer jumps back to the saved color in the gaps between them.
 

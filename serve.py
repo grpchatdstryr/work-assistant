@@ -978,7 +978,7 @@ STARTED = self_hash()
 
 
 def my_version():
-    """what this folder holds. every release is a git tag (v0.2.13), so: the last release in here, and how many
+    """what this folder holds. every release is a git tag (v27.1.3: year, month, count), so: the last release in here, and how many
     changes came after it. version is "" when git doesn't know, commit is "" when nothing does. never a guess."""
     m = re.match(r"^v(\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]{40})$",
                  git("describe", "--tags", "--long", "--abbrev=40", "--match", "v[0-9]*"))

@@ -206,6 +206,8 @@ try:
     check(says({"v0.2.9": "a" * 40, "v0.2.13": "b" * 40}) == ("behind", "0.2.13", 0, "0.2.9"), "a zip of an older one, and 13 is more than 9")
     check(says(main="a" * 40)[0] == "newest" and says()[0] == "unknown", "a zip of main, and one github's names don't know")
     check(says({"v0.2.13": "c" * 40, "v0.2.13^{}": "a" * 40})[0] == "newest", "a tag with a message: the commit under it counts")
+    check(says({"v0.2.18": "a" * 40, "v27.1.1": "b" * 40}) == ("behind", "27.1.1", 0, "0.2.18"), "27.1.1 is newer than 0.2.18")
+    check(says({"v27.1.9": "b" * 40, "v27.1.12": "b" * 40, "v27.2.1": "a" * 40})[:2] == ("newest", "27.2.1"), "february is newer than the 12th of january")
     check(says({"v1.0": "a" * 40, "v9.9.9-test": "a" * 40, "vx": "a" * 40, "v0.2.1": "a" * 40})[1] == "0.2.1", "only real release names count")
     if shutil.which("git"):
         g("init", "-q", "-b", "main")
